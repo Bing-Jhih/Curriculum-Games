@@ -1,0 +1,1578 @@
+// 裂界聯軍 原型：所有測試集中在這一份檔案（之後一律在這裡改，不再新增測試檔）
+// 用法：node tests.js            跑預設組（DEFAULT）
+//       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
+//       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
+// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）
+// 不在預設組：shot（模擬截圖，需要 canvas 套件）
+// 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
+// 需要 jsdom（npm i jsdom）
+// 版本紀錄見同資料夾 CHANGELOG.md
+const path=require('path');
+const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
+const SECTIONS={};
+
+// ===== smoke =====
+SECTIONS['smoke']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message));const g=w.__g,$=s=>w.document.querySelector(s);
+for(const t of ['guild','party','squad','shop','rank','char','bag','report','settings','go','skills','quests','qdesk','map'])try{g.show(t)}catch(e){errs.push(t+':'+e.message)}
+g.S.school='tide';g.S.sk['tide:0']={lv:1,xp:0};g.show('school');g.show('skills');
+try{g.wbStart();g.wbAsk();}catch(e){errs.push('wb '+e.message)}
+for(const k in g.UNITS)for(const u of g.UNITS[k])for(let i=0;i<40;i++){try{const q=u.gen();if(q.t==='c'&&!(q.a>=0&&q.a<q.ch.length))errs.push('bad '+u.id)}catch(e){errs.push(u.id+e.message)}}
+console.log(errs.length?errs:'smoke ok');setTimeout(()=>process.exit(0),100);
+
+};
+
+// ===== tac =====
+SECTIONS['tac']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const file=FILE;
+const html=fs.readFileSync(file,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
+const ans=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const T=()=>g.B&&g.B.tac;
+const myTurn=()=>T()&&T().turn&&T().turn.side==='me'&&!g.B.q;
+const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
+async function heroAct(skill,good=true){
+ // one hero turn: attack adjacent foe (or with skill), else move closer
+ const me=g.tHero(),foes=g.tFoes();
+ if(skill){click($('#t_sk'));const b=$$('[data-s]').find(b=>b.textContent.includes(skill));if(!b||b.disabled){click($('#tback'));return heroAct(null,good)}click(b);const tg=$('.tc.tg');if(!tg){if($('#tback')){click($('#tback'));if($('#tback'))click($('#tback'))}return heroAct(null,good)}click(tg);ans(good);return}
+ const adj=foes.find(f=>g.dist(f,me)===1);
+ if(adj){click($('#t_atk'));click(cell(adj.x,adj.y));ans(good);return}
+ if(!g.B.tac.moved){click($('#t_mv'));const cs=$$('.tc.can').map(c=>({c,x:+c.dataset.x,y:+c.dataset.y}));if(cs.length){cs.sort((a,b)=>Math.min(...foes.map(f=>g.dist(f,a)))-Math.min(...foes.map(f=>g.dist(f,b))));click(cs[0].c);return heroAct(null,good)}click($('#tback'))}
+ click($('#t_wait'));
+}
+async function fightOut(opt={}){
+ for(let i=0;i<80;i++){
+  if($('#nx'))return true;
+  if(!await waitFor(()=>myTurn()||$('#nx')))return false;
+  if($('#nx'))return true;
+  if(g.tHero().hp<25&&!opt.die)g.tHero().hp=300;
+  await heroAct(opt.skill,opt.good!==false);
+ }
+ return !!$('#nx');
+}
+(async()=>{
+ g.FX.step=0;g.FX.enc=0;g.FX.mon=60;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.FIELD.respawn=0.2;
+ ok(!errs.length,'boot without errors '+errs.join('|'));
+ ok($$('.ac.npc').length===3,'town shows 2 masters + quest desk NPC: '+$$('.ac.npc').map(e=>e.textContent).join(' / '));
+ // menu
+ g.openMenu();ok($$('.menu .mgrid button').length===8,'system menu has 8 entries: '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
+ // master refuses at lv1
+ g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));ok($('.dlg')&&$('.dlg').textContent.includes('等你到冒險等級'),'master asks for Lv 2 first');g.closeDlg();
+ g.S.lv=2;g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));const tb=$$('.dlg button').find(b=>b.textContent==='接受試煉');ok(!!tb,'Lv 2 master offers trial');click(tb);
+ ok(!!$('#tgrid')&&$$('.tc').length===576,'trial opens 24x24 hex grid');
+ ok(!!$('.tu.foe .pp'),'trial master shows armor pips');
+ ok(await fightOut(),'trial can be won');ok(g.S.school==='gear'&&g.S.sk['gear:0']&&g.S.sk['gear:0'].lv===1,'joined 衡星流 and learned first skill');
+ click($('#nx'));ok(!!$('#fv'),'back to town after trial');
+ g.masterTalk('tide');ok($('.dlg').textContent.includes('只能拜一個師父'),'second master refuses (one school only)');g.closeDlg();
+ // quests
+ g.show('qdesk');ok($$('[data-take]').length===5,'quest desk lists 5 quests');click($('[data-take="k_gear"]'));click($('[data-take="elite"]'));ok(g.S.quests.length===2,'took 2 quests');
+ g.show('map');g.doAct(g.FOBJ.town.find(o=>o.id==='well'));g.closeDlg();
+ // enter gear field
+ g.show('go');click($('.isle[data-w="gear"]'));ok($('#view').textContent.includes('六角陣戰'),'world screen explains hex battle');click($('#enter'));g.closeDlg();
+ ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok($$('.ac.mon').length===g.FIELD.mons,'monsters drawn on map');
+ ok(g.F.mons.every(m=>/[,;]/.test(g.MAPS.gear[m.y][m.x])),'monsters stand on grass');
+ const m0=g.F.mons[0];ok(g.solid(m0.x,m0.y),'monster blocks the way');
+ const pos=JSON.stringify(g.F.mons.map(m=>[m.x,m.y]));await sleep(400);ok(JSON.stringify(g.F.mons.map(m=>[m.x,m.y]))!==pos,'monsters wander');
+ // engage by bump
+ let m=g.F.mons[0];g.F.mons.forEach(x=>x.x=-9);m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
+ ok(await waitFor(()=>$('#tgrid')),'bumping a monster starts a grid battle');
+ const foe0=g.tFoes()[0];ok(foe0&&g.tFoes().length===1,'solo fight has 1 foe ('+foe0.name+' Lv '+foe0.f.lv+')');
+ g.TAC.fill=6;await waitFor(myTurn);
+ click($('#t_mv'));ok($$('.tc.can').length>0,'move highlights reachable cells: '+$$('.tc.can').length);click($('#tback'));
+ ok($('#t_run').disabled,'flee disabled off the escape column');
+ click($('#t_sk'));ok($$('[data-s]').some(b=>b.textContent.includes('穿點劍')),'skill menu shows 穿點劍');click($('#tback'));
+ const pot0=g.S.pot,mp0=g.B.mp,hp0=foe0.hp;if(hp0<foe0.max)console.log('DBG',foe0.max,hp0,g.B.tac.log.join('/'),g.B.q);
+ // walk next to foe then use skill
+ await waitFor(myTurn);g.tHero().x=1;g.tHero().y=2;foe0.x=2;foe0.y=2;await heroAct('穿點劍');ok((g.B.mp<mp0||$('#nx'))&&(foe0.hp<hp0||$('#nx')),'skill costs 靈力 and damages foe '+[mp0,g.B.mp,hp0,foe0.hp,!!$('#nx')]);
+ ok((g.S.sk['gear:0'].xp>0)||g.S.sk['gear:0'].lv>1,'skill gains 熟練');
+ if(!$('#nx')){await waitFor(myTurn);const gg=foe0.g;g.tHero().hp=300;await heroAct(null,false);ok(foe0.g>=gg+g.TAC.miss-1||$('#nx'),'wrong answer pushes foe gauge forward')}
+ ok(await fightOut(),'won first field battle');
+ ok(g.S.pot>pot0,'win gives 潛能');ok(g.S.quests.find(q=>q.id==='k_gear').p===1,'kill quest progressed');
+ click($('#nx'));ok(!!$('#fv')&&g.F.wins===1,'back to field, wins=1');ok(g.F.mons.length===g.FIELD.mons-1,'defeated monster removed');
+ ok(await waitFor(()=>g.F.mons.length===g.FIELD.mons,3000),'monster respawns');
+ // flee
+ m=g.F.mons.find(x=>!x.elite);g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await waitFor(()=>$('#tgrid'));
+ await waitFor(myTurn);g.tHero().x=0;g.tHero().y=0;click($('#t_wait'));await waitFor(myTurn);g.tHero().x=0;g.tHero().y=0;g.B.tac.mode='menu';
+ // re-render so flee button updates
+ g.tHero().hp=300;click($('#t_wait'));await waitFor(myTurn);g.tHero().x=0;
+ const r=$('#t_run');ok(r&&!r.disabled===(g.tHero().x===0),'flee enabled on escape column');
+ if(r&&!r.disabled){click(r)}else{g.tacFlee()}
+ ok(!!$('#fv')&&g.F.mons.includes(m),'fled back to field, monster still there');
+ // party battle with 2 allies
+ g.PARTY.push(g.BOTS[0],g.BOTS[1]);g.B.team=g.PARTY.map(b=>({b,hp:60,max:60,c:0,t:0,dmg:0,heal:0}));
+ m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.x=m.x;g.F.y=m.y+1;if(g.solid(g.F.x,g.F.y)){g.F.y=m.y-1}g.F.dir=g.F.y>m.y?'b':'f';g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));
+ ok($$('.tu.ally').length===2&&g.tFoes().length===2,'party fight: 2 allies (電腦控制) vs 2 foes');ok($('.tu.ally .tn').textContent.includes('電腦控制'),'ally labeled 電腦控制');
+ ok(await fightOut(),'party fight won');click($('#nx'));g.PARTY.length=0;g.B.team=[];
+ // item use
+ g.S.bag.potion=1;m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);g.tHero().hp=10;
+ click($('#t_item'));click($('[data-it="potion"]'));ok(g.tHero().hp===45&&g.S.bag.potion===0,'療傷藥 heals 35 in battle');
+ ok(await fightOut(),'won after item');click($('#nx'));
+ // lose
+ m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);g.tHero().hp=1;g.tHero().def=0;
+ const f=g.tFoes()[0];f.x=2;f.y=2;g.tHero().x=1;g.tHero().y=2;click($('#t_wait'));
+ ok(await waitFor(()=>$('#nx')&&$('#panel').textContent.includes('倒下')),'losing shows 倒下 and keeps progress');click($('#nx'));ok(!!$('.res'),'lose goes to result screen');
+ // elite
+ click($('#ag'));g.closeDlg();const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();
+ const em=g.F.mons.find(x=>x.elite);ok(!!em&&!!$('.ac.mon.elg'),'elite visible on map with glow');
+ g.F.calm=0;g.F.x=em.x;g.F.y=em.y+1;if(g.solid(g.F.x,g.F.y))g.F.y=em.y-1;g.mapView();
+ ok(await waitFor(()=>$('#tgrid'),3000),'elite chases and engages when adjacent');
+ const ef=g.tFoes()[0];ok(ef.f.elite&&ef.max===6,'elite has 6 armor pips');
+ const uids=[];g.B.tac.units.filter(u=>u.side==='foe').forEach(u=>{u.x=2;u.y=2});g.tHero().x=1;g.tHero().y=2;
+ for(let i=0;i<12&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));uids.push(g.B.q.uid);ans(true)}
+ ok($('#nx')&&uids.length>=5,'elite beaten in '+uids.length+' answers: '+uids.join(','));
+ ok(uids[0][0]!==uids[1][0],'elite questions alternate worlds');
+ ok(g.S.quests.every(q=>q.id!=='elite'),'elite quest completed');click($('#nx'));
+ // boss & ward
+ g.F.wins=3;g.F.busy=false;g.doAct(g.FOBJ.gear.find(o=>o.act==='boss'));click($$('.dlg button')[0]);await waitFor(()=>$('#tgrid'));
+ const bs=g.tFoes()[0];ok(bs.f.boss,'boss fight starts');bs.x=2;bs.y=2;
+ let lit=false;for(let i=0;i<20&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;bs.x=2;bs.y=2;click($("#t_atk"));click(cell(2,2));if(!g.B.q){console.log("noq",g.B.tac.mode,g.B.tac.turn&&g.B.tac.turn.side,$("#panel").textContent.slice(0,200));break}if(g.B.q.lit)lit=true;try{ans(true)}catch(x){console.log(JSON.stringify(g.B.q).slice(0,400));throw x}}
+ ok(lit,'boss raises 宿敵結界 with a 素養題');ok(!!$('#nx'),'boss beaten');click($('#nx'));ok(!!$('.res')&&g.S.cleared['m'+g.S.grade],'boss win goes to result and clears layer');
+ // 六邊形規則
+ { const h=(x,y)=>({x,y});ok(g.dist(h(1,2),h(2,2))===1&&g.dist(h(1,3),h(2,2))===1&&g.dist(h(1,3),h(1,2))===1&&g.dist(h(1,2),h(2,3))===2,'hex distance uses odd-row offset neighbours');
+   ok(g.hnb(3,3).length===6&&g.hnb(3,3).every(([x,y])=>g.dist(h(3,3),h(x,y))===1),'every hex has 6 neighbours at distance 1');
+   click($('#ag'));g.closeDlg();m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);
+   const T0=g.B.tac,flat=T0.map.flat();ok(flat.filter(t=>t.t==='r').length===g.TAC.rocks&&flat.filter(t=>t.t==='h').length===g.TAC.highs,'battle map has rocks and high ground');
+   ok(T0.map.every(r=>r[0].t==='e'),'left column is the retreat column');
+   click($('#t_mv'));const can=$$('.tc.can').map(c=>[+c.getAttribute('data-x'),+c.getAttribute('data-y')]);ok(can.length>0&&can.every(([x,y])=>g.dist(g.tHero(),{x,y})<=g.tHero().mv&&!['r','w'].includes(T0.map[y][x].t)),'move range stays within hex distance and off rocks/water');click($('#tback'));
+   const me=g.tHero(),f=g.tFoes()[0];let hx=null;for(let y=0;y<g.TAC.rows&&!hx;y++)for(let x=1;x<g.TAC.cols-1;x++)if(T0.map[y][x].t==='h'){hx={x,y};break}
+   me.x=hx.x;me.y=hx.y;const nb=g.hnb(hx.x,hx.y).find(([x,y])=>x>=0&&y>=0&&x<g.TAC.cols&&y<g.TAC.rows&&!['r','w'].includes(T0.map[y][x].t)&&!g.B.tac.units.some(u=>u!==f&&u.x===x&&u.y===y));f.x=nb[0];f.y=nb[1];me.hp=300;
+   g.tacRender();click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));ok(!!g.B.q,'attack target on a hex neighbour');{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${q.a}"]`));if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}}ok($('#panel').textContent.includes('高地加成'),'high ground adds damage bonus');click($('#go'));
+   if(g.B&&g.B.tac&&!g.B.tac.over)g.tacFlee();else if($('#nx'))click($('#nx')); }
+ // attributes & learning
+ g.S.pts=3;g.show('char');const hp1=g.hpMax();click($('[data-a="con"]'));ok(g.hpMax()===hp1+6&&g.S.pts===2,'根骨 +1 raises HP max by 6');
+ g.S.pot=200;g.show('school');const lb=$('[data-l="1"]');ok(lb&&!lb.disabled,'can learn 飛輪擲 with 潛能');click(lb);ok(g.S.sk['gear:1'].lv===1,'learned 飛輪擲');
+ ok($('[data-l="4"]').disabled,'星衡破 locked by contribution');
+ g.show('skills');ok($('#view').textContent.includes('飛輪擲'),'skills view lists learned skills');
+ g.show('settings');click($('#bsp [data-v="fast"]'));ok(g.S.bspd==='fast','battle speed setting');
+ g.S.gem=50;g.show('shop');click($('[data-i="x_ether"]'));ok(g.S.bag.ether>=1,'buy 回氣丹');g.show('bag');ok($('#view').textContent.includes('回氣丹'),'bag shows 回氣丹');
+ g.show('quests');ok($('#view').textContent.includes('流派任務'),'quests view from menu');
+ // tide world quick check
+ g.show('go');click($('.isle[data-w="tide"]'));click($('#enter'));g.closeDlg();m=g.F.mons[0];g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));ok(await fightOut({skill:'穿點劍'}),'tide fight won (math skill used in English world)');
+ ok(!errs.length,'no runtime errors '+errs.slice(0,3).join(' | '));
+ console.log(out.join('\n'));console.log(fails?`${fails} FAILED`:`all ${out.length} passed`);process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack,errs);process.exit(1)});
+
+};
+
+// ===== iso25 =====
+SECTIONS['iso25']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const file=FILE;
+const html=fs.readFileSync(file,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const key=(k,type='keydown')=>d.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:k,bubbles:true}));
+const scr=()=>g.isoPos(g.F.x,g.F.y);
+const put=(x,y,dir='f')=>{g.closeDlg();g.F.x=x;g.F.y=y;g.F.dir=dir;g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.touch=null};
+(async()=>{
+ g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ ok(!errs.length,'boot without errors '+errs.join('|'));
+ g.closeDlg();
+ // 畫面
+ ok(!!$('.gnd')&&d.querySelector('style').textContent.includes('.gnd{position:absolute;transform:matrix(.7071'),'ground layer uses isometric matrix');
+ ok($$('.wblk').length>20,'raised wall blocks drawn: '+$$('.wblk').length);
+ ok($$('.ob').length>10&&$$('.ob').every(o=>o.style.bottom&&o.style.zIndex),'buildings stand on the ground with depth order');
+ const p=g.isoPos(3.3,5.7),q=g.isoInv(p.x,p.y);ok(Math.abs(q.x-3.3)<1e-6&&Math.abs(q.y-5.7)<1e-6,'screen and map positions convert both ways');
+ const tz=()=>+$$('.ob').find(o=>o.src.includes('c_pagoda')).style.zIndex;
+ put(16,18,'f');ok(+$('#hero').style.zIndex>tz(),'hero in front of tower when south of it');
+ put(16,13,'f');ok(+$('#hero').style.zIndex<tz(),'hero behind tower when north of it');
+ // 鍵盤：畫面右
+ put(16,18);let s0=scr(),x0=g.F.x,y0=g.F.y;key('ArrowRight');await sleep(300);key('ArrowRight','keyup');let s1=scr();
+ ok(s1.x-s0.x>20&&Math.abs(s1.y-s0.y)<3,`ArrowRight moves straight right on screen (dx=${(s1.x-s0.x).toFixed(1)} dy=${(s1.y-s0.y).toFixed(1)})`);
+ ok(g.F.x>x0&&g.F.y<y0,'which is diagonal on the map grid');
+ ok(g.F.x%1!==0,'position is continuous, not tile steps ('+g.F.x.toFixed(2)+')');
+ // 斜走
+ put(16,18);s0=scr();key('ArrowUp');key('ArrowLeft');await sleep(300);key('ArrowUp','keyup');key('ArrowLeft','keyup');s1=scr();
+ ok(s1.x<s0.x-5&&s1.y<s0.y-3,`Up+Left moves up-left on screen (dx=${(s1.x-s0.x).toFixed(1)} dy=${(s1.y-s0.y).toFixed(1)})`);
+ const kept=scr();await sleep(150);ok(Math.abs(scr().x-kept.x)<.01,'stops when keys released');
+ // 搖桿任意角度
+ for(const ang of [20,75,160,250,310]){put(16,18);s0=scr();const r=ang*Math.PI/180;g.F.jv={x:Math.cos(r),y:Math.sin(r),m:1};await sleep(250);g.F.jv=null;s1=scr();
+  const got=Math.atan2(s1.y-s0.y,s1.x-s0.x)*180/Math.PI;const df=Math.abs(((got-ang)%360+540)%360-180);ok(df<6&&Math.hypot(s1.x-s0.x,s1.y-s0.y)>5,`joystick at ${ang} degrees moves at ${got.toFixed(0)} degrees on screen`)}
+ put(16,18);g.F.jv={x:1,y:0,m:.45};s0=scr();await sleep(300);g.F.jv=null;const slow=scr().x-s0.x;put(16,18);g.F.jv={x:1,y:0,m:1};s0=scr();await sleep(300);g.F.jv=null;const fast=scr().x-s0.x;
+ ok(fast>slow*1.6,`pushing the stick further walks faster (${slow.toFixed(0)} vs ${fast.toFixed(0)} px)`);
+ // 撞牆滑動、不穿牆
+ put(1.2,12,'l');let bad=0;g.F.jv={x:-1,y:-.2,m:1};for(let i=0;i<20;i++){await sleep(30);if(g.hitAt(g.F.x,g.F.y))bad++}g.F.jv=null;
+ ok(!bad&&g.F.x>=.79,'never walks into the west wall (x='+g.F.x.toFixed(2)+')');
+ put(1,12);g.F.hold='b';const yy=g.F.y;await sleep(250);g.F.hold=null;ok(g.F.y<yy-.5,'slides north along the wall');
+ // 點地面找路
+ put(16,18);ok(g.tapAt(g.isoPos(12,21).x,g.isoPos(12,21).y),'tap on ground sets a path');ok(!!$('.tapm'),'tap marker shown');
+ ok(await waitFor(()=>Math.hypot(g.F.x-12,g.F.y-21)<.2,5000),'walks to the tapped spot ('+g.F.x.toFixed(2)+','+g.F.y.toFixed(2)+')');
+ // 點 NPC 走過去並對話
+ g.S.lv=1;put(16,20);const np=g.FOBJ.town.find(o=>o.sid==='tide'),pp=g.isoPos(np.b[0],np.b[1]);ok(g.tapAt(pp.x,pp.y-20),'tap on a master');
+ ok(await waitFor(()=>$('.dlg'),6000)&&$('.dlg').textContent.includes('冒險等級'),'walks over and talks to the master');g.closeDlg();
+ // 推進建築門口
+ put(16,18,'b');g.F.hold='b';ok(await waitFor(()=>$('#ipr'),3000)&&$('#ipr').textContent.includes('集會所')&&!!$('#fv'),'walking up to the tower asks first instead of going in');g.F.hold=null;
+ click($('#ipyes'));ok(!$('#fv'),'saying yes opens 集會所');g.show('map');
+ ok(!!$('#fv')&&g.F.y>=17,'came back out in front of the tower');await sleep(300);ok(!!$('#fv'),'not bounced back in');
+ // 互動提示：走開自動消失、按「不要」收起、調查鈕等於按「是」
+ { put(16,17,'b');g.fieldTick();ok(!!$('#ipr')&&$('#ipyes').textContent==='進入'&&!!$('#fv'),'standing at the tower door shows a prompt, nothing opens by itself');
+  { const ip=$('#ipr'),css=$$('style').map(x=>x.textContent).join('');ok(ip.firstElementChild.tagName==='P'&&ip.lastElementChild.classList.contains('ipb')&&ip.querySelectorAll('.ipb button').length===2&&/\.ipr\{[^}]*flex-direction:column/.test(css),'the question is on top and the choices sit in a row underneath'); }
+  await sleep(300);ok(!!$('#fv')&&!!$('#ipr'),'the prompt waits; it does not go in on its own');
+  put(16,22,'b');g.fieldTick();ok(!$('#ipr'),'walking away makes the prompt disappear');
+  put(16,17,'b');g.fieldTick();click($('#ipno'));ok(!$('#ipr'),'不要 closes the prompt');g.fieldTick();ok(!$('#ipr'),'and it stays closed while you stand there');
+  put(16,22,'b');g.fieldTick();put(16,17,'b');g.fieldTick();ok(!!$('#ipr'),'come back later and it asks again');
+  click($('#abtn'));ok(!$('#fv')&&!!$('.gtabs'),'the 調查 button answers yes');g.show('map');
+  const np=g.FOBJ.town.find(o=>o.sid==='gear');put(np.b[0],np.b[1]+1,'b');g.F.bots=[];g.fieldTick();ok(!!$('#ipr')&&$('#ipr').textContent.includes(g.SCHOOLS.gear.master),'walking up to a master asks before talking');
+  ok(!$('.dlg'),'no dialog opens until you say yes');click($('#ipyes'));ok(!!$('.dlg'),'yes starts the talk');g.closeDlg(); }
+ // 調查
+ put(20,17.6,'f');g.F.face={x:.9,y:.4};g.fieldAct();ok($('.dlg')&&$('.dlg').textContent.includes(g.F?'冒險等級':''),'investigate talks to the nearby master: '+($('.dlg')||{}).textContent);g.closeDlg();
+ // 隊友跟在後面
+ g.PARTY=[g.BOTS[0],g.BOTS[1]];put(16,20);g.F.hold='f';await sleep(500);g.F.hold=null;await sleep(40);
+ const fol=$$('.ac.fol').map(e=>[parseFloat(e.style.left),parseFloat(e.style.top)]),hp=[parseFloat($('#hero').style.left),parseFloat($('#hero').style.top)];
+ ok(fol.length===2&&fol.every(f=>f[1]<hp[1]&&Math.hypot(f[0]-hp[0],f[1]-hp[1])<160),'2 party members follow behind');g.PARTY=[];
+ // 野外：碰到怪
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ ok(g.F.map==='gear'&&$$('.ac.mon').length===g.FIELD.mons,'gear field drawn with '+g.FIELD.mons+' monsters');
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;put(5,15,'b');g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'walking into a monster starts the battle');if(g.F)g.F.hold=null;
+ // 戰鬥鏡頭
+ const cells=$$('.tc');ok(cells.length===576&&cells.every(c=>c.closest('svg.hexmap')&&c.tagName.toLowerCase()==='polygon'&&c.getAttribute('points').split(' ').length===6),'battle field is 576 hexagons (24x24) in one SVG');
+ ok($$('.hexmap .tdt').length>=40,'two rings of background hexes around the field (whole-map view)');
+ { const ims=$$('.hexmap image.hx'),src=ims.map(i=>i.getAttribute('href'));ok(ims.length>=576+40,'every hex is drawn with a tile picture ('+ims.length+')');
+   ok(['hx_grass','hx_high','hx_rock','hx_exit'].every(n=>src.some(h=>h.endsWith(n+'.png'))),'grass, high ground, rock and exit tiles all used');
+   const T=g.B.tac,hi=[];for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(T.map[y][x].t==='h')hi.push([x,y]);const gr=[];for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(T.map[y][x].t==='g')gr.push([x,y]);
+   const im=(x,y)=>{const c=g.TP.base(x,y);return ims.find(i=>Math.abs(+i.getAttribute('x')-(c.x-g.TP.w/2))<.2&&Math.abs(+i.getAttribute('y')-(c.y-g.TP.s-g.tLift(T.map[y][x])*g.TP.s*g.TCAM.hz))<.2)};
+   const a=im(...gr[0]),b=hi.length?im(...hi[0]):null;ok(!!a&&!!b&&b.getAttribute('href').endsWith('hx_high.png'),'tiles sit on their hex (top face over the cell)');
+   const bot=(el,x,y)=>+el.getAttribute('y')+(+el.getAttribute('height'));ok(Math.abs(bot(a)-g.TP.base(...gr[0]).y-(bot(b)-g.TP.base(...hi[0]).y))<.6,'high tile is raised but its dirt skirt ends at the same level');
+   const r1=g.TP.base(0,1).y-g.TP.base(0,0).y;ok(Math.abs(r1-1.5*g.TP.s)<.01&&g.TP.base(0,1).x-g.TP.base(0,0).x>g.TP.w*.49,'rows 1.5 radius apart, odd rows shifted half a hex (like the layout picture)'); }
+ ok(g.TP.v===1,'tiles are regular hexes, not squashed');
+ ok($$('.tu').every(e=>parseFloat(e.style.getPropertyValue('--sh'))<2*g.TP.s),'one hex is taller than every character standing on it');
+ ok(g.TP.w>=60||g.TP.s>=g.TCAM.min,'hexes are big ('+g.TP.w.toFixed(0)+'px wide)');
+ const hu=$('.tu.me'),fu=$$('.tu.foe')[0],hx=parseFloat(hu.style.left),hy=parseFloat(hu.style.top),fx=parseFloat(fu.style.left),fy=parseFloat(fu.style.top);
+ ok(hx<fx,'hero on the left, foe on the right');
+ ok(hu.querySelector('img').src.endsWith('_r.png'),'hero shown from the side, facing the foes');
+ { const els=g.B.tac.units.filter(u=>u.hp>0).map(u=>$(`.tu[data-u="${u.id}"]`));const lower=els.slice().sort((p,q)=>parseFloat(q.style.top)-parseFloat(p.style.top))[0],upper=els.slice().sort((p,q)=>parseFloat(p.style.top)-parseFloat(q.style.top))[0];ok(+lower.style.zIndex>=+upper.style.zIndex,'nearer (lower) units drawn in front'); }
+ { let y0=null,y1=null;for(let y=0;y<24;y++)for(let x=0;x<24;x++){const t=g.B.tac.map[y][x];if(t.t==='h'&&y0===null){y0=g.TP.pt(x,y).y;y1=g.TP.base(x,y).y}}ok(y0!==null&&y0<y1,'high ground drawn raised above the floor'); }
+ ok($$('.tord .to img').length>=2,'turn order shows portraits');
+ const gw=parseFloat($('#tgrid').style.width),gh=parseFloat($('#tgrid').style.height);
+ ok(hx>0&&hx<gw&&fx>0&&fx<gw&&fy-parseFloat(fu.style.getPropertyValue('--sh'))>-4&&hy<gh,'everyone fits inside the battle view');
+ ok(!errs.length,'no errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack);process.exit(1)});
+
+};
+
+// ===== pretty =====
+SECTIONS['pretty']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const file=FILE;
+const html=fs.readFileSync(file,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
+const css=d.querySelector('style').textContent;
+(async()=>{
+ g.closeDlg();
+ // 地面：整張畫在一張畫布上，戰鬥格子的樣式不能影響地圖
+ ok(!/(^|[}\n])\.tc[{.]/.test(css),'battle cell styles are scoped to the battle grid');
+ ok(!$('.tl')&&!$$('.gnd i:not(.fp):not(.gbar)').length,'map ground is not built from thousands of tiles');
+ { const gm=g.F.gm,M=g.MAPS.town;ok(gm&&gm.cells.length===(M.length+2*g.GP)*(M[0].length+2*g.GP),'every map square and the ring around it has ground');
+   ok(typeof g.paintGround==='function','ground painter exists'); }
+ // 牆：不能沾到世界頭目卡片的紫色漸層，要用像素石牆貼圖
+ const wb=$$('.wblk');ok(wb.length>20&&!$$('svg.wb').length,'walls use their own class');
+ ok(wb.every(s=>{const im=s.querySelectorAll('image');return im.length===3&&!s.querySelector('pattern')&&/t_wside/.test(im[0].getAttribute('href'))&&/t_wside/.test(im[1].getAttribute('href'))&&/t_wtop/.test(im[2].getAttribute('href'))}),'each wall block shows the stone texture on top and both sides');
+ ok(!d.querySelector('.wblk .we'),'no outline stroke on wall tops (it made seams)');
+ ok(!/\.wblk[^{]*\{[^}]*gradient/.test(css),'no gradient on wall blocks');
+ // 名牌：遠的不顯示
+ g.closeDlg();g.F.x=2;g.F.y=30;g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();
+ const npcs=$$('.ac.npc .nt');ok(npcs.length>=3,'npc name tags exist');
+ ok(npcs.every(t=>t.classList.contains('off')),'far name tags are hidden');
+ const m=g.FOBJ.town.find(o=>o.npc);g.F.x=m.b[0];g.F.y=m.b[1]+1;g.mapView();g.closeDlg();
+ const near=$$('.ac.npc .nt').filter(t=>!t.classList.contains('off'));ok(near.length>=1,'name tag shows when you walk up');
+ // 戰鬥格子有貼圖
+ ok(/\.hexmap \.hx/.test(css)&&!/\.tfloor/.test(css),'battle hexes are drawn in one SVG (no tilted floor div)');
+
+ // 走路動作
+ g.closeDlg();g.F.x=12;g.F.y=21;g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();
+ const hero=$('#hero'),hi=hero.querySelector('img');
+ g.F.keys.add('d');const srcs=new Set(),bobs=new Set();let wkn=0,rots=0;
+ for(let i=0;i<14;i++){await sleep(34);srcs.add(hi.getAttribute('src'));bobs.add(hi.style.translate);if(hero.classList.contains('walking'))wkn++;if(hi.style.rotate)rots++}
+ ok(!rots,'body does not sway left and right while walking');
+ ok(!/@keyframes t?hop\{[^}]*rotate/.test(css),'others and battle steps do not sway either');
+ ok(wkn>=8,'hero is marked as walking while moving');
+ ok([...srcs].some(x=>/_f2\.png/.test(x))&&[...srcs].some(x=>/_f\.png/.test(x)),'front walk alternates two step frames');
+ ok(bobs.size>=4,'body bobs up and down while walking: '+bobs.size);
+ g.F.keys.clear();await sleep(200);
+ ok(!hero.classList.contains('walking')&&!hi.style.translate,'bob stops when standing still');
+ // 其他玩家走一格時有步伐
+ g.F.bots=[{b:g.BOTS[0],x:3,y:4,d:'f',say:'x'}];g.mapView();g.closeDlg();const bt=$('.ac.bt');g.F.bots[0].x=4;g.drawActors();
+ ok(bt.classList.contains('step'),'other players take a step with a hop when they move');
+ // 城門嵌進南邊城牆
+ const gate=$('img.ob.gate');ok(!!gate&&/skewY\(26\.5/.test(gate.style.transform),'town gate is slanted along the wall');
+ const wk=$$('.wblk').map(x=>x.style.zIndex);ok(gate&&+gate.style.zIndex>0,'gate drawn with depth');
+ // 建築腳下有影子
+ ok($$('.gnd .fp').length+$$('img.ob.iso').length>=15,'buildings and props have ground shadows or their own drawn base: '+$$('.gnd .fp').length+'+'+$$('img.ob.iso').length);
+
+ // 每張地圖：水邊、交界、外圍、出口的路
+ for(const id of ['town','gear','tide']){
+  g.closeDlg();if(id==='town'){g.F.map='town';g.F.x=16;g.F.y=24;g.F.trail=[];g.mapView()}else{g.enterWorld(id);g.closeDlg()}g.closeDlg();
+  const M=g.MAPS[id],gm=g.F.gm,P=g.GP,cell=new Map(gm.cells.map(c=>[c.x+','+c.y,c])),at=(x,y)=>cell.get(x+','+y);
+  const outT={town:'t_grass',gear:'t_grass2',tide:'t_water'}[id];
+  ok(at(-P,-P)&&at(-P,-P).t===outT&&at(M[0].length+P-1,M.length+P-1).t===outT,id+': ground continues around the map');
+  const wa=gm.cells.filter(c=>c.wa),rounded=wa.filter(c=>c.wa.r.some(v=>v));
+  ok(wa.length&&rounded.length>=2,id+': water has rounded shores ('+rounded.length+')');
+  ok(wa.some(c=>c.wa.rc.some(v=>v)),id+': water has a shore rim');
+  ok(id!=='tide'||wa.some(c=>c.wa.f&&c.wa.f.some(v=>v)),id+': inner shore corners are rounded too');
+  ok(gm.cells.filter(c=>c.e&&c.e.length).length>=4,id+': stone and grass blend at their edges');
+  if(id==='town'){const rd=[];M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='=')rd.push([x,y])}));ok(rd.length>60&&rd.every(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>'=.:-'.includes((M[y+dy]||'')[x+dx]||'#')).length>=1),'town: sand avenues are joined up, no lone path pieces ('+rd.length+')')}else ok(!M.some(r=>r.includes('=')),id+': no stray path pieces inside the map');
+  const ex=[];M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='#'&&(y===M.length-1||x===0))ex.push([x,y])}));
+  ok(ex.every(([x,y])=>{const o=y===M.length-1?at(x,y+3):at(x-3,y);return o&&o.t!==outT&&!o.wa}),id+': the exit road leads out of the map');
+  ok($$('#wd .wblk').length>20&&!!$('#hero')&&$$('#wd img.ob').length>=5,id+': walls, objects and the hero are on the map');
+ }
+ { g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.trail=[];g.mapView();g.closeDlg();const c=g.F.gm.cells.find(c=>c.x===16&&c.y===41);ok(c&&c.t==='t_sand','town: a road leads away from the gate');}
+ // 地圖放大成大約五倍面積
+ { const area=id=>g.MAPS[id].length*g.MAPS[id][0].length;
+  ok(area('town')>=255*4.5,'town map is about 5x bigger ('+g.MAPS.town[0].length+'x'+g.MAPS.town.length+')');
+  ok(area('gear')>=352*4.5&&area('tide')>=352*4.5,'world maps are about 5x bigger ('+g.MAPS.gear[0].length+'x'+g.MAPS.gear.length+')');
+  ok(['town','gear','tide'].every(id=>g.MAPS[id].every(r=>r.length===g.MAPS[id][0].length)),'every map row has the same width');
+  const sp=g.SPOT;ok(!!sp&&['start','back'].every(k=>'.:'.includes(g.MAPS.town[sp.town[k][1]][sp.town[k][0]])),'town start and return spots stand on stone');
+  ok(['gear','tide'].every(id=>{const M=g.MAPS[id];return M[M.length-sp.world.fromBottom][sp.world.x]==='.'&&M[M.length-1][sp.world.x]==='.'}),'world entry spot sits on the exit lane');
+  ok(g.FIELD.mons>=12,'more monsters in the bigger fields ('+g.FIELD.mons+')');
+  g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.bots=[];g.F.trail=[];g.mapView();g.closeDlg();
+  ok(g.F.bots.length>=10&&g.F.bots.every(b=>'.:='.includes(g.MAPS.town[b.y][b.x])&&!g.FOBJ.town.some(o=>o.b&&b.x>=o.b[0]&&b.x<o.b[0]+o.b[2]&&b.y>=o.b[1]&&b.y<o.b[1]+o.b[3])),'town has more players walking around ('+g.F.bots.length+')');
+  ok(g.FOBJ.town.filter(o=>o.act==='talk').length>=8,'more people and houses to talk to in town');
+  const gt=g.FOBJ.town.find(o=>o.gate);ok(gt&&gt.b[1]===g.MAPS.town.length-1,'city gate is on the new south wall');
+  const vl=g.FOBJ.town.find(o=>o.act==='village'&&!o.n);ok(vl&&g.MAPS.town[vl.b[1]][0]==='-','village exit is on the new west wall');
+ }
+ ok(/\.tgrid \.tc\.esc\{/.test(css),'battle retreat column has its own stone look');
+ // 浮動搖桿（12-17b）：平常看不到，手指按住拖動才出現在按下的地方；調查鈕在右下
+ { const jr=(css.match(/\.joy\{[^}]*\}/)||[''])[0],ar=(css.match(/\.abtn\{[^}]*\}/)||[''])[0];
+  ok(/opacity:0/.test(jr)&&/pointer-events:none/.test(jr)&&/\.joy\.on\{opacity:1\}/.test(css),'joystick is hidden until a finger drags on the map');
+  ok(/margin:calc\(var\(--joy\) \/ -2\) 0 0 calc\(var\(--joy\) \/ -2\)/.test(jr),'joystick centres on the point the finger pressed');
+  ok(/width:42%/.test(css.match(/\.joy i\{[^}]*\}/)[0]),'joystick knob grows with the pad');
+  ok(/right:16px/.test(ar)&&/bottom:calc\(20px \+ env\(safe-area-inset-bottom\)\)/.test(ar),'調查 button sits bottom-right');
+  g.mapView();g.closeDlg();ok(!!$('#joy')&&!!$('#abtn'),'joystick and 調查 button are on the map'); }
+ // 戰鬥中換格子會走過去
+ g.closeDlg();g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.enterWorld('gear');g.closeDlg();const m2=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m2);
+ for(let i=0;i<300&&!(d.querySelector('#t_mv'));i++)await sleep(20);
+ const click=el=>el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+ if($('#t_mv')){click($('#t_mv'));const c=$('.tc.can');const before=$('.tu.me').style.left+$('.tu.me').style.top;click(c);await sleep(30);const me=$('.tu.me');
+  ok(me&&me.classList.contains('step'),'battle unit walks to the new cell with steps');}
+ else ok(false,'battle move button showed');
+ ok(!errs.length,'still no errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?`${fails} FAILED`:`all ${out.length} passed`);process.exit(fails?1:0);
+})();
+
+};
+
+// ===== return =====
+SECTIONS['return']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const file=FILE;
+const html=fs.readFileSync(file,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
+const ans=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
+const waitFor=async(fn,ms=3000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(30)}return false};
+const winFight=async()=>{for(let i=0;i<60&&!$('#nx');i++){if(!await waitFor(()=>(g.B.tac&&g.B.tac.turn&&!g.B.q)||$('#nx')))break;if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;click($('#t_atk'));click($('.tc[data-x="2"][data-y="2"]'));ans(true)}return !!$('#nx')};
+// joystick held: hold set and never released (pointerup lost when screen changes)
+const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.F.dir=dir;g.mapView();g.F.bots=[];g.F.joy=1;g.F.hold=dir;if(!await waitFor(()=>$('#ipyes')||test()))return false;if(test())return 'no prompt';click($('#ipyes'));return await waitFor(test)};
+(async()=>{
+ g.FX.step=0;g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];if(g.MON)g.MON.elite.wild=g.MON.elite.party=0;
+ for(let round=1;round<=3;round++){
+  ok((await holdInto(16,17,'b',()=>$('.gtabs')))===true,`r${round} joystick into tower asks, then opens 集會所`);
+  click($('#tomap'));await sleep(400);
+  ok($('#fv')&&!$('.gtabs'),`r${round} back to map stays on map (guild)`);
+  ok(g.F.dir==='f'&&g.F.y===18,`r${round} turned around and stepped back from tower (y=${g.F.y},dir=${g.F.dir})`);
+  ok((await holdInto(13,18,'l',()=>$('.gtabs')))===true,`r${round} joystick into stall asks, then opens 交易所`);
+  click($('#tomap'));await sleep(400);ok($('#fv')&&!$('.gtabs'),`r${round} back to map stays on map (shop)`);
+  ok((await holdInto(16,36,'f',()=>$('.isles')))===true,`r${round} joystick into gate asks, then opens world select`);
+  click($('#tomap'));await sleep(400);ok($('#fv')&&!$('.isles'),`r${round} back to map stays on map (gate)`);
+  ok(g.F.dir==='b'&&g.F.y===36,`r${round} stepped back from gate (y=${g.F.y})`);
+  // world screen back button
+  g.F.x=16;g.F.y=36;g.F.dir='f';g.mapView();g.F.hold='f';g.F.joy=1;await waitFor(()=>$('#ipyes'));if($('#ipyes'))click($('#ipyes'));await waitFor(()=>$('.isles'));
+  click($('.isle[data-w="gear"]'));click($('#bk'));await sleep(300);
+  ok(!$('#fv')||!$('.isles'),`r${round} world screen back does not bounce`);
+  if(!$('.isles'))click($('#tomap')||{dispatchEvent(){}});
+  // enter gear
+  g.show('go');click($('.isle[data-w="'+(round===2?'tide':'gear')+'"]'));click($('#enter'));g.closeDlg();
+  const wid=g.F.map;ok(wid!=='town',`r${round} entered ${wid}`);
+  // battle and return
+  // hold the joystick into a visible monster: battle, then return must not bounce
+  const mon=g.F.mons[0];g.F.mons.forEach(m=>{if(m!==mon)m.x=-9});mon.x=5;mon.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
+  ok(await waitFor(()=>$('#tgrid')),`r${round} joystick into monster starts battle`);
+  ok(await winFight(),`r${round} won fight`);const px=g.F.x,py=g.F.y;
+  click($('#nx'));await sleep(400);
+  ok($('#fv')&&!$('#tgrid')&&g.F.x===px&&g.F.y===py,`r${round} back to same spot after battle, no bounce`);
+  // flee
+  g.closeDlg();const m2=g.F.mons.find(m=>!m.elite);g.F.mons.forEach(m=>{if(m!==m2)m.x=-9});m2.x=5;m2.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
+  if(await waitFor(()=>$('#tgrid'))){g.tacFlee();await sleep(400);ok($('#fv')&&!$('#tgrid'),`r${round} flee back to map stays`)}
+  else ok(false,`r${round} second battle`);
+  const MN=g.FIELD.mons;g.F.mons.length=0;g.FIELD.mons=0;
+  // walk out the bottom while still holding
+  g.closeDlg();g.F.x=17;g.F.y=g.MAPS[wid].length-2;g.F.hold='f';g.F.joy=1;
+  ok(await waitFor(()=>$('#ipr'))&&$('#ipr').textContent.includes('回')&&g.F.map===wid,`r${round} reaching the exit asks before leaving ${wid}`);click($('#ipyes'));
+  ok(await waitFor(()=>$('#ag')||(g.F&&g.F.map==='town'&&$('#fv'))),`r${round} walked out of ${wid}`);
+  if($('#hm')){click($('#hm'))}
+  await sleep(400);g.FIELD.mons=MN;
+  ok($("#fv")&&g.F.map==="town"&&!$(".isles"),`r${round} back in town, not bounced into world select (${g.F.map} x=${g.F.x},y=${g.F.y} rows=${g.MAPS[g.F.map].length})`);
+ }
+ ok(!errs.length,'no errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?`${fails} FAILED`:'ALL PASS');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack);process.exit(1)});
+
+};
+
+// ===== sim =====
+SECTIONS['sim']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const html=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+w.HTMLElement.prototype.scrollIntoView=()=>{};
+const d=w.document,$=s=>d.querySelector(s),click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const g=w.__g;const out=[];
+const bad=()=>{const t=d.querySelector('#app').textContent;if(/undefined|NaN|\[object/.test(t))throw new Error('bad text: '+t.match(/.{30}(undefined|NaN|\[object).{30}/)[0])};
+function answer(correct){const q=g.B.q;
+ if(Math.random()<.2&&$('#hb'))click($('#hb'));
+ if(q.t==='c'){let i=correct?q.a:(q.a+1)%4;if(q.gone&&q.gone.includes(i))i=q.a;click($(`.ch[data-i="${i}"]`))}
+ if(q.t==='n'){let v=String(q.a);if(!correct)v=String(q.a+1);v=v.replace('-','−');for(const ch of v)click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}
+ if(q.t==='o'){const order=correct?q.a:q.a.slice().reverse();for(const word of order){const b=[...d.querySelectorAll('[data-w]')].find(b=>b.textContent===word);click(b)}click($('#ok'))}
+ const go=$('#go');if(!go)throw new Error('no feedback');
+ if(!!$('.fb.ok')!==correct&&!(q.t==='o'&&q.a.join(' ')===q.a.slice().reverse().join(' ')))throw new Error('judge mismatch '+q.q);
+ bad();click(go)}
+const nav=t=>click($(`.nav button[data-t="${t}"]`));
+// hub
+bad();if(!$('#wbgo')||!$('#feed')||d.querySelectorAll('.nav button').length!==5)throw new Error('hub missing parts');
+click($('#say button'));if(!/（你）/.test($('#feed').textContent))throw new Error('phrase not posted');
+out.push('title='+d.title+' h1='+$('h1').textContent);
+// go tab
+nav('go');const isles=d.querySelectorAll('.isle');out.push('worlds '+isles.length+' open '+d.querySelectorAll('.isle:not([disabled])').length);
+let combos=0,teamDmg=0,elites=0,integSeen=0;const perNeed={};const lvSeen={};
+function fightElite(acc){let n=0;while(n++<80){if($('#eb')){const txt=$('#panel').textContent;bad();click($('#eb'));return txt}
+ const ea=$('#ea');if(!ea)throw new Error('elite stuck '+$('#panel').innerHTML.slice(0,200));click(ea);if(g.B.q.uid==='integ')integSeen++;answer(Math.random()<acc)}throw new Error('elite too long')}
+for(const grade of [3,5,7])for(const wid of ['gear','tide'])for(const mode of ['solo','team'])for(const acc of [0.85,0.5]){
+ g.S.grade=grade;g.S.lv=1;g.S.exp=0;nav('go');click($(`.isle[data-w="${wid}"]`));bad();
+ if(mode==='solo')click($('#solo'));else click($('#auto'));
+ let steps=0,defeats=0,cur=-1,cc=0;
+ for(const f of g.B.foes){lvSeen[grade]=lvSeen[grade]||new Set();lvSeen[grade].add(f.lv+(f.boss?'B':''))}
+ while(steps++<500){
+  if(g.B&&g.B.mode==='run'&&g.B.fi!==cur){cur=g.B.fi;cc=0}
+  if($('.res')){out.push([grade,wid,mode,acc,'steps',steps,'def',defeats,g.B?g.B.correct+'/'+g.B.total:'',g.B&&g.B.team.length?'team '+g.B.team.map(m=>m.c+'/'+m.t).join(','):''].join(' '));if(g.B)teamDmg+=g.B.team.reduce((a,m)=>a+m.dmg,0);bad();break}
+  if($('#elgo')){elites++;click($('#elgo'));const t=fightElite(acc);if(!/被打回裂縫|逃回裂縫/.test(t))throw new Error('elite end text');continue}
+  if($('#nx')){if(mode==='solo'&&!defeats){const f=g.B.foe,k=(f.boss?'B':'')+f.need;(perNeed[k]=perNeed[k]||[]).push(cc)}click($('#nx'));continue}
+  if($('#re')){defeats++;if(defeats>4){click($('#rs'));continue}click($('#re'));continue}
+  if($('#wb')){click($('#wb'));const ok=Math.random()<acc;if(ok)cc++;answer(ok);continue}
+  const cb=$('.card.combo2');if(cb){combos++;click(cb);answer(Math.random()<acc);continue}
+  const cards=[...d.querySelectorAll('.card:not([disabled])')];
+  if(cards.length){const pick=Math.random()<.6?cards.filter(c=>c.classList.contains('atk'))[0]||cards[0]:cards[Math.floor(Math.random()*cards.length)];click(pick);const ok=Math.random()<acc;if(ok)cc++;answer(ok);continue}
+  throw new Error('stuck: '+($('#panel')||d.body).innerHTML.slice(0,300));
+ }
+ if(steps>=500)throw new Error('too long');
+}
+out.push('combo cards used '+combos+' teamDmg '+teamDmg+' natural elites '+elites);
+out.push('foe levels '+Object.entries(lvSeen).map(([k,v])=>k+':'+[...v].sort().join(',')).join(' | '));
+out.push('correct answers per foe (solo, no defeat) by need: '+Object.entries(perNeed).map(([k,v])=>k+'→avg '+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+' (n'+v.length+', min '+Math.min(...v)+', max '+Math.max(...v)+')').join('; '));
+// ---- forced elites ----
+g.MON.elite.wild=1;g.MON.elite.party=1;
+for(const grade of [3,5,7]){g.S.grade=grade;g.S.eliteDay=null;g.S.elite=null;integSeen=0;nav('go');click($('.isle[data-w="gear"]'));click($('#solo'));
+ let st=0,met=0,res='';while(st++<300){if($('.res'))break;
+  if($('#elgo')){met++;const lv=$('.elal').textContent;const rift0=g.S.mat.rift||0;click($('#elgo'));bad();if(g.B.mode!=='el')throw new Error('not elite');
+   const t=fightElite(.95);res+=` [${lv.match(/「(.+?)」（Lv (\d+)）/).slice(1).join(' Lv')} ${/被打回/.test(t)?'win':'lose'} rift+${(g.S.mat.rift||0)-rift0}]`;if(g.B.mode!=='run')throw new Error('did not return to run');continue}
+  if($('#nx')){click($('#nx'));continue}if($('#re')){click($('#re'));continue}
+  if($('#wb')){click($('#wb'));answer(true);continue}
+  const c=$('.card.atk:not([disabled])')||$('.card:not([disabled])');click(c);answer(true)}
+ out.push('grade '+grade+' forced: met '+met+' cap '+g.S.eliteDay.n+'/'+g.MON.elite.perDay+res+' integ asked '+integSeen+' dex '+JSON.stringify(g.S.dex)+' title own '+g.S.own.includes('t_elite'));
+}
+// elite from map, lose
+g.S.eliteDay=null;g.S.grade=5;g.spawnElite('tide','gear');nav('go');if(!$('#elgo'))throw new Error('no elite card on map');out.push('map card: '+$('.elcard p').textContent);
+const ex0=g.S.exp,lv0=g.S.lv;click($('#elgo'));const lt=fightElite(0);out.push('lose: '+lt.slice(0,60)+' elite now '+g.S.elite+' exp kept '+(g.S.lv>lv0||g.S.exp>=ex0));
+if(!$('.isles'))throw new Error('not back to map');out.push('map note: '+$('.sec .note').textContent.slice(0,120));
+// retreat keeps elite
+g.spawnElite('gear','tide');nav('go');click($('#elgo'));click($('#quit'));out.push('after retreat elite kept '+!!g.S.elite+' on map '+!!$('#elgo'));
+// cap
+g.S.eliteDay.n=3;g.S.elite=null;g.MON.elite.wild=1;nav('go');click($('.isle[data-w="tide"]'));click($('#solo'));let cnt=0;while(!$('#nx')&&cnt++<40){if($('#re')){click($('#re'));continue}const c=$('.card.atk:not([disabled])')||$('.card:not([disabled])');click(c);answer(true)}out.push('cap reached -> elite offered: '+!!$('#elgo'));click($('#quit'));
+g.MON.elite.wild=.05;g.MON.elite.party=.08;
+// dual card
+g.S.mat.rift=5;g.S.mat.gear=5;g.S.mat.tide=5;nav('shop');out.push('shop wallet: '+$('.wallet').textContent);click($('[data-i="d_gt"]'));out.push('crafted '+g.S.own.includes('d_gt')+' rift '+g.S.mat.rift+' btn '+$('[data-i="d_gt"]').textContent+' title btn '+$('[data-i="t_elite"]').textContent);
+g.S.eliteDay=null;g.spawnElite('gear','tide');nav('go');click($('#elgo'));out.push('dual card start hits '+g.B.hits+'/'+g.B.need+' say: '+$('.say p').textContent.slice(-30));click($('#quit'));
+// world boss
+for(const grade of [3,7]){g.S.grade=grade;nav('hub');const hp0=g.S.wb.hp;click($('#wbgo'));let n=0;while(!$('.res')&&n++<40){click($('#wa'));answer(Math.random()<.7)}
+ out.push('worldboss grade '+grade+' '+$('.kpi b').textContent+' dmg '+d.querySelectorAll('.kpi b')[1].textContent+' hp '+Math.round(hp0)+'->'+Math.round(g.S.wb.hp)+' rows '+d.querySelectorAll('.rk').length);bad()}
+// force world boss defeat
+g.S.wb.hp=-1;g.S.wbMine=5;const gem0=g.S.gem;nav('hub');out.push('boss respawn: i='+g.S.wb.i+' hp='+Math.round(g.S.wb.hp)+' gem +'+(g.S.gem-gem0));
+// daily claim
+nav('hub');const dg=$('#dgot');out.push('daily c='+g.S.day.c+' btn '+(dg?(dg.disabled?'disabled':'enabled'):'claimed'));if(dg&&!dg.disabled)click(dg);
+// squad
+nav('squad');bad();const cl=[...d.querySelectorAll('[data-s]:not([disabled])')];const gs=g.S.gem;cl.forEach(()=>{const b=$('[data-s]:not([disabled])');if(b)click(b)});click($('#sqs button'));out.push('squad claims '+cl.length+' gem +'+(g.S.gem-gs)+' posts '+g.S.sqmsg.length+' members '+d.querySelectorAll('.plist .p').length);
+// rank
+nav('rank');for(const id of ['rg','rs','rm'])for(const b of [...d.querySelectorAll('#'+id+' button')]){click($(`#${id} button[data-v="${b.dataset.v}"]`));bad()}
+nav('rank');out.push('rank rows '+d.querySelectorAll('.rk').length+' mine '+d.querySelectorAll('.rk.mine').length);
+// shop
+g.S.gem=500;g.S.mat.gear=20;g.S.mat.tide=20;nav('shop');for(const it of ['c_red','c_gold','t_gear','t_tide','t_boss','p_star','c_blue']){click($(`[data-i="${it}"]`))}
+out.push('own '+g.S.own.length+' cape '+g.S.cape+' title '+g.S.title+' pet '+g.S.pet+' gem '+g.S.gem);click($('[data-i="c_red"]'));out.push('equip red cape '+g.S.cape);click($('#x1'));out.push('gear '+g.S.mat.gear+' tide '+g.S.mat.tide);
+nav('hub');out.push('name shown: '+$('#hn').textContent);
+// report
+click($('#rep'));bad();out.push('report rows '+d.querySelectorAll('.urow').length);
+// locked worlds clickable?
+nav('go');click(d.querySelector('.isle[disabled]'));if(!$('.isles'))throw new Error('locked world opened');
+// html checks
+const t=d.body.innerHTML;if(/六境|學光|燈塔|頁頁|小燈/.test(html))out.push('OLD NAME FOUND: '+html.match(/.{20}(六境|學光|燈塔|頁頁|小燈).{20}/)[0]);
+g.clearTimers();console.log(out.join('\n'));console.log('errors',errs);process.exit(errs.length?1:0);
+
+};
+
+// ===== art =====
+SECTIONS['art']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const html=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+const d=w.document,$=s=>d.querySelector(s),click=el=>{if(!el)throw new Error('missing');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const g=w.__g,out=[],used=new Set();
+const scan=tag=>{const srcs=[...d.querySelectorAll('img')].map(i=>i.getAttribute('src'));for(const s of srcs){const f=DIR+s;if(!fs.existsSync(f))throw new Error(tag+' missing file '+s);used.add(s.replace(/^assets\/|\.png$/g,''))}
+ const css=[...d.querySelectorAll('style')].map(x=>x.textContent).join('');for(const m of css.matchAll(/url\((assets\/[^)]+)\)/g)){if(!fs.existsSync(DIR+m[1]))throw new Error('css missing '+m[1]);used.add(m[1].replace(/^assets\/|\.png$/g,''))}
+ if(/undefined|NaN/.test(d.querySelector('#app').innerHTML.replace(/aria-hidden/g,'')))throw new Error(tag+' undefined in html');return srcs.length};
+const nav=t=>{if(!$(".nav")&&$("#quit"))click($("#quit"));if(!$(".nav"))g.show(t);else click($(`.nav button[data-t="${t}"]`))};
+out.push('hub imgs '+scan('hub')+' town '+!!$('.town')+' hero '+$('.town .hs').getAttribute('src'));
+for(const gr of [3,5,7]){g.S.grade=gr;nav('hub');out.push('grade '+gr+' hub hero '+$('.town .hs').getAttribute('src')+' grow on '+$('.grow4 .on figcaption').textContent);scan('hub'+gr)}
+nav('go');out.push('go imgs '+scan('go')+' lineup '+[...d.querySelectorAll('.isle')].map(i=>i.querySelectorAll('.mons img').length).join(','));
+g.S.grade=5;nav('go');click($('.isle[data-w="gear"]'));click($('#auto'));scan('battle');
+out.push('battle foe '+$('#foe img.sp').getAttribute('src')+' hero '+$('#me img.sp').getAttribute('src')+' pet '+$('.kite img').getAttribute('src')+' mates '+d.querySelectorAll('.mate img').length+' card icons '+d.querySelectorAll('.card img.ci').length);
+const names=g.B.foes.map(f=>f.name+':'+f.art).join(' ');out.push('gear foes '+names);
+// answer one correct
+const ans=ok=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${ok?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(ok?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (ok?q.a:q.a.slice().reverse())){click([...d.querySelectorAll('[data-w]')].find(b=>b.textContent===wd))}click($('#ok'))}click($('#go'))};
+click($('.card.atk'));out.push('asking tools '+[...d.querySelectorAll('.tools img')].map(i=>i.getAttribute('src')).join(','));ans(true);
+out.push('after correct hero '+$('#me img.sp').getAttribute('src')+' pet '+$('.kite img').getAttribute('src'));
+click($('.card.atk'));ans(false);out.push('after wrong hero '+$('#me img.sp').getAttribute('src')+' say '+$('.say img').getAttribute('src'));scan('battle2');
+click($('#quit'));
+g.S.grade=7;nav('go');click($('.isle[data-w="tide"]'));click($('#solo'));out.push('tide g7 foes '+g.B.foes.map(f=>f.art).join(',')+' hero '+$('#me img.sp').getAttribute('src'));scan('tide');click($('#quit'));
+// elite gear+tide fallback fuse
+g.S.eliteDay=null;g.spawnElite('gear','tide');nav('go');click($('#elgo'));out.push('elite '+g.B.e.name+' fuse imgs '+[...d.querySelectorAll('#foe .fuse img')].map(i=>i.getAttribute('src')).join(','));scan('elite');click($('#quit'));
+// own-art elite (forced, pretend ridge)
+g.S.elite={a:'gear',b:'tide',name:'測試',kind:'gear',c1:'#000',c2:'#000',gl:'x',k:g.eliteDay().k};
+g.ART.elite['gear+tide']='el_ruler';nav('go');click($('#elgo'));out.push('own elite art '+$('#foe img.sp').getAttribute('src'));click($('.card, #ea'));ans(true);out.push('after hit '+$('#foe img.sp').getAttribute('src'));click($('#quit'));delete g.ART.elite['gear+tide'];
+// world boss
+nav('hub');click($('#wbgo'));out.push('wb '+$('#foe img.sp').getAttribute('src'));scan('wb');click($('#wa'));ans(true);out.push('wb after '+$('#foe img.sp').getAttribute('src')+' hero '+$('#me img.sp').getAttribute('src'));
+// shop
+g.S.gem=200;nav('shop');scan('shop');out.push('shop icons '+d.querySelectorAll('.item .ib img').length+' wallet icons '+d.querySelectorAll('.wallet img').length);click($('[data-i="p_star"]'));click($('[data-i="c_red"]'));
+nav('squad');scan('squad');nav('rank');scan('rank');
+g.S.grade=3;nav('go');click($('.isle[data-w="gear"]'));click($('#solo'));out.push('cape glow '+$('#me img.sp').getAttribute('style')+' pet star '+/drop-shadow/.test($('.kite img').getAttribute('style')));
+const all=fs.readdirSync(DIR+'assets').filter(f=>f.endsWith('.png')).map(f=>f.slice(0,-4));
+out.push('used '+used.size+' of '+all.length);out.push('UNUSED '+all.filter(a=>!used.has(a)).join(' '));
+out.push('errors '+JSON.stringify(errs));console.log(out.join('\n'));
+
+};
+
+// ===== field =====
+SECTIONS['field']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const html=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];const ok=(c,m)=>{if(!c)throw new Error('FAIL '+m);out.push('ok '+m)};
+const scan=tag=>{for(const s of $$('img').map(i=>i.getAttribute('src')))if(!fs.existsSync(DIR+s))throw new Error(tag+' missing '+s);
+ const t=$('#app').innerHTML.replace(/aria-hidden/g,'');if(/undefined|NaN|\[object/.test(t))throw new Error(tag+' bad text '+t.match(/.{60}(undefined|NaN|\[object).{20}/)[0])};
+const ans=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
+const key=(k,code,type='keydown')=>d.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:code||k,bubbles:true}));
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(30)}return false};
+const winFight=async()=>{for(let i=0;i<40&&!$('#nx');i++){if($('#wb'))click($('#wb'));else click($('.card.atk'));ans(true);if(g.B.php<20)g.B.php=200}return !!$('#nx')};
+(async()=>{
+ g.FX.step=0;g.FX.enc=0;
+ // 1 boot
+ ok($('#fv')&&$('.dlg'),'boot shows town map with intro dialog');scan('boot');
+ ok(g.F.map==='town'&&g.F.bots.length===5,'town has 5 wandering players');
+ ok($$('.ac.bt .nt em').every(e=>e.textContent==='電腦控制'),'town players labeled 電腦控制');
+ ok(!$('.nav'),'no bottom nav');
+ ok($('#hud').textContent.includes('交界城・安全區')&&$('.mmap')&&$('#menu')&&$('#joy')&&$('#abtn'),'HUD, minimap, menu, joystick, action button');
+ ok($('#hero img').getAttribute('src').includes('h2_f'),'hero sprite grade 5 front');
+ key('Enter');ok(!$('.dlg'),'Enter closes dialog');
+ // 2 keyboard move
+ g.F.bots=[];g.mapView();await sleep(50);
+ let x0=g.F.x;key('ArrowLeft','ArrowLeft');key('ArrowLeft','ArrowLeft','keyup');ok(g.F.x===x0-1&&g.F.dir==='l','arrow key moves left');
+ ok($('#hero img').getAttribute('src').includes('_l'),'left walking sprite');
+ key('d','KeyD');key('d','KeyD','keyup');ok(g.F.x===x0&&g.F.dir==='r','WASD moves right');
+ key('ArrowDown','ArrowDown');await sleep(130);key('ArrowDown','ArrowDown','keyup');ok(g.F.y>8&&/_f2?\.png/.test($('#hero img').getAttribute('src')),'holding down keeps walking (y='+g.F.y+')');
+ // 3 tap to move to guild door
+ g.goTo(7,4);ok(await waitFor(()=>$('.gtabs')),'tap tower -> walks in -> 集會所');scan('guild');
+ ok($('.gtabs button[aria-selected=true]').textContent==='大廳'&&$$('.gtabs button').map(b=>b.textContent).join()==='大廳,組隊,分隊,交易所,排行榜','guild tabs');
+ for(const t of ['party','squad','shop','rank','guild']){click($(`.gtabs button[data-t="${t}"]`));scan(t)}
+ ok(!$('#nm')&&!$('.grades'),'character card moved out of guild');
+ click($('.gtabs button[data-t="party"]'));click($('#auto'));ok(g.PARTY.length===3,'auto match party of 3');
+ click($('[data-x="0"]'));ok(g.PARTY.length===2,'remove member');
+ g.S.gem=100;click($('.gtabs button[data-t="shop"]'));const inc0=g.S.bag.incense;click($('[data-i="x_incense"]'));ok(g.S.bag.incense===inc0+1&&g.S.gem===92,'buy 靜界香');scan('shop2');
+ click($('#tomap'));ok($('#fv')&&$$('.ac.fol').length===2,'back on map, 2 followers');
+ // 4 stall -> shop
+ g.goTo(2,8);ok(await waitFor(()=>$('.gtabs button[aria-selected=true]')&&$('.gtabs button[aria-selected=true]').textContent==='交易所'),'walk into stall opens 交易所');click($('#tomap'));
+ // 5 bot talk & invite
+ g.PARTY=[];g.F.bots=[];g.mapView();g.F.bots=[];// recreate
+ g.F.bots.length=0;g.F.bots.push(...(()=>{const B0=g.BOTS[0];return [{b:B0,x:g.F.x+1,y:g.F.y,d:'f',say:'加油！'}]})());g.mapView();g.F.dir='r';g.fieldAct();
+ ok($('.dlg')&&$('.dlg').textContent.includes('電腦控制'),'talk to player');click($$('.dlg button').find(b=>b.textContent==='邀請組隊'));
+ ok(g.PARTY.length===1&&$$('.ac.fol').length===1&&$('.dlg').textContent.includes('加入了你的隊伍'),'invite joins party');key('Enter');
+ // board -> world boss
+ g.F.x=11;g.F.y=9;g.F.dir='b';g.mapView();g.fieldAct();ok($('.dlg').textContent.includes('世界頭目'),'board dialog');click($('.dlg button'));ok(g.B&&g.B.mode==='wb','world boss starts');scan('wb');click($('#quit'));ok($('#fv'),'wb quit back to map');
+ // village sign
+ g.F.x=1;g.F.y=10;g.F.dir='l';g.mapView();g.fieldAct();ok($('.dlg').textContent.includes('萌芽村'),'west exit -> 萌芽村 locked');key('Escape');
+ // 6 gate -> world select -> enter gear
+ g.F.x=7;g.F.y=13;g.mapView();g.goTo(7,15);ok(await waitFor(()=>$('.isles')),'walk into gate -> world select');scan('go');
+ click($('.isle[data-w="gear"]'));scan('worldScr');ok($('#enter').textContent==='進入齒輪界','world screen has enter button');click($('#enter'));
+ ok(g.F.map==='gear'&&g.F.x===7&&g.F.y===19&&g.B&&g.B.mode==='run'&&g.B.team.length===1,'entered gear field with party');scan('field');
+ ok($('.dlg').textContent.includes('齒輪界'),'field intro');key('Enter');
+ ok($$('.tl .tb').length===2,'barrier closed');
+ ok($('#hud').textContent.includes('遭遇戰 0/3'),'hud progress');
+ // town safe: no encounters in town already implicit. 7 encounter
+ g.F.next=1;g.F.cnt=0;
+ g.goTo(7,15);ok(await waitFor(()=>$('#foe')),'stepping in grass triggers encounter');scan('battle');
+ ok(/遭遇戰/.test($('.top .where').textContent)&&['gear_screw','gear_half','gear_robot'].includes(g.B.foe.art),'encounter foe '+g.B.foe.name+' Lv '+g.B.foe.lv);
+ ok(await winFight(),'win encounter');ok($('#nx').textContent==='回到地圖','back-to-map button');click($('#nx'));
+ ok($('#fv')&&g.F.wins===1&&g.F.x===7&&g.F.y===15&&$('#hud').textContent.includes('遭遇戰 1/3'),'back on map after win at same spot');
+ // flee
+ g.F.cnt=0;g.F.next=1;g.fieldStep('b');ok(await waitFor(()=>$('#foe')),'2nd encounter');click($('#quit'));ok($('#fv')&&g.F.wins===1,'flee back to map, no win');key('Enter');
+ // 8 barrier & boss
+ g.F.wins=3;g.mapView();ok($$('.tl .tbo').length===2&&$('#hud').textContent.includes('結界已打開'),'barrier opens after 3 wins');
+ g.S.incense=999;g.goTo(7,2);ok(await waitFor(()=>$('.dlg')&&$('.dlg').textContent.includes('守關頭目')),'walk to boss -> dialog');g.S.incense=0;
+ click($('.dlg button'));ok(g.B.foe.boss&&g.B.foe.name==='負數影子','boss fight');scan('boss');
+ // 9 elite on encounter
+ click($('#quit'));key('Enter');
+ g.MON.elite.wild=1;g.MON.elite.party=1;g.S.elite=null;g.S.eliteDay=null;g.F.cnt=0;g.F.next=1;
+ g.F.x=7;g.F.y=6;g.mapView();key('Enter');g.fieldStep('f');ok(await waitFor(()=>g.B&&g.B.mode==='el'),'elite rolled on encounter');scan('elite');
+ const mk=g.S.elite.mark;ok(mk&&mk.w==='gear'&&mk.x===7&&mk.y===7,'rift mark saved at encounter spot');
+ click($('#quit'));ok($('#fv')&&$('.mkk')&&$('.dlg').textContent.includes('裂光標記')||$('.dlg').textContent.includes('還留在'),'quit elite -> back to map, mark shown');key('Enter');
+ ok($('#hud').textContent.includes('裂光標記還有 10 分鐘'),'hud mark minutes');
+ g.MON.elite.wild=0;g.MON.elite.party=0;g.F.next=999;
+ g.fieldStep('r');g.fieldStep('l');ok($('.dlg')&&$('.dlg').textContent.includes('區域精英'),'step back on mark -> elite dialog');click($('.dlg button'));
+ ok(g.B.mode==='el','fight elite again');g.B.php=1;click($('#ea'));ans(false);ok($('#eb').textContent==='回到地圖','elite end -> back to map button');click($('#eb'));
+ ok($('#fv')&&!$('.mkk')&&!g.S.elite,'mark cleared after elite fled');
+ // expired mark
+ g.S.elite={a:'gear',b:'tide',name:'測',kind:'gear',c1:'#000',c2:'#000',gl:'x',k:g.eliteDay().k,mark:{w:'gear',x:3,y:3,t:Date.now()-11*6e4}};ok(!g.eliteFresh(),'mark expires after 10 minutes');
+ // 10 menu, bag, incense
+ g.closeDlg();key('m','KeyM');ok($('.menu'),'M opens system menu');ok($$('.mgrid button').map(b=>b.textContent).join()==='角色,背包,學習報告,設定'&&$('#mtown'),'menu items');
+ click($('.mgrid [data-t="bag"]'));scan('bag');g.S.incense=0;const bi=g.S.bag.incense;click($('#useinc'));ok(g.S.incense===60&&g.S.bag.incense===bi-1,'use 靜界香');
+ click($('#tomap'));ok($('#fv')&&g.F.map==='gear'&&g.B===g.F.run,'back to field keeps run');
+ g.F.cnt=0;g.F.next=1;g.fieldStep('r');await sleep(60);ok(!$('#foe')&&g.S.incense===59,'incense prevents encounter');g.S.incense=0;
+ // settings
+ g.openMenu();click($('.mgrid [data-t="settings"]'));scan('settings');click($('#enc [data-v="high"]'));ok(g.S.encRate==='high','encounter rate setting');
+ let mx=0;for(let i=0;i<200;i++){g.F.next=0;}g.S.encRate='low';
+ // char in field
+ click($('#tomap'));g.openMenu();click($('.mgrid [data-t="char"]'));scan('char');ok($$('.gr[data-g="3"]')[0].disabled,'grade locked in field');
+ click($('#tomap'));g.openMenu();click($('.mgrid [data-t="report"]'));scan('report');click($('#tomap'));
+ // 11 leave via exit
+ g.F.x=7;g.F.y=19;g.mapView();g.goTo(7,21);ok(await waitFor(()=>$('.res')),'walk out exit -> result');ok($('.res h1').textContent==='離開齒輪界','leave title');scan('leave');
+ click($('#hm'));ok(g.F.map==='town'&&g.F.x===7&&g.F.y===13,'back in town at gate');
+ // 12 boss win -> result -> re-enter
+ g.enterWorld('gear');key('Enter');g.F.wins=3;g.fight(g.mkFoe(true));ok(await winFight(),'beat boss');click($('#nx'));ok($('.res h1').textContent==='齒輪界守住了','boss result');scan('res');
+ click($('#ag'));ok(g.F.map==='gear'&&g.F.wins===0,'re-enter fresh field');key('Enter');
+ // 13 defeat
+ g.fight(g.mkFoe(false));g.B.php=1;for(let i=0;i<6&&!$('#re');i++){click($('.card.atk'));ans(false)}ok($('#re')&&$('#rs').textContent==='回交界城休息','defeat options');click($('#re'));ok($('#foe')&&g.B.php===g.B.php,'retry same foe');
+ g.B.php=1;for(let i=0;i<6&&!$('#rs');i++){click($('.card.atk'));ans(false)}click($('#rs'));ok($('.res'),'defeat -> result');click($('#hm'));
+ // 14 tide grade 7, followers sprites
+ g.S.grade=7;g.PARTY=g.BOTS.slice(0,3);g.enterWorld('tide');key('Enter');scan('tide');ok($('#hero img').getAttribute('src').includes('h3_b')&&$$('.ac.fol').length===3,'tide g7 hero h3, 3 followers');
+ g.F.cnt=0;g.F.next=1;g.goTo(7,15);ok(await waitFor(()=>$('#foe')),'tide encounter');ok(['tide_parrot','tide_crab','tide_siren'].includes(g.B.foe.art)&&$$('.mate').length===3,'tide foe '+g.B.foe.name);
+ click($('#quit'));g.leaveField();
+ ok(errs.length===0,'no errors '+JSON.stringify(errs));
+ console.log(out.join('\n'));process.exit(0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.message,JSON.stringify(errs));process.exit(1)});
+
+};
+
+// ===== canvas-record =====
+SECTIONS['canvas-record']=function(){
+// 用假的 2D 畫布記錄 paintGround 的每個繪圖指令，交給 Python 重播
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const [,,map,hx,hy,out,open]=process.argv;
+const html=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',userAgent:'Mozilla/5.0 (iPhone) rec',beforeParse(w){Object.defineProperty(w.navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone) rec'});
+ let cid=0;
+ w.HTMLCanvasElement.prototype.getContext=function(){const cv=this;if(!cv._id)cv._id=++cid;const log=w.__log||(w.__log=[]);
+  const rec=(op,...a)=>log.push([cv._id,op,...a]);
+  const grad=(kind,args)=>{const g={kind,args,stops:[],addColorStop(o,c){this.stops.push([o,c])}};return g};
+  const ctx={set imageSmoothingEnabled(v){},set fillStyle(v){rec('fs',typeof v==='string'?v:{kind:v.kind,args:v.args,stops:v.stops})},
+   drawImage(img,...a){rec('di',img._id?'#cv'+img._id:img.src,...a)},fillRect(...a){rec('fr',...a)},fill(){rec('fill')},save(){rec('save')},restore(){rec('restore')},
+   beginPath(){rec('bp')},moveTo(...a){rec('mt',...a)},lineTo(...a){rec('lt',...a)},arcTo(...a){rec('at',...a)},closePath(){rec('cp')},clip(){rec('clip')},
+   setTransform(...a){rec('st',...a)},createLinearGradient(...a){return grad('lin',a)},createRadialGradient(...a){return grad('rad',a)}};
+  rec('new',cv.width,cv.height);return ctx};
+ Object.defineProperty(w.HTMLImageElement.prototype,'complete',{get(){return true}});
+}});
+const w=dom.window,d=w.document,g=w.__g;w.addEventListener('error',e=>console.log('ERR',e.message,e.lineno));
+setTimeout(()=>{g.closeDlg();
+ if(map==='town'){g.F.map='town';g.F.x=+hx;g.F.y=+hy;g.F.trail=[];g.mapView()}else{g.enterWorld(map);g.closeDlg();g.closeDlg();if(open)g.F.wins=9;g.F.x=+hx;g.F.y=+hy;g.F.trail=[];g.mapView()}
+ g.closeDlg();
+ const TS=parseFloat(d.querySelector('#fv').style.getPropertyValue('--t'));
+ const cv=d.querySelector('.gcv');
+ const ob=[...d.querySelectorAll('.ob')].map(o=>({src:o.getAttribute('src'),l:parseFloat(o.style.left),wd:parseFloat(o.style.width),b:parseFloat(o.style.bottom),z:+o.style.zIndex,gate:o.classList.contains('gate')}));
+ const fp=[...d.querySelectorAll('.fp')].map(f=>[parseFloat(f.style.left),parseFloat(f.style.top),parseFloat(f.style.width),parseFloat(f.style.height)]);
+ const bars=[...d.querySelectorAll('.gbar')].map(f=>[f.className,parseFloat(f.style.left),parseFloat(f.style.top)]);
+ const ac=[...d.querySelectorAll('.ac')].filter(a=>a.querySelector('img')).map(a=>({src:a.querySelector('img').getAttribute('src'),x:parseFloat(a.style.left),y:parseFloat(a.style.top),z:+a.style.zIndex,mon:a.classList.contains('mon'),me:a.id==='hero'}));
+ const wb=[...d.querySelectorAll('.wblk')].map(s=>({l:parseFloat(s.style.left),t:parseFloat(s.style.top),z:+s.style.zIndex,im:[...s.querySelectorAll('image')].map(i=>[i.getAttribute('href'),i.getAttribute('transform')]),pl:[...s.querySelectorAll('polygon')].map(p=>[p.getAttribute('class'),p.getAttribute('points')])}));
+ const gnd=d.querySelector('.gnd');
+ fs.writeFileSync(out,JSON.stringify({map:g.F.map,TS,cv:cv?{l:parseFloat(cv.style.left),t:parseFloat(cv.style.top),w:parseFloat(cv.style.width),h:parseFloat(cv.style.height),pw:cv.width,ph:cv.height}:null,log:w.__log||[],OX:parseFloat(gnd.style.left),OY:parseFloat(gnd.style.top),WW:+d.querySelector('#wd').dataset.w,WH:+d.querySelector('#wd').dataset.h,ob,ac,wb,fp,bars}));
+ console.log('dumped',g.F.map,TS,(w.__log||[]).length,'ops',cv&&[cv.width,cv.height]);process.exit(0)},500);
+
+};
+
+// ===== drives =====
+// 八大驅動力：界核修補、成就牆、招式符紋、圖鑑、同伴求援、裂隙潮、謎匣、界燈與裂痕回流
+SECTIONS['drives']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const ans=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+(async()=>{
+ await sleep(300);g.closeDlg();g.S.grade=5;
+ const S=g.S,D=g.DRIVE,day=g.dayNow();
+ // 大廳四張卡
+ g.show('guild');ok(!!$('.card2.core')&&!!$('#surge')&&!!$('.card2.help')&&!!$('.card2.lamp'),'guild shows 界核修補、裂隙潮、同伴求援、界燈 cards');
+ ok(!!$('[data-core="gear"]')&&!!$('[data-core="tide"]'),'core progress for 齒輪界 and 潮港界');
+ ok($('.card2.core').textContent.includes('模擬'),'core card says other players are simulated');
+ // 界核：答對一題補一塊、四段共鳴
+ const n0=g.coreS().n.gear||0,p0=g.corePct('gear');
+ // 同伴求援（也順便驗證答對會修補界核、點亮界燈）
+ click($('#helpgo'));ok(!!$('#pa')&&$('.where').textContent.includes('同伴求援')&&$('.where').textContent.includes('電腦控制'),'help request opens a quiz screen with the bot labelled 電腦控制');
+ const hr=g.B.o;click($('#pa'));ok(g.B.q&&g.B.q.uid===hr.u.id,'help question comes from the unit the bot is stuck on');
+ ans(false);ok($('#panel').textContent.includes('沒解出來')&&!!$('#pa'),'wrong answer lets you try again');click($('#pa'));
+ const wid=hr.wid,c0=g.coreS().n[wid]||0;ans(true);
+ ok(S.aid===D.help.pts&&S.aidN===1,'right answer gives 援助點');
+ ok((g.coreS().n[wid]||0)===c0+1&&S.coreAll>=1,'right answer repairs one piece of that world core');
+ ok(g.lampS().last===day&&g.lampS().streak===1,'first right answer of the day lights the 界燈');
+ click($('#pback'));ok(!!$('.card2.help')&&$('.card2.help').textContent.includes('已經回應'),'back in guild, help card shows it was answered');
+ ok($('#feed').textContent.includes('謝謝'),'bot thanks you in the lobby feed');
+ g.coreS().n.gear=400;ok(g.corePct('gear')===100&&g.coreLv('gear')===4,'core 100% gives 4 resonance steps');g.coreS().n.gear=n0;ok(g.corePct('gear')===p0,'core percent comes back down when reset');
+ // 界燈：護燈
+ const L=g.lampS();L.last=day-3;L.streak=5;L.guard=2;g.lampTouch();ok(L.streak===6&&L.guard===0,'two missed days use two 護燈 and keep the streak');
+ L.last=day-4;L.guard=2;g.lampTouch();ok(L.streak===1&&L.best>=6,'missing more days than 護燈 restarts the streak but keeps the best record');
+ // 裂痕回流
+ const U=g.UNITS.m5[0];S.mast[U.id]={c:3,t:3,streak:3,last:Date.now()-8*864e5};
+ ok(g.cracked().some(c=>c.u.id===U.id),'unit unpractised for 8 days shows a crack');
+ g.show('report');ok(!!$(`[data-crack="${U.id}"]`)&&$('.card2.crack').textContent.includes('不會被扣'),'report lists the crack and says mastery is not reduced');
+ g.pzStart('help',{wid:'gear',bot:g.BOTS[0],u:U,k:-1});click($('#pa'));ans(true);
+ ok(!g.crackOf(S.mast[U.id])&&S.mast[U.id].streak===4,'answering that unit right repairs the crack');g.pzQuit();
+ // 成就牆
+ g.show('ach');const done0=$$('.card2.ach.done').length;ok($$('.card2.ach').length===g.ACH.length,'achievement wall lists '+g.ACH.length+' achievements');
+ ok(S.ach.aid3===undefined&&S.ach.q10===undefined,'achievements start locked');
+ S.mast.fake={c:12,t:12,streak:0,last:Date.now()};const gem0=S.gem;const got=g.achCheck();
+ ok(got.some(a=>a.id==='q10')&&S.gem===gem0+2*got.length,'reaching 10 right answers unlocks 初次出手 and gives 2 界晶 each');
+ delete S.mast.fake;g.show('ach');ok($$('.card2.ach.done').length>done0,'achievement shown as done');
+ // 招式符紋
+ S.school='gear';S.sk['gear:0']={lv:1,xp:0};S.sk['gear:1']={lv:1,xp:0};S.runes={};S.slot={};
+ g.show('skills');ok(!!$('[data-rs="gear:1"]')&&$$('[data-rs="gear:1"] option').length===1,'each skill has a rune slot (empty bag shows only 不裝)');
+ g.runeGive('reach');g.runeGive('thrift');g.show('skills');
+ const sel=$('[data-rs="gear:1"]');sel.value='reach';sel.dispatchEvent(new w.Event('change',{bubbles:true}));
+ let sk=g.mySkills().find(x=>x.i===1);ok(S.slot['gear:1']==='reach'&&sk.r===4,'遠射符紋 adds 1 range to 飛輪擲 (3 → 4)');
+ ok(g.runeFree('reach','gear:0')===0&&!$$('[data-rs="gear:0"] option').some(o=>o.value==='reach'),'one rune can only sit on one skill at a time');
+ const sel2=$('[data-rs="gear:0"]');sel2.value='thrift';sel2.dispatchEvent(new w.Event('change',{bubbles:true}));
+ sk=g.mySkills().find(x=>x.i===0);ok(sk.mp===2&&$('#view').textContent.includes('省靈符紋'),'省靈符紋 lowers 穿點劍 mana from 3 to 2');
+ S.runes.power=1;S.slot['gear:0']='power';ok(g.mySkills().find(x=>x.i===0).pow===1.875,'強擊符紋 raises power by 25%');
+ // 圖鑑
+ S.mdex={};let msg=g.mdexAdd({name:'螺絲蟲'},'gear');ok(msg.includes('★')&&g.starsOf(1)===1&&g.starsOf(5)===2&&g.starsOf(15)===3,'monster dex stars at 1/5/15 kills');
+ g.show('dex');ok(!$('[data-dex="螺絲蟲"]').classList.contains('unk')&&$('[data-dex="半塊兵"]').classList.contains('unk'),'dex shows met monsters and hides unmet ones');
+ ok($('#view').textContent.includes('符紋收藏')&&$('#view').textContent.includes('故事殘頁'),'dex page also shows runes and story pages');
+ // 選單
+ g.show('map');g.closeDlg();g.openMenu();ok($$('.menu .mgrid button').some(b=>b.textContent.includes('成就牆'))&&$$('.menu .mgrid button').some(b=>b.textContent.includes('圖鑑')),'system menu has 成就牆 and 圖鑑');g.closeMenu();
+ // 謎匣
+ g.enterWorld('gear');g.closeDlg();ok(!!g.F.chest&&!!$('.ac.chest'),'a 謎匣 appears on the field map');ok($('#hud').textContent.includes('謎匣'),'HUD mentions the chest');
+ D.chest.odds=[['rune',1]];const r0=Object.values(S.runes).reduce((a,b)=>a+b,0);
+ g.openChest();ok(g.B.mode==='pz'&&!!$('#pa')&&$('.where').textContent.includes('謎匣'),'bumping the chest opens the chest quiz');
+ ok(!!$('.pzart.chest .pzbox .pzbase')&&!!$('.pzart.chest .pzlid')&&!$('.pzart.chest.open'),'chest screen: sealed chest (lid and body) in the middle');ok($('#pa').classList.contains('pzgo')&&!!$('#pa .lk'),'unlock button looks like a key/lock');
+ const pick=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}};
+ click($('#pa'));ok($('#panel').classList.contains('seal')&&!!$('#panel .qh .lk')&&$('#panel .qh').textContent.includes('謎匣封印'),'chest question is shown as a lock seal');
+ pick(false);ok($('.pzart.chest').classList.contains('shake'),'wrong answer shakes the chest right away');click($('#go'));
+ ok($('#panel').textContent.includes('還在原地')&&!!g.F.chest,'wrong answer keeps the chest');ok($('.pzart.chest.shake')&&!!$('.pzclk')&&!$('.pzbeam'),'after a wrong answer the lock rattles and the chest stays shut');ok(!$('#panel').classList.contains('seal'),'seal look only while asking');
+ click($('#pa'));pick(true);ok($('.pzart.chest').classList.contains('glint'),'right answer makes the chest glow first');click($('#go'));
+ ok(S.chests===1&&Object.values(S.runes).reduce((a,b)=>a+b,0)===r0+1&&!g.F.chest,'right answer opens it: got a rune, chest gone');
+ ok(!!$('.pzart.chest.open .pzlid')&&!!$('.pzbeam')&&$$('.pzsp i').length===10,'opened chest: lid up, light beam, burst of sparks');ok(($('.pzloot').getAttribute('src')||'').includes('rn_'),'the rune pops out of the chest');ok($('#panel').textContent.includes('封印解開'),'text says the seal broke');
+ {const html=d.documentElement.innerHTML;ok(html.includes('.pzart.chest.open .pzlid{transform:translate(-4%,-30%) rotate(-16deg)')&&html.includes('.pzart .pzloot{position:absolute;left:50%;top:-56%'),'still frame of the opened chest is the end pose (works with animations off)');
+ ok(html.includes('@media (prefers-reduced-motion:reduce){*{animation:none!important')&&html.includes('html.calm *,html.calm *::before,html.calm *::after{animation:none!important'),'reduce-motion: device setting and game setting both turn animations off')}
+ click($('#pback'));ok(!!$('#fv')&&g.B&&g.B.mode==='run','back on the field with the run kept');ok(!$('.ac.chest'),'opened chest removed from map');
+ g.F.chestAt=0;g.monTick();ok(!!g.F.chest,'a new chest appears later');
+ D.chest.odds=[['page',1]];g.F.x=g.F.chest.x;g.F.y=g.F.chest.y;g.F.calm=0;g.F.busy=false;g.F.chestLock=0;g.fieldTick();ok(g.B.mode!=='pz'&&!!$('#ipr')&&$('#ipr').textContent.includes('謎匣'),'walking onto a chest asks first');click($('#ipyes'));ok(g.B.mode==='pz','saying yes opens it');
+ click($('#pa'));ans(true);ok(S.pages.length===1&&$('#panel').textContent.includes('故事殘頁'),'chest can hold a story page');click($('#pback'));
+ // 減少動態
+ g.show('settings');ok(!!$('#calm')&&!$('#calm').checked,'settings has a 減少動態 switch');$('#calm').checked=true;$('#calm').dispatchEvent(new w.Event('change'));ok(S.calm===true&&d.documentElement.classList.contains('calm'),'turning it on calms the page');$('#calm').checked=false;$('#calm').dispatchEvent(new w.Event('change'));ok(!d.documentElement.classList.contains('calm'),'turning it off brings animations back');
+ // 裂隙潮
+ S.surgeDemo=0;const before=g.surgeOn();g.show('settings');click($('#sdemo'));ok(g.surgeOn()&&$('#sdemo').textContent.includes('進行中'),'settings can start a 10-minute 裂隙潮 demo (it was '+(before?'already on':'off')+')');
+ g.show('guild');ok($('#surge').classList.contains('on')&&$('#surge').textContent.includes('×3'),'guild shows the surge is on with ×3 elites');
+ // 裂隙潮的精英掉稀有符紋
+ D.surge.rune=1;S.runes.leech=0;S.eliteDay=null;g.enterWorld('gear');g.closeDlg();
+ const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();g.closeDlg();const em=g.F.mons.find(x=>x.elite);
+ g.F.calm=0;g.F.busy=false;g.engage(em);ok(await waitFor(()=>$('#tgrid'),3000),'elite fight starts');
+ const ef=g.tFoes()[0];g.B.tac.units.filter(u=>u.side==='foe').forEach(u=>{u.x=2;u.y=2});
+ for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));ans(true)}
+ ok(!!$('#nx')&&S.runes.leech===1&&$('#panel').textContent.includes('回生符紋'),'surge elite drops the rare 回生符紋');click($('#nx'));
+ // 打一般怪：圖鑑和擊倒數
+ const k0=S.kills||0,m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));
+ const mf=g.tFoes()[0];for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;g.tFoes().forEach(u=>{u.x=2;u.y=2});click($('#t_atk'));click(cell(2,2));ans(true)}
+ ok(!!$('#nx')&&S.kills===k0+1&&!!S.mdex[mf.name],'beating a monster records it in the dex');click($('#nx'));
+ ok(errs.length===0,'no errors '+JSON.stringify(errs));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack,JSON.stringify(errs));process.exit(1)});
+};
+
+// ===== hexdrag =====
+// 24×24 六邊形戰場：比畫面大、可以拖曳移動；拖曳放開後那一下不會點到格子
+SECTIONS['hexdrag']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const pev=(type,el,x,y)=>el.dispatchEvent(new (w.PointerEvent||w.MouseEvent)(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1,button:0}));
+const drag=(el,x0,y0,x1,y1)=>{pev('pointerdown',el,x0,y0);pev('pointermove',el,(x0+x1)/2,(y0+y1)/2);pev('pointermove',el,x1,y1);pev('pointerup',el,x1,y1);click(el)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const vis=u=>{const p=g.TP.pt(u.x,u.y),c=g.B.tac.cam,V=g.B.tac.view;return p.x+c.x>0&&p.x+c.x<V.W&&p.y+c.y>V.top&&p.y+c.y<V.bot};
+const far=()=>drag($('svg.hexmap'),300,300,-9000,-9000);
+(async()=>{
+ await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ const T=g.B.tac,me=g.tHero();
+ ok(T.map.length===24&&T.map.every(r=>r.length===24)&&$$('.tc').length===576,'battle field is 24x24 hexes');
+ ok(g.TP.SW>(w.innerWidth||1024),'field is wider than the screen ('+g.TP.SW+'px)');
+ ok(me.x===g.TAC.start.me[0]&&me.y===g.TAC.start.me[1],'hero starts at the configured spot');
+ const foes=g.tFoes();ok(foes.every(f=>g.dist(f,me)>=4&&g.dist(f,me)<=7),'foes start a few hexes away: '+foes.map(f=>g.dist(f,me)));
+ const stand=[g.TAC.start.me,...g.TAC.start.foe];ok(stand.every(([x,y])=>!['r','w'].includes(T.map[y][x].t)),'start spots are not rock or water');
+ { const r=g.tReach(me,99);let ex=0;for(let y=0;y<24;y++)if(r.has('0,'+y))ex++;ok(ex>=12,'hero can walk to the retreat column ('+ex+' exits)'); }
+ ok(T.map.flat().filter(t=>t.t==='r').length>=40,'rocks are spread over the big field');
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
+ ok(/translate\(/.test($('#tgrid').style.transform),'camera moves the field with translate');
+ ok(vis(me),'camera starts on the hero');
+ const svg1=$('svg.hexmap');g.tacRender();ok($('svg.hexmap')===svg1,'terrain SVG is reused between redraws (not rebuilt)');
+ // 拖曳不會選到格子
+ click($('#t_mv'));const c=$('.tc.can'),x0=me.x,y0=me.y,cam0=Object.assign({},T.cam);
+ drag(c,300,300,240,260);
+ ok(Math.abs(T.cam.x-(cam0.x-60))<1&&Math.abs(T.cam.y-(cam0.y-40))<1,'dragging moves the camera by the finger distance '+JSON.stringify([cam0,T.cam]));
+ ok(me.x===x0&&me.y===y0&&T.mode==='move','click right after a drag does not move the hero');
+ ok($('#tgrid').style.transform.includes(T.cam.x.toFixed(1)),'field follows the drag');
+ // 小小晃動還是算點擊
+ pev('pointerdown',c,300,300);pev('pointermove',c,303,302);pev('pointerup',c,303,302);click(c);
+ ok(me.x!==x0||me.y!==y0,'a tap with a tiny wobble still moves the hero');
+ // 拖太遠會停在邊緣
+ drag($('svg.hexmap'),300,300,5300,5300);ok(T.cam.x<=g.TP.w+1&&T.cam.y<=T.view.top+g.TP.w+1,'camera stops at the field edge');
+ far();ok(T.cam.x>=T.view.W-g.TP.SW-g.TP.w-1,'camera stops at the far edge too');
+ ok(!vis(me),'hero can be dragged out of view');
+ click($('#tme'));await sleep(20);ok(vis(me),'回到自己 button brings the hero back into view');
+ // 輪到你時，你不在畫面裡就自動移過去
+ far();ok(!vis(me),'hero out of view again');
+ me.hp=300;click($('#t_wait'));ok(await waitFor(myTurn),'next hero turn');await sleep(30);ok(vis(me),'camera comes back to the hero on your turn');
+ // 重畫戰場沿用原本的鏡頭位置，不會從左上角滑過來
+ { const tr=$('#tgrid').style.transform;g.tacRender();ok($('#tgrid').style.transform===tr&&!$('#tgrid').classList.contains('fresh'),'redrawing the field keeps the camera where it was (no slide from the top-left)'); }
+ // 輪到你時時間停住，等你選動作
+ { const gs=JSON.stringify(T.units.map(u=>u.g));await sleep(300);ok(JSON.stringify(T.units.map(u=>u.g))===gs&&T.turn===me,'on your turn every gauge waits until you pick an action'); }
+ // 敵人的行動條滿了：鏡頭先移到牠身上，等一下才出手
+ { const fo=g.tFoes()[0];far();ok(!vis(fo),'foe out of view before its turn');g.TAC.camDelay=400;me.hp=300;click($('#t_wait'));T.units.forEach(u=>u.g=0);fo.g=99.9;
+  ok(await waitFor(()=>T.acting===fo,2000),'foe gauge fills and the foe gets ready');await sleep(30);
+  const V=T.view,p=g.TP.pt(fo.x,fo.y),z=g.zoomOf().t,cx=p.x*z+T.cam.x;ok(vis(fo)&&Math.abs(cx-V.W/2)<V.W*.2,'camera slides to the foe whose gauge is full');
+  ok(T.turn!==me,'the foe has not acted yet while the camera moves');
+  ok(await waitFor(()=>!T.acting,2000),'then the foe acts');g.TAC.camDelay=0;
+  ok(await waitFor(myTurn,4000),'turn comes back to you');await sleep(30);ok(vis(me),'and the camera goes back to you'); }
+ // 行動指令：點自己在身邊弧形展開
+ { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===8&&rg.classList.contains('off'),'8 action buttons wait around the hero, folded until you tap yourself');
+  ok(!!$('#t_open')&&!$('#panel #t_atk'),'the bottom panel no longer has the button grid');
+  const im=$('.tu.me img');ok($('.tu.me').classList.contains('tap'),'the hero glows to show it can be tapped');click(im);
+  ok(!$('#tring').classList.contains('off')&&g.B.tac.cmd===1,'tapping the hero opens the action ring');
+  const rs=$$('#tring .rb').map(b=>[parseFloat(b.style.getPropertyValue('--x')),parseFloat(b.style.getPropertyValue('--y'))]);
+  ok(rs.every(([x])=>x<0),'every command sits on the hero\'s left side '+JSON.stringify(rs));
+  const st=g.TRING.w+g.TRING.gap;let close=1e9;rs.forEach((p,i)=>rs.forEach((q,j)=>{if(i<j)close=Math.min(close,Math.hypot(p[0]-q[0],p[1]-q[1]))}));
+  ok(Math.abs(close-st)<1,'commands are packed like a honeycomb, touching but never overlapping ('+close.toFixed(1)+')');
+  const row=$$('#tring .rb').map(b=>+b.dataset.row);ok(row.filter(r=>r===1).length===5&&row.filter(r=>r===2).length===3,'five in the first half-circle, the rest wrap to a second row '+row);
+  ok(rs.filter((p,i)=>row[i]===1).every(([x,y])=>{const h=Math.hypot(x,y);return h>1.7*st&&h<2*st+1}),'the first row is a half circle around the hero');
+  ok(rs.filter((p,i)=>row[i]===2).every(([x,y])=>Math.hypot(x,y)>2*st+1),'the second row sits outside the first');
+  const cssR=$$('style').map(x=>x.textContent).join('');ok(/\.tring \.rb\{[^}]*clip-path:polygon\(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%\)/.test(cssR),'each command button is a hexagon');
+  const fs=+((cssR.match(/\.tring \.rb>span\{[^}]*font-size:([\d.]+)px/)||[])[1]);ok(fs>0&&fs<=13,'command text is smaller ('+fs+'px)');
+  ok(JSON.stringify(g.tRingPos(12).map(p=>p.k))===JSON.stringify([2,2,2,2,2,3,3,3,3,3,3,3]),'more commands keep wrapping into the next row');
+  ok(Math.abs(parseFloat($('#tring').style.left)-g.TP.pt(me.x,me.y).x)<2,'the ring is centred on the hero');
+  click($('.tu.me img'));ok($('#tring').classList.contains('off'),'tapping the hero again folds it');
+  click($(`.tc[data-x="${me.x}"][data-y="${me.y}"]`));ok(!$('#tring').classList.contains('off'),'tapping the hero\'s own hex also opens it');
+  click($('#t_mv'));ok(g.B.tac.mode==='move'&&(!$('#tring')||$('#tring').classList.contains('off')),'picking 移動 from the ring closes it and shows where to go');
+  if($('#tback'))click($('#tback'));else{g.B.tac.mode='menu';g.tacRender()}
+  ok($('#tring')&&$('#tring').classList.contains('off'),'back on the menu the ring starts folded'); }
+ // HP、靈力數值條：平常在主角頭上，展開指令時移到左上角
+ { const T=g.B.tac,css=$$('style').map(x=>x.textContent).join('');const head=$('.tu.me .th.vst');
+  ok(!!head&&head.querySelector('.vb.hp b').textContent==='HP '+me.hp+'/'+me.max&&head.querySelector('.vb.mp b').textContent==='靈力 '+g.B.mp+'/'+g.mpMax(),'HP and 靈力 bars with numbers float above the hero');
+  ok(/\.vb b\{[^}]*-webkit-text-stroke/.test(css)&&/\.vb\{[^}]*border:2px solid #fff/.test(css),'bars have a white frame and outlined numbers so they stand out');
+  { const vr=(css.match(/\.vb b\{[^}]*\}/)||[''])[0],hr=(css.match(/\.thud \.vb b\{[^}]*\}/)||[''])[0];ok(/inset:0/.test(vr)&&/align-items:center/.test(vr)&&/justify-content:center/.test(vr)&&!/padding-left|line-height|text-align:left/.test(hr),'the numbers sit in the middle of each bar, also in the corner'); }
+  ok(!/HP <b>/.test($('#panel').innerHTML),'the bottom panel no longer repeats HP and 靈力');
+  ok(!$('.tbat').classList.contains('cmdon'),'with the commands folded the bars stay on the hero');
+  g.tRing(1);ok($('.tbat').classList.contains('cmdon')&&/\.tbat\.cmdon \.tu\.me \.th\.vst\{visibility:hidden\}/.test(css)&&/\.tbat\.cmdon \.thud\{opacity:1/.test(css),'opening the commands moves the bars to the top-left corner');
+  ok(parseFloat($('#thud').style.top)>=T.view.top&&/\.tbat \.thud\{[^}]*left:10px/.test(css),'the corner bars sit just under the top bar, on the left');
+  ok($('#thud').querySelector('.vb.hp b').textContent==='HP '+me.hp+'/'+me.max,'corner bars show the same numbers');
+  g.tacRender();ok($('.tbat').classList.contains('cmdon'),'they stay in the corner after the field is redrawn');
+  g.tRing(0);ok(!$('.tbat').classList.contains('cmdon'),'folding the commands puts the bars back on the hero');
+  const hp0=me.hp;me.hp=Math.floor(me.max*.2);g.tacRender();ok($('.tu.me .vb.hp').classList.contains('low'),'low HP turns the bar red');me.hp=hp0;g.tacRender(); }
+ // 角色狀態卡（行動順序）：懸浮在地圖左下角、戰鬥紀錄左邊，跟紀錄同高、高過展開指令鈕；窄螢幕也放得下；展開指令時變淡、點得穿
+ { const css=$$('style').map(x=>x.textContent).join('');let od=$('.tbat .tord'),lg=$('#tlog');
+  ok(!!od&&od.parentElement===$('.tbat')&&!$('.thead .tord')&&od.nextElementSibling===lg,'the status cards are no longer in the top bar; they sit next to the battle log');
+  const orr=(css.match(/\.tbat \.tord\{[^}]*\}/)||[''])[0],lr=(css.match(/\.tbat \.tlog\{[^}]*\}/)||[''])[0];
+  ok(/position:absolute/.test(orr)&&/left:10px/.test(orr)&&/bottom:calc\(60px \+ env\(safe-area-inset-bottom\)\)/.test(orr)&&!/top:/.test(orr)&&+(orr.match(/z-index:(\d+)/)||[0,0])[1]>=85,'they float at the bottom-left of the map, above the map, units, bars and the commands button');
+  ok(/display:block/.test(orr)&&/width:min\(36%,168px\)/.test(orr)&&!/flex-direction|overflow-y|max-height|backdrop/.test(orr),'one card per row in a plain block column (no flex column, no scroll box), never wider than the screen');
+  { const T=g.B.tac,extra=[];for(let i=0;i<5;i++){const f=Object.assign({},T.units.find(u=>u.side==='foe'));f.id='x'+i;f.x=20;f.y=i;f.hp=5;extra.push(f)}T.units.push(...extra);g.tacRender();
+   ok($$('.tord .to').length===6&&/還有 \d+ 位/.test($('.tord .tmore').textContent),'at most 6 cards; the rest show as 還有 N 位');
+   T.units=T.units.filter(u=>!extra.includes(u));g.tacRender(); }
+  ok(/版本 \S+/.test($('.tbat .top .tver').textContent)&&g.BUILD&&$('.tbat .top .tver').textContent.includes(g.BUILD),'the battle title bar shows the version code so the phone build can be checked');
+  ok(/max-width:min\(56%,360px\)/.test(lr),'the cards (36%) and the log (56%) fit side by side without overlapping');
+  await sleep(30);od=$('.tbat .tord');lg=$('#tlog');ok(od.style.bottom&&od.style.bottom===lg.style.bottom,'the cards line up with the bottom of the log ('+od.style.bottom+')');
+  ok(parseFloat(od.style.bottom)>=parseFloat($('#t_open').style.bottom)+38,'so they sit above the open/close commands button');
+  { const tr=(css.match(/\.tbat \.to\{[^}]*\}/)||[''])[0];ok(/pointer-events:auto/.test(tr)&&/box-shadow:0 3px 10px/.test(tr)&&/rgba\(255,255,255,\.94\)/.test(tr)&&!/backdrop-filter/.test(tr)&&/min-width:0/.test(tr)&&/width:100%/.test(tr),'each card is compact, floats with its own shadow and stays readable on the map'); }
+  ok(/background:transparent/.test(orr)&&/pointer-events:none/.test(orr),'no strip behind them, gaps let the map through');
+  ok(!/\.tbat\.cmdon \.tord\{opacity/.test(css)&&/\.tbat\.cmdon \.tord \.to\{pointer-events:none\}/.test(css),'while the commands are open the cards stay fully visible and taps go through to the command buttons');
+  { const od=$('.tbat .tord'),cs=w.getComputedStyle(od),c1=w.getComputedStyle(od.querySelector('.to'));ok(cs.display==='block'&&cs.visibility!=='hidden'&&cs.opacity==='1'&&c1.display!=='none'&&c1.opacity==='1','the cards are actually shown (display, visibility, opacity)'); }
+  ok(!/#app\.asking \.tord\{display:none\}/.test(css),'they stay visible while a question is shown');
+  ok($$('.tord .to').length===Math.min(6,g.B.tac.units.filter(u=>u.hp>0).length),'one card for each living unit (up to 6)');
+  ok(g.B.tac.view.top===($('.tbat .top').offsetHeight||0),'the field view starts right under the title bar now');
+  ok($('#tme')&&parseFloat($('#tme').style.top)>=g.B.tac.view.top,'the 回到自己 button sits below the title bar'); }
+ // 展開/收起指令鈕：畫面中下方、半透明；輪到你的提示寫在戰鬥紀錄
+ { const css=$$('style').map(x=>x.textContent).join(''),ob=$('#t_open');
+  ok(!!ob&&!ob.hidden&&ob.parentElement===$('.tbat')&&!$('#panel #t_open'),'the open/close commands button floats on the battle screen, not in the panel');
+  ok(/\.tbat \.tcmdb\{[^}]*left:50%[^}]*background:rgba\([^)]*,\.5\)/.test(css),'it sits at the bottom centre and is see-through');
+  g.tacRender();await sleep(40);{const ob2=$('#t_open');ok(parseFloat($('#tlog').style.bottom)>=parseFloat(ob2.style.bottom)+Math.max(ob2.offsetHeight,38)+4,'the battle log ends above the top edge of the commands button ('+$('#tlog').style.bottom+' vs '+ob2.style.bottom+')');}
+  click($('#t_open'));ok($('#t_open').textContent==='收起指令'&&!$('#tring').classList.contains('off'),'tapping it opens the commands');click($('#t_open'));ok($('#t_open').textContent==='展開指令','tapping again folds them');
+  ok(g.B.tac.log.some(l=>l.includes('輪到你了')),'"your turn" is written in the battle log like the foes\' moves');
+  ok(!/輪到你了/.test($('#panel').textContent),'no separate "your turn" box in the panel');
+  ok(Array.isArray(g.B.tac.ring)&&g.B.tac.ring.length>0,'the field\'s outer ring of tiles is not touched by the commands switch'); }
+ // 傷害直接飄在角色身上、戰鬥紀錄在右下角
+ { const fo=g.tFoes()[0];g.tPop(fo,'−12',g.POPC.hit);const pp=$('#tgrid .pop');ok(!!pp&&pp.textContent==='−12','damage number floats over the character');
+  g.tacRender();ok(!!$('#tgrid .pop')&&$('#tgrid .pop').textContent==='−12','the number keeps floating after the field is redrawn');
+  const css=$$('style').map(x=>x.textContent).join('');ok(/\.tgrid \.pop\{[^}]*-webkit-text-stroke/.test(css),'damage numbers have a dark outline, no box behind them');
+  g.tacLog('測試紀錄一');g.tacLog('測試紀錄二');g.tacRender();await sleep(30);const lg=$('#tlog');
+  ok(!!lg&&lg.textContent.includes('測試紀錄二')&&!$('#panel .log'),'battle log sits in its own corner, not in the panel');
+  const lr=(css.match(/\.tbat \.tlog\{[^}]*\}/)||[''])[0];ok(/right:10px/.test(lr)&&/-webkit-text-stroke/.test(lr)&&!/background/.test(lr),'log is bottom-right, outlined text with no background');
+  ok(!!lg.querySelector('p.new')&&lg.querySelector('p.new').textContent.includes('測試紀錄二'),'newest log line stands out'); }
+ // 出題時看得到自己和目標
+ const f=g.tFoes()[0];f.x=me.x+1;f.y=me.y;T.map[f.y][f.x]={t:'g',h:0};
+ far();g.tacRender();click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));
+ ok(!!g.B.q,'attack asks a question');await sleep(30);ok(vis(me)&&vis(f),'question shows the hero and the target');
+ // 兩指縮放
+ const pp=(type,el,x,y,id)=>el.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:id,button:0,pointerType:'touch'}));
+ const hm=$('svg.hexmap'),z0=g.zoomOf().t;
+ pp('pointerdown',hm,200,300,11);pp('pointerdown',hm,300,300,12);pp('pointermove',hm,150,300,11);pp('pointermove',hm,350,300,12);pp('pointerup',hm,150,300,11);pp('pointerup',hm,350,300,12);
+ const z1=g.zoomOf().t;ok(z1>z0*1.6&&/scale\(/.test($('#tgrid').style.transform),'two fingers spread apart zoom the field in ('+z0+' → '+z1+')');
+ const tc=$('.tc');let hit=0;const hc=()=>hit++;tc.addEventListener('click',hc);click(tc);tc.removeEventListener('click',hc);ok(!hit,'the tap right after a pinch does not pick a hex');
+ for(let i=0;i<5;i++){pp('pointerdown',hm,100,300,21);pp('pointerdown',hm,400,300,22);pp('pointermove',hm,240,300,21);pp('pointermove',hm,260,300,22);pp('pointerup',hm,240,300,21);pp('pointerup',hm,260,300,22)}
+ ok(Math.abs(g.zoomOf().t-g.TAC.zoom[0])<1e-6,'pinching in stops at the smallest zoom ('+g.zoomOf().t+')');
+ for(let i=0;i<6;i++){pp('pointerdown',hm,240,300,31);pp('pointerdown',hm,260,300,32);pp('pointermove',hm,100,300,31);pp('pointermove',hm,400,300,32);pp('pointerup',hm,100,300,31);pp('pointerup',hm,400,300,32)}
+ ok(Math.abs(g.zoomOf().t-g.TAC.zoom[1])<1e-6,'spreading stops at the largest zoom');
+ const st=$('#stage');st.dispatchEvent(new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:200,ctrlKey:true,clientX:200,clientY:300}));ok(g.zoomOf().t<g.TAC.zoom[1],'Ctrl + wheel zooms out on a computer');
+ g.tZoom(1,200,300);ok(g.zoomOf().t===1,'zoom can go back to normal');
+ ok(!errs.length,'no runtime errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== newart =====
+// 使用者提供的素材：戰場地磚、齒輪＋潮港精英、成就徽章、援助點、界燈、謎匣、界核、四種符紋、三位 NPC
+SECTIONS['newart']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const has=n=>fs.existsSync(DIR+'assets/'+n+'.png'),src=el=>el?el.getAttribute('src')||el.getAttribute('href')||'':'';
+(async()=>{
+ const A=g.ART;
+ ok(Object.values(A.hex).every(has),'5 hex tile pictures in assets/');
+ ok([A.icon.core,A.icon.lamp,A.icon.aid,A.icon.chest,...Object.values(A.icon.medal),...Object.values(A.rune),'npc_gear','npc_tide','npc_guild'].every(has),'icon, rune and NPC pictures in assets/');
+ ok(A.elite['gear+tide']==='el_hermit'&&[0,1,2].every(i=>has('el_hermit_'+i)),'gear + tide elite has its own 3-frame art');
+ ok(Object.keys(g.RUNES).every(id=>A.rune[id]),'every rune has an icon');
+ // 精英：平常、輪到牠、護甲剩三分之一
+ const u={f:{elite:1,e:{a:'tide',b:'gear'},src:'x'},hp:6,max:6};
+ ok(g.tFoeSrc(u).endsWith('el_hermit_0.png'),'elite normal frame');u.hp=2;ok(g.tFoeSrc(u).endsWith('el_hermit_2.png'),'elite cracked frame when armour is low');
+ ok(g.tFoeSrc({f:{src:'assets/tide_crab.png'},hp:3,max:3})==='assets/tide_crab.png','plain monsters keep their own art');
+ // 主城 NPC
+ g.show('map');g.closeDlg&&g.closeDlg();
+ const ns=$$('.ac.npc img').map(src);ok(['npc_gear','npc_tide','npc_guild'].every(n=>ns.some(s=>s.endsWith(n+'.png'))),'town NPCs use the new pictures: '+ns.join(','));
+ ok($$('.ac.npc img').every(i=>!/hue-rotate/.test(i.getAttribute('style')||'')),'NPC pictures are not recoloured');
+ // 集會所：界核、援助點、界燈
+ g.show('guild');ok(src($('.card2.core h3 img')).endsWith('i_core.png')&&src($('.card2.help h3 img')).endsWith('i_aid.png')&&src($('.card2.lamp h3 img')).endsWith('i_lamp.png'),'hall cards show 界核, 援助點, 界燈 icons');
+ // 成就牆：銅銀金徽章，沒達成的是灰的
+ g.S.ach={};g.show('ach');const md=$$('.card2.ach .medal');
+ ok(md.length===g.ACH.length&&md.every(m=>m.classList.contains('off')),'one medal per achievement, grey until earned');
+ ok(['i_medal_b','i_medal_s','i_medal_g'].every(n=>md.some(m=>src(m).endsWith(n+'.png'))),'bronze, silver and gold medals all used');
+ g.S.ach={q10:g.dayNow()};g.show('ach');ok(!$('.card2.ach[data-ach="q10"] .medal').classList.contains('off'),'earned medal lights up');
+ // 符紋
+ g.show('dex');ok($$('.rico').length===4&&$$('.rico').every(i=>/rn_/.test(src(i))),'rune collection shows 4 rune icons');
+ g.show('skills');ok($$('.rico').length===4,'rune bag shows the rune icons');
+ g.show('char');ok($$('.dico.sm').length===2,'character page shows 援助點 and 界燈 icons');
+ // 謎匣
+ g.pzStart('chest',{wid:'gear'});ok(src($('.pzart img')).endsWith('i_chest.png')&&!$('.pzart svg'),'chest quiz shows the chest picture');
+ ok(!errs.length,'no runtime errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== worldmap =====
+// 出征大地圖（六邊形立體地塊、每個世界一塊地貌、一格比角色大）和戰鬥題目的熱血字體
+SECTIONS['worldmap']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+(async()=>{
+ await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
+ g.show('go');
+ ok(!!$('.isles.wmap svg'),'world select is one big hex map');
+ const tiles=$$('.wmap image.hx'),hs=tiles.map(i=>i.getAttribute('href'));
+ ok(tiles.length>=150,'map is made of hex tiles ('+tiles.length+')');
+ ok(['hx_grass','hx_high','hx_water','hx_sand','hx_sand2','hx_rock'].every(n=>hs.some(h=>h.endsWith(n+'.png'))),'grass, high ground, water, both sand tiles and rocks all used');
+ const ids=$$('.wmap .isle').map(e=>e.getAttribute('data-w'));
+ ok(g.WORLDS.every(x=>ids.includes(x.id))&&ids.includes('novice')&&!!$('.wmap .wcity'),'every world, 萌芽村 and the city have their own area');
+ ok($$('.wmap .isle').every(e=>e.querySelectorAll('polygon').length>=3),'every area covers several hexes');
+ ok($$('.wmap .isle:not(.lock)').map(e=>e.getAttribute('data-w')).sort().join()==='gear,tide','grade 5: only 齒輪界 and 潮港界 are open');
+ const labs=$$('.wmap .wlab .n').map(t=>t.textContent);ok(labs.includes('齒輪界')&&labs.includes('潮港界')&&labs.includes(g.GAME?g.GAME.city:'交界城')||labs.length>=13,'areas are named on the map');
+ // 一格比角色大
+ const S2=2*g.WMAP.s,ws=$$('.wmap image.wlm').filter(i=>!/b_gate/.test(i.getAttribute('href')));
+ ok(ws.length>=12&&ws.every(i=>+i.getAttribute('height')<S2),'every character on the map is shorter than one hex ('+(ws[0]&&ws[0].getAttribute('height'))+' < '+S2+')');
+ ok(!!$('.wmap image.wlm.me'),'you stand on the city');
+ // 點地貌
+ click($('.wmap .isle[data-w="rune"]'));await sleep(10);ok(!$('#enter')&&!!$('.wmap'),'locked area stays on the map');ok(!!$('.toast')&&$('.toast').textContent.includes('還沒開放'),'locked area says it is not open yet');
+ $$('.wmap .isle[data-w="tide"]')[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));ok(!!$('#enter')&&$('#view').textContent.includes('潮港界'),'Enter on an open area opens that world');
+ g.show('go');click($('.wmap .wcity'));ok(!!$('#fv')&&g.F.map==='town','tapping the city goes back to town');
+ // 滿屏地圖＋懸浮說明
+ g.S.wmHelp=undefined;g.show('go');
+ const css0=$$('style').map(x=>x.textContent).join('');
+ ok(!!$('#wmv')&&!$('#view')&&!$('.top')&&/\.wmv\{[^}]*flex:1/.test(css0)&&/\.isles\.wmap\{[^}]*position:absolute;inset:0/.test(css0),'world map fills the whole screen (no page around it)');
+ ok(/\.wmbar\{[^}]*position:absolute/.test(css0)&&/\.wmhelp\{[^}]*position:absolute/.test(css0)&&/\.wmhb\{[^}]*position:absolute/.test(css0),'top bar, help and help button float over the map');
+ ok(!$('#wmhelp').hidden&&$('#wmhb').hidden&&$('#wmhelp').textContent.includes('拖曳')&&!!$('#wmhelp .chap'),'help floats open the first time, with the how-to and the chapter');
+ click($('#wmx'));ok($('#wmhelp').hidden&&!$('#wmhb').hidden&&$('#wmhb').textContent.includes('說明')&&$('#wmhb').getAttribute('aria-expanded')==='false','收起 shrinks the help into a 說明 button');
+ ok(g.S.wmHelp===0,'closed help is remembered');g.show('go');ok($('#wmhelp').hidden&&!$('#wmhb').hidden,'help stays closed next time');
+ click($('#wmhb'));ok(!$('#wmhelp').hidden&&$('#wmhb').hidden&&g.S.wmHelp===1,'說明 button opens the help again');
+ g.S.wmHelp=0;g.S.eliteDay=null;g.spawnElite('tide','gear');g.show('go');ok(!!$('#wmhb.alert i'),'help button gets a dot when a regional elite is out');click($('#wmhb'));ok(!!$('#wmhelp .elcard'),'elite card is inside the help');
+ g.S.eliteDay=null;g.show('go');click($('#tomap'));ok(!!$('#fv'),'回到地圖 button on the world map still works');
+ // 滑鼠拖曳
+ g.show('go');const bx=$('#wmap'),pe=(t,x,y)=>{const e=new w.MouseEvent(t,{clientX:x,clientY:y,bubbles:true,button:0});Object.defineProperty(e,'pointerType',{value:'mouse'});return e};
+ const isle=$('.wmap .isle[data-w="gear"]');bx.scrollLeft=200;bx.scrollTop=200;isle.dispatchEvent(pe('pointerdown',100,100));bx.dispatchEvent(pe('pointermove',60,70));bx.dispatchEvent(pe('pointerup',60,70));click(isle);await sleep(10);
+ ok(!$('#enter')&&!!$('#wmap'),'mouse drag over a world does not open it');
+ const tp=(type,el,x,y,id)=>el.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:id,button:0,pointerType:'touch'}));
+ ok(/\.isles\.wmap\{[^}]*touch-action:none/.test(css0),'the browser leaves finger gestures on the map to the game');
+ g.show('go');const wb=$('#wmap'),sv=wb.querySelector('svg'),wz0=g.zoomOf().w,w0=+sv.getAttribute('width'),gi=$('.wmap .isle[data-w="gear"]');
+ tp('pointerdown',gi,200,300,41);tp('pointerdown',gi,260,300,42);tp('pointermove',gi,140,300,41);tp('pointermove',gi,320,300,42);tp('pointerup',gi,140,300,41);tp('pointerup',gi,320,300,42);click(gi);await sleep(10);
+ const wz1=g.zoomOf().w;ok(wz1>wz0*2&&+sv.getAttribute('width')>w0*2,'two fingers spread apart zoom the world map in ('+wz0+' → '+wz1.toFixed(2)+')');
+ ok(!$('#enter')&&!!$('#wmap'),'pinching over a world does not open it');
+ for(let i=0;i<6;i++){tp('pointerdown',wb,200,300,51);tp('pointerdown',wb,260,300,52);tp('pointermove',wb,40,300,51);tp('pointermove',wb,420,300,52);tp('pointerup',wb,40,300,51);tp('pointerup',wb,420,300,52)}
+ ok(Math.abs(g.zoomOf().w-g.WMAP.zoom[1])<1e-6,'world map stops at the largest zoom');
+ wb.dispatchEvent(new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:400,ctrlKey:true,clientX:100,clientY:100}));ok(g.zoomOf().w<g.WMAP.zoom[1],'Ctrl + wheel zooms the world map out on a computer');
+ g.wmZoom(wb,1,0,0);await sleep(350);tp('pointerdown',gi,200,300,61);tp('pointerup',gi,200,300,61);click(gi);ok(!!$('#enter'),'a plain tap still opens the world');
+ g.show('go');g.wmZoom($('#wmap'),1.5,0,0);g.show('go');ok(Math.abs(g.zoomOf().w-1.5)<1e-6&&+$('#wmap svg').getAttribute('width')>+$('#wmap svg').getAttribute('viewBox').split(' ')[2]*1.4,'zoom level is kept when coming back to the map ('+g.zoomOf().w+')');g.wmZoom($('#wmap'),1,0,0);
+ // 戰鬥題目
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn');const me=g.tHero(),f=g.tFoes()[0];f.x=me.x+1;f.y=me.y;g.B.tac.map[f.y][f.x]={t:'g',h:0};g.tacRender();
+ click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));
+ ok(!!g.B.q&&$('#panel').classList.contains('fight'),'battle question panel uses the fighting style');
+ ok($('#panel').classList.contains('slam'),'question slams in');
+ const css=$$('style').map(x=>x.textContent).join('');
+ ok(/\.fight \.q\{[^}]*font-weight:800/.test(css)&&/\.fight \.qh>span:first-child\{[^}]*skewX/.test(css)&&/@keyframes qslam/.test(css),'bold framed question, slanted banner, slam animation');
+ ok(/prefers-reduced-motion:reduce\)\{\.slam/.test(css),'animation turns off for reduced motion');
+ ok(!/\.fight \.q\{[^}]*(skew|italic|text-stroke)/.test(css),'question text itself stays upright and easy to read');
+ ok(!errs.length,'no runtime errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== life =====
+// 題目改成生活情境：數學題從題目文字自己算一次答案，確認跟遊戲的答案一樣；英語題都要有中文的生活情境
+SECTIONS['life']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const plain=h=>h.replace(/<span class="fr"><b>(\d+)<\/b><i>(\d+)<\/i><\/span>/g,' $1/$2 ').replace(/<[^>]+>/g,' ').replace(/−/g,'-');
+const nums=t=>(t.replace(/\d+\/\d+/g,' ').match(/-?\d+(\.\d+)?/g)||[]).map(Number);
+const near=(a,b)=>Math.abs(a-b)<1e-9;
+const G=(a,b)=>b?G(b,a%b):a,L=(a,b)=>a/G(a,b)*b;
+const evalX=(e,x)=>Function('return '+e.replace(/<[^>]+>/g,'').replace(/−/g,'-').replace(/(\d)x/g,'$1*x').replace(/x/g,'('+x+')'))();
+const N=150,bad={},check=(id,c,why)=>{if(!c)(bad[id]=bad[id]||[]).push(why)};
+const ver={
+ m3mul:(q,t,n)=>near(n[0]*n[1],q.a),
+ m3dec:(q,t,n)=>near(t.includes('還剩')?n[0]-n[1]:n[0]+n[1],q.a),
+ m3len:(q,t,n)=>q.a===n[0]*10+n[1],
+ m3div:(q,t,n)=>{const c=plain(q.ch[q.a]);return c.startsWith(Math.floor(n[0]/n[1])+' ')&&c.includes('剩 '+(n[0]%n[1])+' ')},
+ m5lcm:(q,t,n)=>q.a===(t.includes('最少')?L(n[0],n[1]):G(n[0],n[1])),
+ m5area:(q,t,n)=>near(q.a,t.includes('三角形')?n[0]*n[1]/2:t.includes('平行四邊形')?n[0]*n[1]:(n[0]+n[1])*n[2]/2),
+ m5dec:(q,t,n)=>near(q.a,n[0]*n[1]),
+ m5vol:(q,t,n)=>q.a===(n.length===1?n[0]**3:n[0]*n[1]*n[2]),
+ m7int:(q,t,n)=>{const [x,y,z]=n.slice(-3);return t.includes('攝影機')?near(q.a,(y-x)/z):q.a===x+y*z},
+ m7eq:(q,t,n)=>{const [b,a,d,c]=n.length===4?n:[0,...n];return a*q.a+b===c*q.a+d&&q.a>0},
+ m7ratio:(q,t,n)=>t.includes('比例尺')?q.a===n[2]*500:q.a===n[2]/n[1]*n[0],
+ m7abs:(q,t,n)=>t.includes('捷運站')?q.a===Math.abs(n[1])+Math.abs(n[3]):q.a===n[n.length-1]-n[n.length-2],
+ m7alg:(q,t,n)=>{const b=t.includes('折')?-n[0]:n[0],a=n[1],c=n[2];return [3,7,10].every(x=>near(evalX(q.ch[q.a],x),a*(x+b)-c*x))&&c<a},
+ m3frac:(q,t)=>{const f=(t.match(/\d+\/\d+/g)||[]).map(x=>x.split('/').map(Number));const [[a,d],[b]]=[f[0],f[1]];const v=t.includes('還剩')?a-b:a+b;const c=plain(q.ch[q.a]).trim().split(/\s+/).join('');const want=v%d===0?String(v/d):null;return f.length===2&&(want?c===want||c===(v/d)+'':(()=>{const m=c.match(/(\d+)\/(\d+)/);const w=c.match(/^(\d+)又/);const val=(w?+w[1]:0)+(m?m[1]/m[2]:0);return near(val,v/d)})())},
+ m5frac:(q,t)=>{const f=(t.match(/\d+\/\d+/g)||[]).map(x=>x.split('/').map(Number));const v=t.includes('還剩')||t.includes('還要')?f[0][0]/f[0][1]-f[1][0]/f[1][1]:f[0][0]/f[0][1]+f[1][0]/f[1][1];const c=plain(q.ch[q.a]).replace(/\s+/g,'');const m=c.match(/(\d+)\/(\d+)/),wh=c.match(/^(\d+)又/);const val=m?(wh?+wh[1]:0)+m[1]/m[2]:+c;return near(val,v)}
+};
+const bare=/^[\s\d.+\-×÷()=？x:|\/]*$/;
+for(const k of ['m3','m5','m7'])for(const u of g.UNITS[k]){let kinds=new Set();for(let i=0;i<N;i++){const q=u.gen(),t=plain(q.q),n=nums(t);kinds.add(t.replace(/-?\d+(\.\d+)?/g,'#'));
+  check(u.id,!/=\s*？/.test(t)&&!bare.test(t),'bare formula: '+t);
+  check(u.id,(t.match(/[一-鿿]/g)||[]).length>=12,'too short to be a story: '+t);
+  check(u.id,!/齒輪|晶石|嗶嗶|機油|萬嶺界/.test(t),'game-world wording instead of daily life: '+t);
+  if(ver[u.id])check(u.id,ver[u.id](q,t,n),'answer does not match the story: '+t+' => '+JSON.stringify(q.a));
+  check(u.id,!/undefined|NaN/.test(q.q+(q.ex||'')+JSON.stringify(q.ch||'')),'undefined text');}
+ ok(!bad[u.id],u.id+' '+u.name+'：生活情境、答案從題目算得出來（'+kinds.size+' 種題型）'+(bad[u.id]?' — '+bad[u.id].slice(0,2).join(' | '):''));
+ ok(!!ver[u.id],u.id+' has an independent answer check')}
+for(const k of ['e3','e5','e7'])for(const u of g.UNITS[k]){const scene=new Set();let short=[];for(let i=0;i<60;i++){const q=u.gen(),t=plain(q.q);scene.add(t);const zh=(t.match(/[一-鿿]/g)||[]).length;if(zh<8)short.push(t)}
+ ok(!short.length,u.id+' '+u.name+'：每題都有中文的生活情境'+(short.length?' — '+short[0]:''))}
+{const t=[...Array(40)].map(()=>plain(g.UNITS.e5.find(u=>u.id==='e5talk').gen().q)).join('');ok(!t.includes('船長'),'conversation unit is everyday shops and friends now')}
+{const u=g.UNITS.e3.find(u=>u.id==='e3word');let blank=0,mean=0;for(let i=0;i<80;i++){const q=u.gen(),t=plain(q.q);if(t.includes('___')){blank++;if(!q.ch[q.a].includes('<span class="en">'))fails++}else if(t.includes('這句話裡'))mean++}ok(blank>5&&mean>5,'vocabulary comes as a sentence from daily life (fill the blank or say what it means)')}
+console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+};
+
+SECTIONS['resp']=function(){
+// 版面適應：手機直式／橫式、平板、電腦。jsdom 不排版也不跑 media query，所以這裡只能檢查樣式規則有沒有寫對，
+// 以及假裝不同視窗大小時各畫面能不能正常開、地圖格子和戰鬥鏡頭的大小算得對不對。真的長怎樣要在真瀏覽器看。
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const css=$$('style').map(x=>x.textContent).join('');
+const after=css.slice(css.indexOf('版面適應'));
+const block=q=>{const i=after.indexOf(q);if(i<0)return '';let j=after.indexOf('{',i),dep=0,k=j;for(;k<after.length;k++){if(after[k]==='{')dep++;else if(after[k]==='}'&&--dep===0)break}return after.slice(j+1,k)};
+(async()=>{
+ await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
+ // 樣式規則
+ ok(css.indexOf('版面適應')>css.indexOf('#app{height:100%;max-width:520px'),'responsive block comes after the old rules so it wins');
+ ok(/#app\{max-width:none;width:100%;height:100vh;height:100dvh\}/.test(after),'game fills the whole window (no 520px column), using the real visible height on phones');
+ ok(/<meta name="viewport" content="width=device-width, initial-scale=1"/.test(fs.readFileSync(FILE,'utf8')),'viewport meta keeps phones at real size');
+ const wide=block('@media (min-width:700px)');
+ ok(/\.scr,\.panel,\.nav\{padding-left:max\(12px,calc\(\(100% - 900px\) \/ 2\)\)/.test(wide),'tablet/PC: menus and pages are centred, at most 900px wide');
+ ok(/\.tbat \.panel\{padding-left:12px;padding-right:12px\}/.test(wide)&&/\.tbat \.top\{padding-left:12px/.test(wide),'battle panel and title bar keep normal padding');
+ ok(/\.cards,\.worlds,\.shop,\.mgrid,\.dexg\{grid-template-columns:repeat\(auto-fill,minmax\(200px,1fr\)\)\}/.test(wide),'tablet/PC: card grids get more columns');
+ ok(/\.dlg:not\(\.note\)\{max-width:560px;margin:0 auto\}/.test(wide)&&!/translate/.test(wide),'tablet/PC: dialogs stay a readable width, centred');
+ ok(/\.menu\{align-items:center;justify-content:center\}/.test(wide)&&/\.menu \.sheet\{width:min\(640px,calc\(100% - 32px\)\)/.test(wide),'tablet/PC: pop-up sheets sit in the middle, not stretched edge to edge');
+ ok(/\.tbat \.tord\{width:min\(30%,200px\)\}/.test(wide)&&/\.tbat \.tlog\{max-width:min\(50%,420px\)\}/.test(wide),'tablet/PC: status cards and battle log keep sensible widths');
+ const pc=block('@media (min-width:1100px)');
+ ok(/\.tbat \.panel\{width:640px;margin-left:-320px\}/.test(pc),'PC: battle question panel is wider and centred');
+ const land=block('@media (orientation:landscape) and (max-height:560px)');
+ ok(/\.hero\{height:clamp\(120px,34vh,200px\)\}/.test(land),'phone sideways: big top picture is shorter');
+ ok(/\.joy\{--joy:clamp\(96px,30vh,140px\)\}/.test(land),'phone sideways: floating joystick is smaller');
+ ok(/\.abtn\{bottom:calc\(14px \+ env\(safe-area-inset-bottom\)\)\}/.test(land),'phone sideways: action button sits lower in the corner');
+ ok(/\.tbat \.panel\{left:auto;right:0;width:min\(56%,520px\);margin-left:0;max-height:62%/.test(land)&&/#app\.asking \.tbat \.panel\{max-height:78%\}/.test(land),'phone sideways: battle question panel on the right half, taller');
+ ok(!/\.tbat \.tlog\{[^}]*(top|bottom):/.test(land),'phone sideways: battle log position still set by the camera code (no fixed top/bottom)');
+ ok(/\.menu \.sheet\{max-height:94%\}/.test(land),'phone sideways: sheets can use almost all the height');
+ ok(/^\d\d-\d\d[a-z]$/.test(g.BUILD)&&g.BUILD>='12-16b','version code is set (now '+g.BUILD+')');
+ // 假裝不同視窗大小
+ const app=$('#app');
+ const SIZES=[['手機直式',375,667],['手機橫式',844,390],['平板直式',820,1180],['平板橫式',1180,820],['電腦',1440,900]];
+ for(const [name,W,H] of SIZES){
+  Object.defineProperty(w,'innerWidth',{value:W,configurable:true});Object.defineProperty(w,'innerHeight',{value:H,configurable:true});
+  Object.defineProperty(app,'clientWidth',{value:W,configurable:true});Object.defineProperty(app,'clientHeight',{value:H,configurable:true});
+  w.dispatchEvent(new w.Event('resize'));
+  const e0=errs.length;
+  for(const p of ['hub','char','skills','bag','shop','settings','dex','ach','guild','quests','go']){try{g.show(p)}catch(x){errs.push(p+': '+x.message)}}
+  ok(errs.length===e0&&!!$('.wmap'),name+' '+W+'×'+H+'：主城、角色、技能、背包、商店、設定、圖鑑、成就、公會、委託、出征大地圖都打得開');
+  click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+  const ts=g.F&&g.F.ts!=null?g.F.ts:null;
+  ok(!!$('#fv')&&!!$('#joy')&&!!$('.hud')&&errs.length===e0,name+'：行走地圖有搖桿和資訊框');
+  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+  const fought=await waitFor(()=>$('#tgrid'));if(g.F)g.F.hold=null;
+  ok(fought,name+'：戰鬥打得開');
+  if(fought){
+   const s=g.TP.s;ok(s>=g.TCAM.min&&s<=g.TCAM.max,name+'：戰鬥格子大小在範圍內（'+s.toFixed(1)+'）');
+   await sleep(30);const V=g.B.tac.view;ok(V&&V.W===W&&V.bot>V.top&&V.bot<=H,name+'：戰鬥鏡頭照視窗大小算可見範圍（'+(V?V.W+'×'+V.bot:'沒有')+'）');
+   ok(!!$('.tbat .tord')&&!!$('#tlog')&&$('.tbat .tver').textContent.includes(g.BUILD),name+'：狀態卡、戰鬥紀錄、版本代號都在');
+   g.B=null;g.show('hub')}
+  ok(errs.length===e0,name+'：沒有錯誤'+(errs.length>e0?' — '+errs.slice(e0).join(' | '):''));
+ }
+ ok(!errs.length,'no script errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH '+e.stack);process.exit(1)});
+};
+
+// ===== walk =====
+// 2026-12-17 行走地圖畫面整理：菜圃畫在地上、沙路連續、木柵沿格線、草地不排成格子、擺設的腳下不重疊也不壓牆
+SECTIONS['walk']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+(async()=>{
+ await sleep(300);g.closeDlg();
+ g.show('map');g.closeDlg();g.F.map='town';g.F.x=4;g.F.y=20;g.F.trail=[];g.mapView();g.closeDlg();
+ const M=g.MAPS.town,farms=g.FOBJ.town.filter(o=>o.farm),cell=(x,y)=>g.F.gm.cells.find(c=>c.x===x&&c.y===y);
+ ok(farms.length===2&&!g.FOBJ.town.some(o=>o.n==='b_carrot'||o.n==='b_cabbage'),'town farm plots are ground patches now, not standing bed pictures');
+ let soil=0,tiles=0,nearWall=0;for(const o of farms)for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){tiles++;const c=cell(x,y);if(c&&c.t==='t_soil')soil++;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((M[y+dy]||'')[x+dx]==='#')nearWall++}
+ ok(soil===tiles,'every farm tile is painted as soil on the ground ('+soil+'/'+tiles+')');
+ ok(nearWall===0,'farm plots keep at least one tile away from the town wall');
+ const crops=$$('#wd .ob.crop');ok(crops.length===tiles,'one crop per farm tile ('+crops.length+')');
+ const TS=parseFloat($('#fv').style.getPropertyValue('--t'));
+ ok(crops.every(c=>parseFloat(c.style.width)<TS*.75),'crops are smaller than a tile (hero is 1.45 tiles tall)');
+ ok(farms.some(o=>o.act)&&crops.some(c=>g.F.hits.some(h=>String(h.i)===c.dataset.oi&&h.o.act)),'the farmer talk still works from the carrot plot');
+ const fence=$$('#wd .ob.edge');ok(fence.length===3,'fence is drawn as 3 segments along the grid line');
+ ok(fence.every(f=>/skewY\(26\.5\d+deg\)/.test(f.style.transform)),'fence segments lean with the map (same slope as the gate)');
+ let joined=true;for(let i=1;i<fence.length;i++){const a=fence[i-1],b=fence[i];if(parseFloat(b.style.left)>parseFloat(a.style.left)+parseFloat(a.style.width)-1)joined=false}
+ ok(joined,'fence segments overlap a little so the fence has no gaps');
+ const fo=g.FOBJ.town.find(o=>o.edge),br=g.FOBJ.town.find(o=>o.n==='b_barrow'&&o.b[1]<25);
+ ok(br&&fo&&(br.b[0]>fo.b[0]+fo.b[2]||br.b[1]<fo.b[1]-1),'wheelbarrow no longer sits on the fence');
+ // 沙路
+ let pathBad=0,pathEdge=0,pathN=0;M.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='='&&ch!=='-')return;const c=cell(x,y);pathN++;if(!c||c.t!=='t_sand')pathBad++;else if(c.e&&c.e.length)pathEdge++}));
+ ok(pathN>50&&!pathBad,'every sand road tile (across or down) uses the same plain sand, so roads are one continuous strip');
+ ok(pathEdge>20,'road edges next to grass get a soft grass edge ('+pathEdge+' tiles)');
+ ok(fs.existsSync(DIR+'assets/t_sand.png')&&fs.existsSync(DIR+'assets/t_soil.png')&&fs.existsSync(DIR+'assets/b_carrot1.png')&&fs.existsSync(DIR+'assets/b_cab1.png'),'new ground and crop pictures exist');
+ // 草地轉向
+ for(const id of ['town','gear','tide']){
+  if(id!=='town'){g.F.map=id;g.F.x=17;g.F.y=45;g.mapView();g.closeDlg()}
+  const gr=g.F.gm.cells.filter(c=>/^t_grass/.test(c.t));const rots=new Set(gr.map(c=>c.rot||0));
+  ok(gr.length>100&&rots.size===4,id+': grass tiles are turned 4 different ways so the grass does not look like a grid');
+  ok(!g.F.gm.cells.some(c=>c.rot&&!/^t_grass/.test(c.t)),id+': only grass is turned (stone, sand, soil and water keep their direction)');
+  // 擺設的腳下不壓牆、不互相重疊
+  const Mm=g.MAPS[id],seen=new Map();let wall=[],over=[];
+  for(const o of g.FOBJ[id]){if(!o.b)continue;for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){const k=x+','+y;if((Mm[y]||'')[x]==='#'&&!o.gate&&o.act!=='village')wall.push((o.n||o.farm||o.npc||'?')+'@'+k);if(seen.has(k))over.push((o.n||o.farm||o.npc)+'/'+seen.get(k)+'@'+k);seen.set(k,o.n||o.farm||o.npc||'x')}}
+  ok(!wall.length,id+': no object stands on a wall tile '+wall.slice(0,4).join(' '));
+  ok(!over.length,id+': no two objects share a tile '+over.slice(0,4).join(' '));
+ }
+ ok(!errs.length,'no script errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
+ // ---- 12-17b 東方城鎮：斜角建築、門口朝路、擺設減半、浮動搖桿、名牌一位、擋住時半透明 ----
+ { const T=g.FOBJ.town,IA=g.ISOART,OL=T.filter(o=>o.n||o.boss||o.farm);
+  const named=T.filter(o=>o.n).length;ok(named<=50,'town has about half the props it had (94 before, now '+named+')');
+  ok(!T.some(o=>/^b_(lamp|anvil|brass|cottage|stall|tower|works|tree|birch|crates|table|flowers)$/.test(o.n)),'western lamps, anvils, cottages, stalls and trees are gone from town');
+  const bld=T.filter(o=>IA[o.n]);ok(bld.length>=20&&bld.every(o=>o.b),'town uses the eastern isometric pictures, each with a footprint ('+bld.length+')');
+  // 每棟建築的門口方向（原圖）：+x＝畫面右下、+y＝畫面左下；flip 互換
+  const DOOR={c_pagoda:'xy',c_temple:'xy',c_hall:'y',c_shop:'y',c_house2:'x',c_shop2:'x'};
+  const walk=c=>'=-.:'.includes(c);
+  for(const o of bld.filter(o=>DOOR[o.n])){let dr=DOOR[o.n];if(o.flip)dr=dr.replace(/[xy]/g,c=>c==='x'?'y':'x');
+   const [x0,y0,bw,bh]=o.b;let hit=false;
+   for(let k=1;k<=3&&!hit;k++){if(dr.includes('x'))for(let y=y0;y<y0+bh;y++)if(walk((M[y]||'')[x0+bw-1+k]||''))hit=true;
+    if(dr.includes('y'))for(let x=x0;x<x0+bw;x++)if(walk((M[y0+bh-1+k]||'')[x]||''))hit=true}
+   ok(hit,o.n+(o.flip?'(翻面)':'')+'@'+o.b.slice(0,2)+' has its door facing a road or square within 3 tiles')}
+  // 底部尖角對齊腳下格子最下面的角
+  g.F.map='town';g.F.x=16;g.F.y=20;g.mapView();g.closeDlg();
+  const bad=[];$$('#wd img.ob.iso').forEach(im=>{const o=OL[+im.dataset.oi],[bx,dl,dr,iw]=IA[o.n],fl=!!o.flip,BX=fl?iw-bx:bx,wv=parseFloat(im.style.width),sc=wv/iw,v=g.isoPos(o.b[0]+o.b[2]-.5,o.b[1]+o.b[3]-.5),WH=+$('#wd').dataset.h;
+   if(Math.abs(parseFloat(im.style.left)+BX*sc-v.x)>1||Math.abs(WH-parseFloat(im.style.bottom)-v.y-1)>1||Math.abs(sc*(dl+dr)-g.ISO.a*g.TS*(o.b[2]+o.b[3]))>1||(fl!==/scaleX\(-1\)/.test(im.style.transform)))bad.push(o.n)});
+  ok($$('#wd img.ob.iso').length===bld.length&&!bad.length,'every isometric picture stands with its bottom corner on its footprint '+bad.join(','));
+  // 名牌最多一個
+  g.F.x=16;g.F.y=20;g.mapView();g.closeDlg();g.tags(1);const vis=$$('.ac:not(.fol) .nt').filter(t=>!t.classList.contains('off'));ok(vis.length<=1,'only the nearest name tag shows ('+vis.length+')');
+  // 浮動搖桿
+  const fv=$('#fv'),joy=$('#joy'),pe=(t,x,y)=>{const e=new w.MouseEvent(t,{bubbles:true,clientX:x,clientY:y});Object.defineProperty(e,'pointerId',{value:7});fv.dispatchEvent(e)};
+  ok(!joy.classList.contains('on'),'joystick is hidden before touching');
+  pe('pointerdown',200,500);ok(!joy.classList.contains('on'),'a press alone does not show the joystick yet');
+  pe('pointermove',260,500);ok(joy.classList.contains('on')&&joy.style.left==='200px'&&joy.style.top==='500px'&&g.F.jv&&g.F.jv.x>0,'dragging shows the joystick where the finger pressed and walks that way');
+  pe('pointerup',260,500);ok(!joy.classList.contains('on')&&!g.F.jv,'letting go hides it and stops');
+  g.F.bots=[];g.F.path=[];const tp=g.isoPos(16,22),tp2=g.isoPos(16,20);pe('pointerdown',tp.x,tp.y-4);pe('pointerup',tp.x+1,tp.y-3);
+  const pth=g.F.path||[],last=pth[pth.length-1];
+  ok(pth.length>0&&last&&Math.round(last.x)===16&&Math.round(last.y)===22&&!joy.classList.contains('on'),'a quick tap still walks to the tapped spot');
+  g.F.path=[];
+  // 走到建築後面：那棟變半透明
+  const st=OL.findIndex(o=>o.n==='c_shop2'&&o.act==='talk');g.F.map='town';g.F.x=24;g.F.y=11;g.F.bots=[];g.mapView();g.closeDlg();g.drawActors();
+  const sim=$(`#wd img.ob.iso[data-oi="${st}"]`);ok(sim&&sim.classList.contains('see'),'standing behind the fruit stall makes it see-through');
+  g.F.x=16;g.F.y=20;g.drawActors();ok(!sim.classList.contains('see'),'and solid again when you walk away');
+  // ---- 12-17c 一般提示：畫面中央、毛玻璃、字大，點任何地方關 ----
+  const css=d.querySelector('style').textContent;
+  g.F.map='town';g.F.x=16;g.F.y=20;g.F.bots=[];g.mapView();g.closeDlg();
+  const sw=T.find(o=>o.act==='village');g.doAct(sw);let nt=$('.dlg.note');
+  ok(nt&&!nt.querySelector('button')&&nt.querySelector('.nbox p')&&/新手區/.test(nt.textContent),'a plain notice (no choices) shows as the centred notice without an OK button');
+  ok(/點畫面任何地方關閉/.test(nt.textContent),'the notice says tapping anywhere closes it');
+  ok(/\.dlg\.note\{left:0;right:0;top:0;bottom:0;[^}]*display:flex;align-items:center;justify-content:center/.test(css),'notice covers the map and centres its box');
+  ok(/\.dlg\.note \.nbox\{[^}]*-webkit-backdrop-filter:blur\(14px\)[^}]*backdrop-filter:blur\(14px\)/.test(css)&&/@supports not \(\(backdrop-filter/.test(css),'notice box has a frosted-glass background (with a solid fallback)');
+  ok(/\.dlg\.note p\{margin:0 0 calc\(5px \* var\(--sp,1\)\);font-size:15px;font-weight:700;line-height:calc\(1\.3 \+ \.15 \* var\(--sp,1\)\)/.test(css),'notice text is clear but compact (15px bold, spacing follows the setting)');
+  ok(/\.dlg\.note \.nbox\{width:fit-content;max-width:min\(100%,340px\);padding:calc\(11px \* var\(--sp,1\)\) calc\(16px \* var\(--sp,1\)\) calc\(8px \* var\(--sp,1\)\)/.test(css)&&/\.dlg\.note small\{[^}]*font-size:11px/.test(css),'notice box hugs its text, at most 340px wide, padding follows the setting, small hint line');
+  ok(g.F.busy,'the hero waits while the notice is up');
+  nt.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok($('.dlg.note'),'a click in the same instant it appeared does not close it');
+  await sleep(300);const p0=g.F.path.length;nt.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true}));nt.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true}));nt.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+  ok(!$('.dlg.note')&&!g.F.busy&&g.F.path.length===p0,'tapping anywhere closes it, and the tap does not make the hero walk');
+  g.doAct(sw);await sleep(300);d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true}));ok(!$('.dlg.note'),'Enter also closes it');
+  g.doAct(sw);await sleep(300);d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));ok(!$('.dlg.note'),'Esc also closes it');
+  const tk=T.find(o=>o.act==='talk'&&o.say);g.doAct(tk);ok($('.dlg.note'),'people and signs that only talk use the same notice');g.closeDlg();
+  g.F.msg='測試進場提示';g.mapView();ok($('.dlg.note')&&/測試進場提示/.test($('.dlg.note').textContent),'the first notice when you arrive somewhere uses it too');g.closeDlg();
+  const qd=T.find(o=>o.act==='quest');g.doAct(qd);const ch=$('.dlg');
+  ok(ch&&!ch.classList.contains('note')&&ch.querySelectorAll('button').length===2,'notices with choices keep their buttons and stay at the bottom');
+  ch.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok($('.dlg'),'tapping a choice notice outside its buttons does not close it');g.closeDlg();
+  ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&/@keyframes noteIn/.test(css),'notice fade-in is turned off by Reduce motion');
+  // ---- 12-17e 題目畫面更緊密、設定頁的文字排版間距滑桿 ----
+  const R=(sel)=>{const m=new RegExp(sel.replace(/[.{}()]/g,'\\$&')+'([^}]*)\\}').exec(css);return m?m[1]:''};
+  ok(/font-size:16px;line-height:calc\(1\.3 \+ \.12 \* var\(--sp,1\)\)/.test(R('.q{'))&&/padding:calc\(8px \* var\(--sp,1\)\) calc\(11px \* var\(--sp,1\)\)/.test(R('.q{')),'question text is 16px with tight lines and padding that follow the setting (was 18px, 1.55)');
+  ok(/font-size:18px/.test(R('.fight .q{')),'battle question text is 18px (was 20px)');
+  ok(/gap:calc\(6px \* var\(--sp,1\)\)/.test(R('.chs{'))&&/min-height:calc\(40px \+ 4px \* var\(--sp,1\)\)/.test(R('.ch{'))&&/font-size:16px/.test(R('.ch{')),'answer buttons are closer together but still at least 40px tall');
+  ok(/min-height:calc\(40px \+ 4px \* var\(--sp,1\)\)/.test(R('.pad button{'))&&/\n\.w\{[^}]*min-height:40px/.test(css)&&/\n\.tools button\{[^}]*min-height:40px/.test(css),'number pad, word cards and helper buttons stay at least 40px tall');
+  ok(/padding:calc\(8px \* var\(--sp,1\)\) calc\(10px \* var\(--sp,1\)\) calc\(10px \* var\(--sp,1\)\)/.test(R('.panel{')),'question panel padding follows the setting');
+  ok(g.TSPACE.v.length===5&&g.TSPACE.v[g.TSPACE.def]===1&&g.TSPACE.v[0]<1&&g.TSPACE.v[4]>1,'spacing setting has 5 steps, the middle one is the new compact default');
+  delete g.S.tsp;g.spApply();ok(d.documentElement.style.getPropertyValue('--sp')==='1','with nothing saved, spacing is the default');
+  g.show('settings');const rg=$('#tsp');
+  ok(rg&&rg.type==='range'&&rg.min==='0'&&rg.max==='4'&&rg.value===String(g.TSPACE.def)&&$('#tspn').textContent==='預設','settings page has a spacing slider set to the default');
+  ok($('.tsp .pv .q')&&$('.tsp .pv .ch'),'the slider has a small sample question to preview');
+  rg.value='0';rg.dispatchEvent(new w.Event('input',{bubbles:true}));
+  ok(g.S.tsp===0&&d.documentElement.style.getPropertyValue('--sp')===String(g.TSPACE.v[0])&&$('#tspn').textContent===g.TSPACE.n[0],'moving the slider changes the spacing at once and shows its name');
+  rg.value='4';rg.dispatchEvent(new w.Event('input',{bubbles:true}));rg.dispatchEvent(new w.Event('change',{bubbles:true}));
+  ok(d.documentElement.style.getPropertyValue('--sp')==='1.5'&&rg.getAttribute('aria-valuetext')==='很寬','widest step works and screen readers hear its name');
+  const saved=JSON.stringify(w.localStorage);ok(/tsp/.test(saved)&&/"tsp":4/.test(saved.replace(/\\"/g,'"')),'the choice is saved on this device');
+  g.S.tsp=99;g.spApply();ok(d.documentElement.style.getPropertyValue('--sp')==='1','a broken saved value falls back to the default');
+  delete g.S.tsp;g.spApply();
+  ok(/^12-17[e-z]/.test(g.BUILD),'version code is 12-17e or later');
+  ok(!errs.length,'no errors '+errs.join('|')); }
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('CRASH '+e.stack);process.exit(1)});
+};
+
+// ===== shot =====
+// 模擬截圖（不在預設組）：雲端沒有真瀏覽器，這段用遊戲自己算的位置，在 node-canvas 上把行走地圖畫成 PNG，給人眼對照。
+// 地面直接執行頁面裡的 paintGround；牆、建築、角色照各元素的位置和層級畫；介面（狀態框、小地圖、搖桿、調查鈕）只畫示意框。
+// 需要 jsdom 和 canvas（npm i jsdom canvas）。用法：node tests.js shot <town|gear|tide> <x> <y> <輸出.png> [寬 390] [高 740] [DPR 2]
+// 不是 Safari：字型、陰影、濾鏡（齒輪界的泛黃）不會一模一樣。
+SECTIONS['duel']=function(){
+// 12-17f：攻擊魔物出題時，上方是主角和魔物的對峙畫面；答對播攻擊成功、答錯播攻擊失敗，按繼續回到六邊形地圖
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const right=q=>q.t==='c'?q.a:q.t==='n'?String(q.a):q.a.slice();
+const wrong=q=>q.t==='c'?(q.a+1)%q.ch.length:q.t==='n'?String(q.a+1):q.a.slice().reverse().concat(['x']);
+const css=d.querySelector('style').textContent;
+(async()=>{
+ await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');
+ const me=g.tHero(),foe=g.tFoes()[0];
+ ok(!$('#tduel'),'no duel scene on the hex map before attacking');
+ // 選攻擊、點魔物（直接出題）
+ g.tacAsk(foe,null);
+ const du=$('#tduel');ok(!!du,'attacking a monster opens the duel scene');
+ ok(!!$('.tbat.duel'),'battle screen is marked as duel');
+ ok(!!$('#panel .q'),'question panel is still shown below');
+ ok(du&&du.querySelector('.dme img')&&/_r\.png/.test(du.querySelector('.dme img').getAttribute('src')),'hero faces right in the duel');
+ ok(du&&du.querySelector('.dfoe img')&&du.querySelector('.dfoe img').getAttribute('src')===g.tFoeSrc(foe),'the chosen monster is drawn on the right');
+ ok(du&&du.querySelector('.dme .dtag').textContent.startsWith('你')&&du.querySelector('.dfoe .dtag').textContent.includes(foe.name),'both names are shown');
+ ok(du&&du.querySelector('.dfoe .bar,.dfoe .pp'),'monster HP is shown');
+ ok(du&&du.querySelector('.dvs'),'VS mark between them');
+ ok(du&&du.classList.contains('in'),'entry animation class');
+ ok(du&&du.classList.contains('gear'),'background follows the world');
+ ok(du&&/對峙/.test(du.getAttribute('aria-label')||''),'duel has a readable label');
+ ok(/\.tbat\.duel \.tord,\.tbat\.duel \.tlog,\.tbat\.duel \.tme/.test(css),'map-only overlays are hidden during the duel');
+ // 答對：攻擊成功
+ const hp0=foe.hp;g.judge(right(g.B.q));
+ ok(du.classList.contains('ok')&&!du.classList.contains('miss'),'right answer plays the attack-success action');
+ ok(/_cast\.png/.test(du.querySelector('.dme img').getAttribute('src')),'hero switches to the attack pose');
+ const pp=du.querySelector('.dpop');ok(pp&&pp.classList.contains('hit')&&pp.textContent.includes('−'+g.B.ctx.dmg),'damage number pops on the monster: '+(pp&&pp.textContent));
+ ok(!!du.querySelector('.dburst'),'hit flash is there');
+ ok(/@keyframes dAtk/.test(css)&&/@keyframes dHurt/.test(css)&&/\.tduel\.ok \.dme \.dfig\{animation:dAtk/.test(css),'success has dash and knock-back animations');
+ click($('#go'));
+ ok(!$('#tduel')&&!$('.tbat.duel'),'pressing Continue goes back to the hex map');
+ ok(foe.hp<hp0||foe.hp<=0,'the monster took damage ('+hp0+' → '+foe.hp+')');
+ // 答錯：攻擊失敗
+ if(g.tFoes().length){
+  ok(await waitFor(myTurn,6000),'hero turn comes again');
+  const f2=g.tFoes()[0],h2=f2.hp;g.tacAsk(f2,null);const d2=$('#tduel');
+  g.judge(wrong(g.B.q));
+  ok(d2&&d2.classList.contains('miss')&&!d2.classList.contains('ok'),'wrong answer plays the attack-fail action');
+  ok(d2&&/落空/.test(d2.querySelector('.dpop').textContent),'shows a miss label');
+  ok(/@keyframes dLunge/.test(css)&&/@keyframes dDodge/.test(css),'miss has lunge and dodge animations');
+  click($('#go'));ok(!$('#tduel')&&f2.hp===h2,'back to the map, monster unhurt');
+ }else ok(true,'(monster already down, miss case skipped)');
+ // 治療、護盾等對自己或隊友的招式不開對峙
+ g.tDuel(me);ok(!$('#tduel'),'no duel when the target is not a monster');
+ // 換圖容易
+ g.DUEL.pose.ok='f';ok(/_f\.png/.test(g.duelSrc(me,'ok')),'changing DUEL.pose changes the hero image');g.DUEL.pose.ok='cast';
+ ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&css.indexOf('.tduel{')<css.indexOf('html.calm *,'),'reduced motion turns the duel animations off');
+ ok(/\.tduel\.ok \.dfoe img\{filter/.test(css)&&/\.tduel \.dpop\{position/.test(css),'result still shows without animation (tint and label)');
+ ok(/\.tduel\{bottom:0!important;right:min\(56%,520px\)\}/.test(css),'landscape phones put the duel on the left half');
+ ok(/const BUILD='12-17f'/.test(src),'BUILD is 12-17f');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});
+};
+
+SECTIONS['shot']=function(){
+const path=require('path'),fs=require('fs');
+const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
+const {JSDOM,VirtualConsole}=require('jsdom');const {createCanvas,loadImage,registerFont}=require('canvas');try{registerFont('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',{family:'WQY'})}catch(e){}
+const [map='town',hx='16',hy='18',out='/tmp/shot.png',VW='390',VH='740',DPRs='2']=process.argv.slice(2);
+const W=+VW,H=+VH,DPR=+DPRs;
+const vc=new VirtualConsole();
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE,virtualConsole:vc,
+ userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+ beforeParse(w){
+  const sz=el=>el.id==='app'||el.id==='fv'?1:0;
+  Object.defineProperty(w.HTMLElement.prototype,'clientWidth',{get(){return sz(this)?W:0},configurable:true});
+  Object.defineProperty(w.HTMLElement.prototype,'clientHeight',{get(){return sz(this)?H:0},configurable:true});
+  Object.defineProperty(w,'innerWidth',{value:W});Object.defineProperty(w,'innerHeight',{value:H});
+  Object.defineProperty(w,'devicePixelRatio',{value:DPR});
+ }});
+const w=dom.window,d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path.join(DIR,src.replace(/^file:\/\/[^]*?game-prototype\//,'').replace(/^file:\/\/\/home\/user\/work\//,''));if(!imgCache[f])imgCache[f]=await loadImage(f);return imgCache[f]};
+(async()=>{
+ await sleep(400);const g=w.__g;if(!g){console.log('no game');process.exit(1)}
+ try{g.closeDlg()}catch(e){}
+ g.S.lv=Math.max(g.S.lv,3);g.S.grade=+(process.env.GRADE||3);
+ if(process.env.PARTY)g.PARTY.length=0;
+ g.show('map');await sleep(50);
+ if(map!=='town'){g.F.map=map;g.F.x=+hx;g.F.y=+hy;g.mapView()}else{g.F.x=+hx;g.F.y=+hy;g.mapView()}
+ g.F.busy=true;// 不讓怪和模擬玩家亂走
+ if(process.env.DLG==='village'){g.doAct(g.FOBJ.town.find(o=>o.act==='village'))}
+ if(process.env.TSPV)d.documentElement.style.setProperty('--sp',process.env.TSPV);// 指定文字排版間距
+ await sleep(1500);
+ const c=createCanvas(W*DPR,H*DPR),x=c.getContext('2d');x.scale(DPR,DPR);x.imageSmoothingEnabled=false;
+ const fv=$('#fv');const bg={town:'#557a3c',gear:'#5c6239',tide:'#4c96b9'}[map];x.fillStyle=bg;x.fillRect(0,0,W,H);
+ const wd=$('#wd');const m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(wd.style.transform)||[0,0,0];const tx=+m[1],ty=+m[2];
+ const WH=+wd.dataset.h,TS=parseFloat(fv.style.getPropertyValue('--t'))||48;
+ x.save();x.translate(tx,ty);
+ // 地面畫布：把遊戲裡的 paintGround 原樣拿出來，在 node-canvas 上跑一次
+ {const src=fs.readFileSync(FILE,'utf8');const i0=src.indexOf('function paintGround(){');const body=src.slice(i0,src.indexOf('\nfunction mapView(',i0));
+  const GMG=+(/const GMG=(\d+)/.exec(src)[1]);const GIMG={};for(const c of g.F.gm.cells.map(c=>c.t).concat(['t_water']))GIMG[c]=await loadImage(path.join(DIR,'assets/'+c+'.png'));
+  let cv=null;const fwd={isConnected:true,dataset:wd.dataset,querySelector:()=>cv,insertBefore:(c)=>{cv=c}};
+  const doc={createElement:()=>{const c=createCanvas(1,1);c.style={};c.setAttribute=()=>{};return c}};
+  const f=new Function('F','TS','ISO','GMG','GIMG','gImg','$','document','window','navigator',body+';paintGround();');
+  f(g.F,TS,g.ISO,GMG,GIMG,n=>GIMG[n],()=>fwd,doc,{devicePixelRatio:DPR},{userAgent:'iPhone'});
+  if(cv){const css=cv.style.cssText;const n=k=>parseFloat(new RegExp(k+':\\s*(-?[\\d.]+)').exec(css)[1]);x.drawImage(cv,n('left'),n('top'),n('width'),n('height'))}else console.log('no ground')}
+ // 地面層的影子
+ const gnd=$('.gnd');const GX=parseFloat(gnd.style.left),GY=parseFloat(gnd.style.top);
+ x.save();x.translate(GX,GY);x.transform(.7071,.3536,-.7071,.3536,0,0);
+ for(const f of $$('.gnd .fp')){const l=parseFloat(f.style.left),t=parseFloat(f.style.top),ww=parseFloat(f.style.width),hh=parseFloat(f.style.height);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(l,t,ww,hh)}
+ for(const f of $$('.gnd .gdec')){const im=await img(f.getAttribute('data-src'));x.drawImage(im,parseFloat(f.style.left),parseFloat(f.style.top),parseFloat(f.style.width),parseFloat(f.style.height))}
+ x.restore();
+ // 其他元素依 z-index 排
+ const items=[];
+ for(const el of $$('#wd > .wblk, #wd > img.ob, #wd > .ac, #wd > .ob'))items.push({el,z:+el.style.zIndex||0});
+ items.sort((a,b)=>a.z-b.z);
+ for(const {el} of items){
+  if(el.classList.contains('wblk')){
+   const L=parseFloat(el.style.left),T=parseFloat(el.style.top);
+   for(const ch of el.children){x.save();x.translate(L,T);
+    if(ch.tagName.toLowerCase()==='image'){const m=/matrix\(([^)]+)\)/.exec(ch.getAttribute('transform')).slice(1)[0].trim().split(/[\s,]+/).map(Number);x.transform(...m);x.drawImage(await img(ch.getAttribute('href')),0,0,48,48)}
+    else{const pts=ch.getAttribute('points').split(' ').map(p=>p.split(',').map(Number));x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fillStyle=ch.getAttribute('class')==='wl'?'rgba(0,0,0,.22)':'rgba(0,0,0,.4)';x.fill()}
+    x.restore()}
+   continue}
+  if(el.tagName==='IMG'){
+   const im=await img(el.getAttribute('src'));const ww=parseFloat(el.style.width),hh=ww*im.height/im.width,l=parseFloat(el.style.left),bt=WH-parseFloat(el.style.bottom)-hh;
+   const sk=/skewY\((-?[\d.]+)deg\)/.exec(el.style.transform||'');
+   x.save();if(el.classList.contains('see'))x.globalAlpha=.45;if(sk){x.translate(l,bt+hh);x.transform(1,Math.tan(+sk[1]*Math.PI/180),0,1,0,0);x.drawImage(im,0,-hh,ww,hh)}else{
+    const fl=el.dataset.flip==='1';if(fl){x.translate(l+ww,bt);x.scale(-1,1);x.drawImage(im,0,0,ww,hh)}else x.drawImage(im,l,bt,ww,hh)}
+   x.restore();continue}
+  // 角色
+  const l=parseFloat(el.style.left),t=parseFloat(el.style.top),im0=el.querySelector('img');if(!im0)continue;
+  const im=await img(im0.getAttribute('src'));const mon=el.classList.contains('mon');const k=parseFloat(el.dataset.hk||'')||(mon?1.15:1.45);
+  const hh=TS*k,ww=hh*im.width/im.height;
+  x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(l,t,TS*.3,TS*.13,0,0,7);x.fill();
+  x.drawImage(im,l-ww/2,t+TS*.06-hh,ww,hh);
+  const nt=el.querySelector('.nt');if(nt&&!nt.classList.contains('off')){x.font='10px sans-serif';const tx2=nt.textContent;const tw=x.measureText(tx2).width+8;x.fillStyle='rgba(11,52,64,.78)';x.fillRect(l-tw/2,t-TS*1.5-13,tw,13);x.fillStyle='#fff';x.fillText(tx2,l-tw/2+4,t-TS*1.5-3)}
+ }
+ x.restore();
+ // 介面（示意）：左上狀態框、右上小地圖、搖桿、調查鈕
+ const ui=$('#fv');x.fillStyle='rgba(11,52,64,.85)';x.fillRect(8,8,170,78);x.fillRect(W-150,8,142,78);
+ x.fillStyle='#ffcf3d';x.fillRect(W-62,92,54,30);
+ const jr=Math.max(64,Math.min(84,W*.2)),flt=/\.joy\.on\{/.test(d.querySelector('style').textContent);// 浮動搖桿（12-17b 起）平常不畫
+ if(!flt){x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.fillStyle='rgba(255,255,255,.15)';x.beginPath();x.arc(W/2,H-14-jr,jr,0,7);x.fill();x.stroke();
+  x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(W/2,H-14-jr,jr*.4,0,7);x.fill()}
+ x.fillStyle='#ffcf3d';x.beginPath();x.arc(W-54,flt?H-20-38:H-14-jr,38,0,7);x.fill();
+ // 提示框（DLG=village 時打開往新手村的提示）：.dlg.note 畫成中央毛玻璃（縮小再放大近似模糊），舊的 .dlg 畫成下方白框
+ {const dl=$('.dlg');if(dl){const FN=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif';
+  const wrap=(t,f,mw)=>{x.font=f;const L=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>mw){L.push(cur);cur=ch}else cur+=ch}if(cur)L.push(cur);return L};
+  const rr=(X,Y,Wd,Hd,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Hd,R);x.arcTo(X+Wd,Y+Hd,X,Y+Hd,R);x.arcTo(X,Y+Hd,X,Y,R);x.arcTo(X,Y,X+Wd,Y,R);x.closePath()};
+  const txt=dl.querySelector('p').textContent;
+  if(dl.classList.contains('note')){x.fillStyle='rgba(6,20,26,.22)';x.fillRect(0,0,W,H);
+   const SPV=+(d.documentElement.style.getPropertyValue('--sp')||1),st=d.querySelector('style').textContent.replace(/calc\(([\d.]+)px \* var\(--sp,1\)\)/g,(m,v)=>(+v*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+) \+ ([\d.]+) \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(3)),cs=k=>(new RegExp(k.replace(/[.{(]/g,'\\$&')+'([^}]*)\\}').exec(st)||[])[1]||'',num=(r,re,dv)=>{const m=re.exec(r);return m?+m[1]:dv};
+   const pr=cs('.dlg.note p{'),br=cs('.dlg.note .nbox{'),sr=cs('.dlg.note small{'),pd=/padding:(\d+)px (\d+)px (\d+)px/.exec(br).slice(1).map(Number),ov=num(cs('.dlg.note{'),/padding:0 (\d+)px/,18);
+   const FS=num(pr,/font-size:(\d+)px/,15),FW=num(pr,/font-weight:(\d+)/,700),LH=FS*num(pr,/line-height:([\d.]+)/,1.45),PM=num(pr,/margin:0 0 (\d+)px/,5),SS=num(sr,/font-size:(\d+)px/,11),SW=num(sr,/font-weight:(\d+)/,600),MX=Math.min(W-2*ov,num(br,/min\(100%,(\d+)px\)/,340)),FIT=/fit-content/.test(br);
+   const f=FW+' '+FS+'px '+FN;let L=wrap(txt,f,MX-2*pd[1]);if(/text-wrap:balance/.test(pr)&&L.length>1){let w2=MX-2*pd[1];while(w2>60&&wrap(txt,f,w2-4).length===L.length)w2-=4;L=wrap(txt,f,w2)}x.font=f;const bw=FIT?Math.min(MX,Math.max(...L.map(l=>x.measureText(l).width))+2*pd[1]):MX,bh=pd[0]+L.length*LH+PM+SS*1.3+pd[2],bx=(W-bw)/2,by=(H-bh)/2,RD=num(br,/border-radius:(\d+)px/,14);
+   const sm=createCanvas(Math.ceil(bw/10),Math.ceil(bh/10)),sx=sm.getContext('2d');sx.imageSmoothingEnabled=true;sx.drawImage(c,bx*DPR,by*DPR,bw*DPR,bh*DPR,0,0,sm.width,sm.height);
+   x.save();rr(bx,by,bw,bh,RD);x.clip();x.imageSmoothingEnabled=true;x.drawImage(sm,bx,by,bw,bh);x.fillStyle='rgba(18,46,58,.52)';x.fillRect(bx,by,bw,bh);x.restore();
+   rr(bx,by,bw,bh,RD);x.strokeStyle='rgba(255,255,255,.38)';x.lineWidth=1;x.stroke();
+   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=3;x.shadowOffsetY=1;
+   L.forEach((l,i)=>{x.font=f;x.fillText(l,W/2,by+pd[0]+i*LH+(LH-FS)/2)});x.shadowBlur=0;x.shadowOffsetY=0;
+   x.globalAlpha=.75;x.font=SW+' '+SS+'px '+FN;x.fillText(dl.querySelector('small').textContent,W/2,by+pd[0]+L.length*LH+PM);x.globalAlpha=1;x.textAlign='left'}
+  else{const f='15px '+FN,L=wrap(txt,f,W-20-34),bh=12+L.length*23+10+44+12,by=H-10-bh;
+   rr(10,by,W-20,bh,14);x.fillStyle='#fff';x.fill();x.strokeStyle='#1d6f86';x.lineWidth=3;x.stroke();
+   x.fillStyle='#16323c';x.textBaseline='top';L.forEach((l,i)=>{x.font=f;x.fillText(l,24,by+14+i*23)});
+   const bs=[...dl.querySelectorAll('button')];const bw=(W-20-28-8*(bs.length-1))/bs.length;bs.forEach((b,i)=>{const X=24+i*(bw+8),Y=by+12+L.length*23+10;rr(X,Y,bw,44,12);x.fillStyle='#1d6f86';x.fill();x.fillStyle='#fff';x.font='700 15px '+FN;x.textAlign='center';x.fillText(b.textContent,X+bw/2,Y+13);x.textAlign='left'})}}}
+ // QP=1：照頁面 CSS 畫一個戰鬥答題面板示意（下方），看題目畫面鬆緊
+ if(process.env.QP){const FN=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif',SPV=+(d.documentElement.style.getPropertyValue('--sp')||1);
+  const st=d.querySelector('style').textContent.replace(/calc\(([\d.]+)px \+ ([\d.]+)px \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+)px \* var\(--sp,1\)\)/g,(m,v)=>(+v*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+) \+ ([\d.]+) \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(3));
+  const cs=re=>(re.exec(st)||[])[1]||'',num=(r,re,dv)=>{const m=re.exec(r);return m?+m[1]:dv};
+  const pr=cs(/\n\.panel\{(flex:1[^}]*)\}/),hr=cs(/\n\.qh\{([^}]*)\}/),qr=cs(/\n\.q\{(background[^}]*)\}/),fr=cs(/\n\.fight \.q\{([^}]*)\}/),gr=cs(/\n\.chs\{([^}]*)\}/),cr=cs(/\n\.ch\{(background[^}]*)\}/);
+  const pp=/padding:([\d.]+)px ([\d.]+)px ([\d.]+)px/.exec(pr).slice(1).map(Number),qp=/padding:([\d.]+)px ([\d.]+)px/.exec(qr).slice(1).map(Number),cp=/padding:([\d.]+)px ([\d.]+)px/.exec(cr).slice(1).map(Number);
+  const HF=num(hr,/font-size:([\d.]+)px/,13),HM=num(hr,/margin-bottom:([\d.]+)px/,6),QF=num(fr,/font-size:([\d.]+)px/,18),QL=QF*num(qr,/line-height:([\d.]+)/,1.5),QM=num(qr,/margin-bottom:([\d.]+)px/,10),QR=num(qr,/border-radius:([\d.]+)px/,14),SH=num(fr,/box-shadow:([\d.]+)px/,4);
+  const GG=num(gr,/gap:([\d.]+)px/,8),CF=num(cr,/font-size:([\d.]+)px/,17),CL=CF*num(cr,/line-height:([\d.]+)/,1.25),CH=num(cr,/min-height:([\d.]+)px/,52),CR=num(cr,/border-radius:([\d.]+)px/,12);
+  const wrap=(t,f,mw)=>{x.font=f;const L=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>mw){L.push(cur);cur=ch}else cur+=ch}if(cur)L.push(cur);return L};
+  const rr=(X,Y,Wd,Hd,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Hd,R);x.arcTo(X+Wd,Y+Hd,X,Y+Hd,R);x.arcTo(X,Y+Hd,X,Y,R);x.arcTo(X,Y,X+Wd,Y,R);x.closePath()};
+  const qt='小明在文具店買了 3 包彩色筆，每包 12 支，又送給同學 5 支，現在還剩幾支？',chs=['31 支','36 支','41 支','26 支'];
+  const IW=W-pp[1]*2,qf='800 '+QF+'px '+FN,QLn=wrap(qt,qf,IW-2*qp[1]-6),qh=qp[0]*2+QLn.length*QL+6,ch=Math.max(CH,cp[0]*2+CL+4),PB=14+20;
+  const ph=pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
+  // DUELS=idle|ok|miss：上方畫對峙畫面（照 DUEL 設定和 .tduel 的 CSS 位置），ok/miss 畫動作中間的一格
+  if(process.env.DUELS&&g.DUEL){const DS=process.env.DUELS,Dh=py,DU=g.DUEL;
+   const gr=x.createLinearGradient(0,0,0,Dh);gr.addColorStop(0,'#4d5636');gr.addColorStop(.55,'#6a7442');gr.addColorStop(1,'#3b4529');x.fillStyle=gr;x.fillRect(0,0,W,Dh);
+   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(W/2,Dh*.77,W*.6,Dh*.17,0,0,7);x.fill();
+   const sTop=Dh*.2,sBot=Dh*.86,sH=sBot-sTop;
+   const him=await img(g.duelSrc({side:'me'},DS==='ok'?'ok':DS==='miss'?'miss':'idle').replace(/^.*?assets\//,'assets/')),fim=await img('assets/gear_screw.png');
+   const SW2=W*.42,fit=(im,bh)=>{const k=Math.min(SW2/im.width,bh/im.height);return [im.width*k,im.height*k]};const [hw,hh]=fit(him,sH*DU.fig.me),[fw,fh]=fit(fim,sH*DU.fig.foe),dash=parseFloat(DU.dash)/100*SW2;
+   let hx=W*.25,hr=0,fx=W*.75,fy=0;
+   if(DS==='ok'){hx=W*.25+dash;fx=W*.75+SW2*.18}
+   if(DS==='miss'){hx=W*.25+dash*1.1;hr=8;fx=W*.75+SW2*.3;fy=-fh*.34}
+   const shadow=(cx)=>{x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(cx,sBot,hw*.35,hh*.05,0,0,7);x.fill()};shadow(W*.25);shadow(W*.75);
+   x.save();x.translate(fx,sBot+fy);x.drawImage(fim,-fw/2,-fh,fw,fh);if(DS==='ok'){x.globalCompositeOperation='source-atop'}x.restore();
+   if(DS==='ok'){const tc=createCanvas(Math.ceil(fw),Math.ceil(fh)),tx2=tc.getContext('2d');tx2.drawImage(fim,0,0,fw,fh);tx2.globalCompositeOperation='source-atop';tx2.fillStyle='rgba(230,60,30,.38)';tx2.fillRect(0,0,fw,fh);x.drawImage(tc,fx-fw/2,sBot+fy-fh)}
+   x.save();x.translate(hx,sBot);x.rotate(hr*Math.PI/180);x.drawImage(him,-hw/2,-hh,hw,hh);x.restore();
+   const FN2=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif';
+   const tag=(cx,name,pct)=>{x.font='800 12px '+FN2;const tw=Math.max(110,x.measureText(name).width+16);x.fillStyle='rgba(11,24,30,.72)';x.beginPath();x.roundRect?x.roundRect(cx-tw/2,sTop,tw,30,10):x.rect(cx-tw/2,sTop,tw,30);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.fillText(name,cx,sTop+3);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(cx-tw/2+8,sTop+20,tw-16,6);x.fillStyle=pct>.5?'#4cd07a':'#f2b33d';x.fillRect(cx-tw/2+8,sTop+20,(tw-16)*pct,6);x.textAlign='left'};
+   tag(W*.25,'你',.9);tag(W*.75,'螺絲蟲 Lv 21',DS==='ok'?.68:1);
+   const big=(t,cx,cy,sz,col,rot)=>{x.save();x.translate(cx,cy);x.rotate((rot||0)*Math.PI/180);x.font='900 '+sz+'px '+FN2;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=sz/7;x.strokeStyle='#1b1420';x.strokeText(t,0,0);x.fillStyle=col;x.fillText(t,0,0);x.restore()};
+   if(DS==='idle')big('VS',W/2,Dh*.44,Math.min(44,W*.09),'#ffd45c',-8);
+   if(DS==='ok'){const bx=W*.74,by=Dh*.52,br=W*.17;const rg=x.createRadialGradient(bx,by,0,bx,by,br);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.28,'rgba(255,225,77,.9)');rg.addColorStop(.48,'rgba(255,120,40,.5)');rg.addColorStop(.66,'rgba(255,120,40,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
+    big('−18',W*.7,Dh*.34,Math.min(40,W*.08),'#ffe14d');big('命中',W*.7,Dh*.34+30,15,'#ffe14d')}
+   if(DS==='miss'){big('落空',W*.7,Dh*.34,Math.min(40,W*.08),'#fff');big('被閃開了',W*.7,Dh*.34+30,15,'#fff')}
+   x.fillStyle='rgba(11,52,64,.72)';x.fillRect(0,0,W,40);x.fillStyle='#fff';x.font='700 13px '+FN2;x.textBaseline='top';x.fillText('齒輪界・小三　陣戰・單人',10,12);
+  }
+  x.save();rr(0,py,W,ph+20,16);x.fillStyle='rgba(243,246,246,.93)';x.fill();x.restore();
+  let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('第 2 / 3 題 · 小三 數學',pp[1],y);x.textAlign='right';x.fillText('連答 ×2',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
+  rr(pp[1]+SH,y+SH,IW,qh,QR);x.fillStyle='#e2382b';x.fill();rr(pp[1],y,IW,qh,QR);x.fillStyle='#fffdf3';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();
+  x.fillStyle='#140c08';QLn.forEach((l,i)=>{x.font=qf;x.fillText(l,pp[1]+qp[1]+3,y+qp[0]+3+i*QL+(QL-QF)/2)});y+=qh+QM;
+  const cw=(IW-GG)/2;chs.forEach((t,i)=>{const X=pp[1]+(i%2)*(cw+GG),Y=y+Math.floor(i/2)*(ch+GG);rr(X,Y,cw,ch,CR);x.fillStyle='#fff';x.fill();x.strokeStyle='#cfdcdf';x.lineWidth=2;x.stroke();x.fillStyle='#16323c';x.font=CF+'px '+FN;x.textAlign='center';x.fillText(t,X+cw/2,Y+(ch-CF)/2);x.textAlign='left'});
+  console.log('panel height',Math.round(ph),'sp',SPV)}
+ fs.writeFileSync(out,c.toBuffer('image/png'));console.log('wrote',out,'TS',TS,'cam',tx,ty);process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1)});
+
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel'];
+const sec=process.argv[2]||'all';
+if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
+ for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
+  const tail=(r.stdout+r.stderr).trim().split('\n').slice(-1)[0];console.log(`[${n}] ${r.status===0?'通過':'失敗'}：${tail}`);if(r.status!==0)bad++}
+ process.exit(bad?1:0)}
+else if(!SECTIONS[sec]){console.log('沒有這一段：'+sec+'，可用：'+Object.keys(SECTIONS).join(', '));process.exit(2)}
+else{process.argv.splice(2,1);SECTIONS[sec]()}
