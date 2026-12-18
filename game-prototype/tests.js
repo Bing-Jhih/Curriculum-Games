@@ -1335,7 +1335,7 @@ g.DRIVE.chest.on=false;
   const saved=JSON.stringify(w.localStorage);ok(/tsp/.test(saved)&&/"tsp":4/.test(saved.replace(/\\"/g,'"')),'the choice is saved on this device');
   g.S.tsp=99;g.spApply();ok(d.documentElement.style.getPropertyValue('--sp')==='1','a broken saved value falls back to the default');
   delete g.S.tsp;g.spApply();
-  ok(/^12-17[e-z]/.test(g.BUILD),'version code is 12-17e or later');
+  ok(/^12-1(7[e-z]|8|9)/.test(g.BUILD),'version code is 12-17e or later');
   ok(!errs.length,'no errors '+errs.join('|')); }
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH '+e.stack);process.exit(1)});
@@ -1411,12 +1411,86 @@ const css=d.querySelector('style').textContent;
  ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&css.indexOf('.tduel{')<css.indexOf('html.calm *,'),'reduced motion turns the duel animations off');
  ok(/\.tduel\.ok \.dfoe img\{filter/.test(css)&&/\.tduel \.dpop\{position/.test(css),'result still shows without animation (tint and label)');
  ok(/\.tduel\{bottom:0!important;right:min\(56%,520px\)\}/.test(css),'landscape phones put the duel on the left half');
- ok(/const BUILD='12-17f'/.test(src),'BUILD is 12-17f');
+ ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-18/.test(src),'BUILD is 12-17f or later');
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
 };
 
+SECTIONS['qpanel']=function(){
+// 12-18a：下方題目區塊固定大小；題目太長只在上面的題目區捲動，數字鍵、選項、拼字卡、提示鈕和繼續鈕都在下面作答區，不會被擋住
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const css=d.querySelector('style').textContent;
+const rule=re=>{const m=css.match(re);return m?m[0]:''};
+const LONG='小明和家人去夜市，'.repeat(3)+'媽媽買了 3 盒草莓，每盒 125 元，爸爸又買了 2 杯飲料，每杯 45 元。'+'他們還在攤位前排隊等了很久，弟弟一直問什麼時候可以吃。'.repeat(4)+'請問媽媽和爸爸一共花了多少元？';
+(async()=>{
+ await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ // CSS：面板直排、題目區可捲、作答區不縮；戰鬥中固定高度，不再跟著題目長短變
+ ok(/\.panel\.qp\{display:flex;flex-direction:column;overflow-y:auto/.test(css),'question panel is a column (question area on top, answer area below)');
+ ok(/\n\.qs\{flex:1 1 auto;min-height:[^;]+;overflow-y:auto/.test(css),'question area takes the free space and scrolls by itself');
+ ok(/\n\.qa\{flex:none/.test(css),'answer area never shrinks');
+ const fx=rule(/\n\.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{[^}]*\}/);
+ ok(/max-height:none/.test(fx)&&/height:min\(max\(420px,60%\),calc\(100% - 130px\),560px\)/.test(fx),'battle question panel has one fixed height');
+ ok(/ \.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{max-height:none;height:calc\(100% - 52px\)\}/.test(css)&&/ \.tbat \.panel\.qp \.pad button\{min-height:34px/.test(css),'landscape phones: panel uses the full right side and keys are a bit shorter');
+ ok(/\.panel\.qp\.more \.qmore\{display:block\}/.test(css),'a small "scroll down" label shows when the question continues');
+ ok(/\.panel\.qp\.done \.pad,\.panel\.qp\.done \.tools/.test(css),'after answering, the used keys fold away to make room for the explanation');
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');
+ const foe=g.tFoes()[0];g.tacAsk(foe,null);
+ const p=$('#panel');ok(p&&p.classList.contains('qp'),'question panel uses the fixed layout');
+ // 改成很長的數字題
+ const q=g.B.q;q.t='n';q.q=LONG;q.a=465;q.unit='元';q.inp='';q.ch=null;g.renderQ();
+ const qs=$('#qs'),qa=$('#panel .qa');
+ ok(qs&&qs.querySelector('.q')&&qs.querySelector('.q').textContent.length>100,'long question text sits in the scrolling question area');
+ ok(qa&&qa.querySelector('.pad')&&qa.querySelectorAll('.pad button').length===16,'all 16 number keys sit in the answer area');
+ ok(!qs.querySelector('.pad,.ans,.tools'),'nothing to press is inside the scrolling area');
+ ok(qa.querySelector('.ans')&&qa.querySelector('.tools #hb'),'answer box and hint button stay in the answer area');
+ ok($('#panel').lastElementChild===qa,'answer area is the bottom part of the panel');
+ // 題目區滑到一半，按數字鍵不會把題目跳回最上面
+ qs.scrollTop=40;click($('.pad button[data-k="4"]'));click($('.pad button[data-k="6"]'));
+ ok($('#iv').textContent==='46','number keys still type');
+ ok($('#qs')===qs,'typing does not redraw or move the question');
+ // 「往下看完題目」小標籤：題目還沒看完才出現
+ Object.defineProperty(qs,'scrollHeight',{configurable:true,value:400});Object.defineProperty(qs,'clientHeight',{configurable:true,value:120});
+ Object.defineProperty(qs,'scrollTop',{configurable:true,writable:true,value:0});
+ g.qsMore();ok(p.classList.contains('more'),'label shows while more question text is below');
+ qs.scrollTop=280;g.qsMore();ok(!p.classList.contains('more'),'label hides once scrolled to the end');
+ // 提示放在題目區
+ click($('#hb'));ok($('#qs .hint')&&!$('#panel .qa .hint'),'hints open inside the question area, keys stay put');
+ ok($('#panel .qa .pad'),'number keys still there after a hint');
+ // 答題：說明在題目區，繼續鈕在作答區最上面
+ click($('.pad button[data-k="清除"]'));for(const k of '465')click($(`.pad button[data-k="${k}"]`));click($('.pad button[data-k="確定"]'));
+ ok($('#qs .fb.ok'),'feedback appears in the question area');
+ ok($('#panel .qa .qgo #go'),'Continue button sits in the answer area, always visible');
+ ok($('#panel').classList.contains('done'),'panel marked answered (used keys fold away)');
+ click($('#go'));ok(!$('#tduel'),'Continue still goes back to the map');
+ // 選擇題、排句子題也一樣
+ if(g.tFoes().length&&await waitFor(myTurn,6000)){
+  g.tacAsk(g.tFoes()[0],null);const q2=g.B.q;q2.t='c';q2.q=LONG;q2.ch=['465 元','420 元','510 元','375 元'];q2.a=0;q2.gone=null;g.renderQ();
+  ok($('#panel .qa .chs')&&$$('#panel .qa .ch').length===4&&!$('#qs .chs'),'choices sit in the answer area');
+  click($('.ch[data-i="0"]'));ok($('#qs .fb')&&$('#panel .qa .ch.ok'),'choices stay visible after answering, with the right one marked');click($('#go'));
+ }else ok(true,'(no second turn, choice case skipped)');
+ if(g.tFoes().length&&await waitFor(myTurn,6000)){
+  g.tacAsk(g.tFoes()[0],null);const q3=g.B.q;q3.t='o';q3.q=LONG;q3.a=['I','like','apples'];q3.w=q3.a.map((x,i)=>({x,i}));q3.pick=[];g.renderQ();
+  ok($('#panel .qa .line')&&$('#panel .qa>.words')&&$('#panel .qa #ok')&&!$('#qs .w'),'word cards and OK button sit in the answer area');
+  click($('#panel .qa>.words .w'));ok($('#ln .w'),'tapping a word card still works');
+ }else ok(true,'(no third turn, word case skipped)');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});
+};
 SECTIONS['shot']=function(){
 const path=require('path'),fs=require('fs');
 const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
@@ -1532,7 +1606,12 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
   const rr=(X,Y,Wd,Hd,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Hd,R);x.arcTo(X+Wd,Y+Hd,X,Y+Hd,R);x.arcTo(X,Y+Hd,X,Y,R);x.arcTo(X,Y,X+Wd,Y,R);x.closePath()};
   const qt='小明在文具店買了 3 包彩色筆，每包 12 支，又送給同學 5 支，現在還剩幾支？',chs=['31 支','36 支','41 支','26 支'];
   const IW=W-pp[1]*2,qf='800 '+QF+'px '+FN,QLn=wrap(qt,qf,IW-2*qp[1]-6),qh=qp[0]*2+QLn.length*QL+6,ch=Math.max(CH,cp[0]*2+CL+4),PB=14+20;
-  const ph=pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
+  // QP=pad：長題目＋數字鍵。舊版（沒有 .panel.qp）面板跟著內容長高到最大高度 64% 就截掉、要捲才看得到鍵盤；新版固定高度，題目區自己捲、鍵盤整組在下面
+  const PAD=process.env.QP==='pad',NEWL=/\n\.panel\.qp\{/.test(st),ar=cs(/\n\.ans\{([^}]*)\}/),br2=cs(/\n\.pad button\{([^}]*)\}/),gr2=cs(/\n\.pad\{([^}]*)\}/),tr=cs(/\n\.tools\{([^}]*)\}/);
+  const AH=num(ar,/min-height:([\d.]+)px/,44),AM=num(ar,/margin-bottom:([\d.]+)px/,6),KH=num(br2,/min-height:([\d.]+)px/,44),KG=num(gr2,/gap:([\d.]+)px/,5),TM=num(tr,/margin-top:([\d.]+)px/,7),TBH=40,QAP=NEWL?4*SPV:0;
+  const LQ='小明和家人去夜市，媽媽買了 3 盒草莓，每盒 125 元，爸爸又買了 2 杯珍珠奶茶，每杯 45 元。結帳時老闆說今天買滿 400 元送一包小餅乾，弟弟開心地把餅乾分給 4 個同學，每人分到一樣多。請問媽媽和爸爸一共花了多少元？';
+  const LQn=PAD?wrap(LQ,qf,IW-2*qp[1]-6):[],lqh=qp[0]*2+LQn.length*QL+6,qaH=QAP+AH+AM+4*KH+3*KG+TM+TBH,headH=pp[0]+HF*1.3+HM;
+  const ph=PAD?(NEWL?Math.min(Math.max(420,H*.6),H-130,560):Math.min(headH+lqh+QM+qaH+PB,H*.64)):pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
   // DUELS=idle|ok|miss：上方畫對峙畫面（照 DUEL 設定和 .tduel 的 CSS 位置），ok/miss 畫動作中間的一格
   if(process.env.DUELS&&g.DUEL){const DS=process.env.DUELS,Dh=py,DU=g.DUEL;
    const gr=x.createLinearGradient(0,0,0,Dh);gr.addColorStop(0,'#4d5636');gr.addColorStop(.55,'#6a7442');gr.addColorStop(1,'#3b4529');x.fillStyle=gr;x.fillRect(0,0,W,Dh);
@@ -1558,6 +1637,21 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
    x.fillStyle='rgba(11,52,64,.72)';x.fillRect(0,0,W,40);x.fillStyle='#fff';x.font='700 13px '+FN2;x.textBaseline='top';x.fillText('齒輪界・小三　陣戰・單人',10,12);
   }
   x.save();rr(0,py,W,ph+20,16);x.fillStyle='rgba(243,246,246,.93)';x.fill();x.restore();
+  if(PAD){x.save();rr(0,py,W,ph+20,16);x.clip();let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('螺絲蟲・兩步驟計算',pp[1],y);x.textAlign='right';x.fillText('課綱 N-3-3',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
+   const qsH=NEWL?ph-headH-qaH-PB:1e4;
+   x.save();if(NEWL){x.beginPath();x.rect(0,y,W,qsH);x.clip()}
+   rr(pp[1]+SH,y+SH,IW,lqh,QR);x.fillStyle='#e2382b';x.fill();rr(pp[1],y,IW,lqh,QR);x.fillStyle='#fffdf3';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();
+   x.fillStyle='#140c08';LQn.forEach((l,i)=>{x.font=qf;x.fillText(l,pp[1]+qp[1]+3,y+qp[0]+3+i*QL+(QL-QF)/2)});
+   if(NEWL&&lqh>qsH){const fg=x.createLinearGradient(0,y+qsH-22,0,y+qsH);fg.addColorStop(0,'rgba(243,246,246,0)');fg.addColorStop(1,'rgba(243,246,246,.85)');x.fillStyle=fg;x.fillRect(0,y+qsH-22,W,22)}
+   x.restore();
+   y=NEWL?y+qsH+QAP:y+lqh+QM;
+   if(NEWL&&lqh>qsH){x.font='700 12px '+FN;const lb='▼ 往下看完題目',lw=x.measureText(lb).width+18;rr(W-pp[1]-6-lw,y-QAP-20,lw,18,9);x.fillStyle='rgba(20,49,58,.82)';x.fill();x.fillStyle='#fff';x.fillText(lb,W-pp[1]-6-lw+9,y-QAP-18)}
+   rr(pp[1],y,IW,AH,10);x.fillStyle='#fff';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();x.fillStyle='#5a6b70';x.font='14px '+FN;x.textAlign='right';x.fillText('元',pp[1]+IW-10,y+(AH-14)/2);x.textAlign='left';y+=AH+AM;
+   const kw=(IW-3*KG)/4;['7','8','9','⌫','4','5','6','−','1','2','3','/','0','.','清除','確定'].forEach((k,i)=>{const X=pp[1]+(i%4)*(kw+KG),Y=y+Math.floor(i/4)*(KH+KG);rr(X,Y,kw-3,KH-3,9);x.fillStyle=k==='確定'?'#1d6f86':'#fff';x.fill();x.strokeStyle='#1b1410';x.lineWidth=2;x.stroke();x.fillStyle=k==='確定'?'#fff':'#16323c';x.font='800 '+(k.length>1?16:18)+'px '+FN;x.textAlign='center';x.fillText(k,X+(kw-3)/2,Y+(KH-3-18)/2);x.textAlign='left'});
+   y+=4*KH+3*KG+TM;const tw=(IW-6)/2;['提示 0/3','念題目'].forEach((t,i)=>{const X=pp[1]+i*(tw+6);rr(X,y,tw,TBH,10);x.fillStyle='#fff';x.fill();x.strokeStyle='#cfdcdf';x.lineWidth=2;x.stroke();x.fillStyle='#16323c';x.font='700 14px '+FN;x.textAlign='center';x.fillText(t,X+tw/2,y+(TBH-14)/2);x.textAlign='left'});
+   x.restore();
+   const below=py+pp[0]+HF*1.3+HM+(NEWL?ph-headH-PB:lqh+QM+qaH)-H;console.log('pad mode',NEWL?'new':'old','panel',Math.round(ph),'question area',NEWL?Math.round(ph-headH-qaH-PB):'-','keys hidden below screen px',Math.max(0,Math.round(below)));
+   fs.writeFileSync(out,c.toBuffer('image/png'));console.log('wrote',out);process.exit(0)}
   let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('第 2 / 3 題 · 小三 數學',pp[1],y);x.textAlign='right';x.fillText('連答 ×2',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
   rr(pp[1]+SH,y+SH,IW,qh,QR);x.fillStyle='#e2382b';x.fill();rr(pp[1],y,IW,qh,QR);x.fillStyle='#fffdf3';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();
   x.fillStyle='#140c08';QLn.forEach((l,i)=>{x.font=qf;x.fillText(l,pp[1]+qp[1]+3,y+qp[0]+3+i*QL+(QL-QF)/2)});y+=qh+QM;
@@ -1568,7 +1662,7 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
 
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel'];
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});

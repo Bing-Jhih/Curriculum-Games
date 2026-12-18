@@ -181,6 +181,19 @@ h1,h2,h3{margin:0;line-height:1.1}
 .fb h3{font-size:18px;margin-bottom:4px}
 .fb p{margin:4px 0}
 .fb .big{margin-top:10px}
+/* 題目面板固定大小（12-18a）：面板分上下兩塊。上面 .qs 是題目、提示和答完的說明，太長就在這塊裡捲動；
+   下面 .qa 是作答區（數字鍵、選項、拼字卡、提示鈕、繼續鈕），不縮、不被題目推走或蓋住。
+   戰鬥中面板高度固定（QPH），不隨題目長短跳動；萬一螢幕矮到連作答區都放不下，整個面板才捲動 */
+.panel.qp{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.panel.qp>.qh,.panel.qp>.timer{flex:none}
+.qs{flex:1 1 auto;min-height:calc(52px + 8px * var(--sp,1));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 4px 2px 1px;margin:0 -4px 0 -1px}
+.qs>.q:last-child{margin-bottom:2px}
+.qa{flex:none;position:relative;padding-top:calc(4px * var(--sp,1))}
+.qmore{position:absolute;right:6px;bottom:100%;margin-bottom:2px;display:none;padding:1px 9px;border-radius:999px;background:rgba(20,49,58,.82);color:#fff;font-size:12px;font-style:normal;font-weight:700;pointer-events:none;z-index:2}
+.panel.qp.more .qmore{display:block}
+.panel.qp.more .qs{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),rgba(0,0,0,.25));mask-image:linear-gradient(#000 calc(100% - 18px),rgba(0,0,0,.25))}
+.qgo .big{min-height:46px;margin:0 0 calc(6px * var(--sp,1))}
+.panel.qp.done .pad,.panel.qp.done .tools,.panel.qp.done .qa>.words{display:none}
 /* result */
 .res .hero{height:clamp(190px,34vh,260px)}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -418,6 +431,7 @@ img{max-width:none}
 .tbat.cmdon .tord .to{pointer-events:none}
 .tbat .panel{position:absolute;left:0;right:0;bottom:0;z-index:60;flex:none;max-height:46%;background:rgba(243,246,246,.9);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.25);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #app.asking .tbat .panel{max-height:64%}
+.tbat .panel.qp,#app.asking .tbat .panel.qp{max-height:none;height:min(max(420px,60%),calc(100% - 130px),560px)}
 @media (min-width:700px){.tbat .panel{left:50%;width:520px;margin-left:-260px}}
 .tgrid{position:relative;transition:transform .25s}
 #app.asking .tgrid{transform:scale(.62);transform-origin:top center;margin-bottom:calc(var(--sh2) * -.38)}
@@ -615,6 +629,10 @@ html,body{height:100vh;height:100dvh}
  .joy{--joy:clamp(96px,30vh,140px)}
  .tbat .panel{left:auto;right:0;width:min(56%,520px);margin-left:0;max-height:62%;border-radius:16px 0 0 0}
  #app.asking .tbat .panel{max-height:78%}
+ .tbat .panel.qp,#app.asking .tbat .panel.qp{max-height:none;height:calc(100% - 52px)}
+ .tbat .panel.qp .pad button{min-height:34px;font-size:16px}
+ .tbat .panel.qp .ans{min-height:36px;font-size:18px}
+ .tbat .panel.qp .tools button{min-height:36px}
  .tduel{bottom:0!important;right:min(56%,520px)}
  .tbat .tlog{max-width:min(40%,320px)}
  .tbat .tord{width:min(26%,180px)}
@@ -1499,19 +1517,24 @@ function ask(q,ctx){
 function renderQ(){
  const q=B.q,ctx=B.ctx,p=$('#panel');if(!p)return;
  const seal=!!(ctx.pz&&B.kind==='chest');const head=`<div class="qh"><span>${seal?`${LOCKSVG}謎匣封印・${q.uname}`:ctx.pz?`${ctx.pzn}・${q.uname}`:ctx.ward?'宿敵結界・素養題':ctx.elq?`${ctx.tgt.f.trial?'入門試煉':'區域精英'}・${q.uname}`:ctx.wb?`世界頭目・${q.uname}`:`${ctx.cname}・${q.uname}`}</span>${q.code?`<span class="code">課綱 ${q.code}</span>`:''}</div>${S.timed?'<div class="timer"><i id="tmr"></i></div>':''}`;
- let body=`<div class="q">${q.q}</div>`;
+ const qtxt=`<div class="q">${q.q}</div>`;let body='';
  if(q.t==='c'){const one=q.ch.some(c=>plain(c).length>12);body+=`<div class="chs ${one?'one':''}">${q.ch.map((c,i)=>`<button class="ch ${q.gone&&q.gone.includes(i)?'gone':''}" data-i="${i}" ${q.gone&&q.gone.includes(i)?'disabled':''}>${c}</button>`).join('')}</div>`}
  if(q.t==='n')body+=`<div class="ans" aria-live="polite"><span id="iv">${esc(q.inp)||'&nbsp;'}</span><small>${q.unit||''}</small></div><div class="pad">${['7','8','9','⌫','4','5','6','−','1','2','3','/','0','.','清除','確定'].map(k=>`<button data-k="${k}" class="${k==='確定'?'go':''}" aria-label="${k==='⌫'?'刪除一格':k==='/'?'分數線':k}">${k}</button>`).join('')}</div>`;
  if(q.t==='o')body+=`<div class="line"><div class="words" id="ln">${q.pick.map((w,j)=>`<button class="w" data-p="${j}">${esc(w.x)}</button>`).join('')}</div></div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`;
  const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'?'<button id="ok" class="go">確定</button>':''}</div>`;
  const hints=q.hint?`<div class="hint">${[q.h1,q.h2,q.h3||(q.t==='c'?GAME.pet+'幫你刪掉了兩個錯的選項。':q.t==='o'?`開頭是：${esc(q.a.slice(0,2).join(' '))} …`:'')].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','例題','步驟'][i]}：</b>${h}</p>`).join('')}<p style="color:#8a6d1c;font-size:13px">用了提示一樣能出招，但這題不算進精熟度。</p></div>`:'';
- p.innerHTML=head+body+tools+hints;const fight=!!(ctx.tac||ctx.elq||ctx.wb||ctx.ward);p.classList.toggle('fight',fight);p.classList.toggle('seal',seal);if(fight&&!q.slam){q.slam=1;p.classList.remove('slam');void p.offsetWidth;p.classList.add('slam')}if($('#tgrid'))setTimeout(tFit,0);if($('#tduel'))setTimeout(tDuelFit,0);
+ const qs0=$('#qs'),sy=qs0?qs0.scrollTop:0,hUp=q._hs!=null&&q.hint>q._hs;q._hs=q.hint;
+ p.innerHTML=head+`<div class="qs" id="qs">${qtxt}${hints}</div><div class="qa"><i class="qmore" aria-hidden="true">▼ 往下看完題目</i>${body}${tools}</div>`;p.classList.add('qp');p.classList.remove('done');
+ {const qs=$('#qs');qs.scrollTop=hUp?qs.scrollHeight:sy;qs.onscroll=qsMore;setTimeout(qsMore,0)}
+ const fight=!!(ctx.tac||ctx.elq||ctx.wb||ctx.ward);p.classList.toggle('fight',fight);p.classList.toggle('seal',seal);if(fight&&!q.slam){q.slam=1;p.classList.remove('slam');void p.offsetWidth;p.classList.add('slam')}if($('#tgrid'))setTimeout(tFit,0);if($('#tduel'))setTimeout(tDuelFit,0);
  if(q.t==='c')p.querySelectorAll('.ch').forEach(b=>b.onclick=()=>judge(+b.dataset.i));
  if(q.t==='n')p.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>key(b.dataset.k));
  if(q.t==='o'){p.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick.push(q.w.find(w=>w.i===+b.dataset.w));renderQ()});p.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.pick.splice(+b.dataset.p,1);renderQ()});$('#ok').onclick=()=>{if(q.pick.length===q.w.length)judge(q.pick.map(w=>w.x))}}
  $('#hb').onclick=()=>{if(q.hint<3){q.hint++;if(q.hint===3&&q.t==='c'){q.gone=SH(q.ch.map((_,i)=>i).filter(i=>i!==q.a)).slice(0,2)}renderQ()}};
  if(canSpeak)$('#sp').onclick=()=>q.say?speak(q.say,'en-US'):speak(plain(q.q),'zh-TW');
 }
+function qsMore(){const s=$('#qs'),p=$('#panel');if(!s||!p)return;p.classList.toggle('more',s.scrollHeight-s.scrollTop-s.clientHeight>6)}
+addEventListener('resize',()=>setTimeout(qsMore,50));
 function key(k){const q=B&&B.q;if(!q||q.t!=='n')return;if(k==='確定'){if(q.inp)judge(q.inp);return}if(k==='⌫')q.inp=q.inp.slice(0,-1);else if(k==='清除')q.inp='';else if(q.inp.length<9)q.inp+=k;const el=$('#iv');if(el)el.innerHTML=esc(q.inp)||'&nbsp;'}
 document.addEventListener('keydown',e=>{if(!B||!B.q||B.q.done)return;const q=B.q;if(q.t==='n'){const m={'-':'−','Backspace':'⌫','Enter':'確定'};const k=m[e.key]||e.key;if(/^[0-9.\/]$/.test(k)||['−','⌫','確定'].includes(k)){e.preventDefault();key(k)}}if(q.t==='c'&&/^[1-4]$/.test(e.key)){const i=+e.key-1;if(!(q.gone&&q.gone.includes(i)))judge(i)}});
 function parseNum(s){s=String(s).replace(/−/g,'-').trim();if(/^-?\d+\/\d+$/.test(s)){const[a,b]=s.split('/').map(Number);return b?a/b:NaN}if(/^-?\d*\.?\d+$/.test(s))return Number(s);return NaN}
@@ -1538,8 +1561,10 @@ function judge(v,timeout){
  const miss=ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
  if(ctx.pz&&B.kind==='chest'){const pa=$('.pzart.chest');if(pa){pa.classList.remove('shake','glint');void pa.offsetWidth;pa.classList.add(ok?'glint':'shake')}}
  const div=document.createElement('div');div.className='fb '+(ok?'ok':'no');
- div.innerHTML=`<h3>${ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${ok?'':`<p>正確答案：<b>${ansTxt}</b></p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}<button class="big" id="go">繼續</button>`;
- p.appendChild(div);$('#go').focus({preventScroll:true});if(div.scrollIntoView)div.scrollIntoView({block:'nearest',behavior:'smooth'});
+ div.innerHTML=`<h3>${ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${ok?'':`<p>正確答案：<b>${ansTxt}</b></p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
+ const qs=$('#qs'),qa=p.querySelector('.qa');(qs||p).appendChild(div);p.classList.add('done');
+ const gw=document.createElement('div');gw.className='qgo';gw.innerHTML='<button class="big" id="go">繼續</button>';if(qa)qa.insertBefore(gw,qa.querySelector('.qmore').nextSibling);else div.appendChild(gw);
+ $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+div.getBoundingClientRect().top-qs.getBoundingClientRect().top-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
  $('#go').onclick=()=>B.mode==='wb'?wbResolve(ok,fast):B.mode==='pz'?pzResolve(ok):tacResolve(ok,fast);
 }
 function effectText(ctx,fast){
@@ -2507,7 +2532,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-17f';
+const BUILD='12-18a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3222,7 +3247,7 @@ function report(){
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
