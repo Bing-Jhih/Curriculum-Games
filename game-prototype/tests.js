@@ -894,7 +894,8 @@ const far=()=>drag($('svg.hexmap'),300,300,-9000,-9000);
   ok(await waitFor(()=>!T.acting,2000),'then the foe acts');g.TAC.camDelay=0;
   ok(await waitFor(myTurn,4000),'turn comes back to you');await sleep(30);ok(vis(me),'and the camera goes back to you'); }
  // 行動指令：點自己在身邊弧形展開
- { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===8&&rg.classList.contains('off'),'8 action buttons wait around the hero, folded until you tap yourself');
+ { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===8&&!rg.classList.contains('off')&&g.B.tac.cmd===1,'8 action buttons open around the hero by themselves when your turn comes (12-19a)');
+  g.tRing(0);ok($('#tring').classList.contains('off'),'they can be folded away');
   ok(!!$('#t_open')&&!$('#panel #t_atk'),'the bottom panel no longer has the button grid');
   const im=$('.tu.me img');ok($('.tu.me').classList.contains('tap'),'the hero glows to show it can be tapped');click(im);
   ok(!$('#tring').classList.contains('off')&&g.B.tac.cmd===1,'tapping the hero opens the action ring');
@@ -1411,7 +1412,7 @@ const css=d.querySelector('style').textContent;
  ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&css.indexOf('.tduel{')<css.indexOf('html.calm *,'),'reduced motion turns the duel animations off');
  ok(/\.tduel\.ok \.dfoe img\{filter/.test(css)&&/\.tduel \.dpop\{position/.test(css),'result still shows without animation (tint and label)');
  ok(/\.tduel\{bottom:0!important;right:min\(56%,520px\)\}/.test(css),'landscape phones put the duel on the left half');
- ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-18/.test(src),'BUILD is 12-17f or later');
+ ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-1[89]/.test(src),'BUILD is 12-17f or later');
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
@@ -1440,7 +1441,9 @@ const LONG='小明和家人去夜市，'.repeat(3)+'媽媽買了 3 盒草莓，�
  ok(/\n\.qs\{flex:1 1 auto;min-height:[^;]+;overflow-y:auto/.test(css),'question area takes the free space and scrolls by itself');
  ok(/\n\.qa\{flex:none/.test(css),'answer area never shrinks');
  const fx=rule(/\n\.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{[^}]*\}/);
- ok(/max-height:none/.test(fx)&&/height:min\(max\(420px,60%\),calc\(100% - 130px\),560px\)/.test(fx),'battle question panel has one fixed height');
+ ok(/max-height:none/.test(fx)&&/height:80%/.test(fx),'battle question panel has one fixed height: 4/5 of the screen (duel 1 : questions 4)');
+ ok(/\.tduel \.dme \.dtag\{left:0\}/.test(css)&&/\.tduel \.dfoe \.dtag\{right:0\}/.test(css)&&/\.tduel \.dme \.dfig\{right:0\}/.test(css),'short duel strip: name tags on the outer sides, fighters face each other in the middle');
+ ok(/d\.style\.top=\(th&&th\.offsetHeight\|\|0\)\+'px'/.test(src)&&/\.tbat\.duel \.thead \.top\{background:rgba\(11,52,64,\.96\)\}/.test(css),'duel starts below the title bar, title bar is solid during the duel');
  ok(/ \.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{max-height:none;height:calc\(100% - 52px\)\}/.test(css)&&/ \.tbat \.panel\.qp \.pad button\{min-height:34px/.test(css),'landscape phones: panel uses the full right side and keys are a bit shorter');
  ok(/\.panel\.qp\.more \.qmore\{display:block\}/.test(css),'a small "scroll down" label shows when the question continues');
  ok(/\.panel\.qp\.done \.pad,\.panel\.qp\.done \.tools/.test(css),'after answering, the used keys fold away to make room for the explanation');
@@ -1487,6 +1490,80 @@ const LONG='小明和家人去夜市，'.repeat(3)+'媽媽買了 3 盒草莓，�
   ok($('#panel .qa .line')&&$('#panel .qa>.words')&&$('#panel .qa #ok')&&!$('#qs .w'),'word cards and OK button sit in the answer area');
   click($('#panel .qa>.words .w'));ok($('#ln .w'),'tapping a word card still works');
  }else ok(true,'(no third turn, word case skipped)');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});
+};
+SECTIONS['easy']=function(){
+// 12-19a：長輩手機系統放大時，遊戲內可以調回正常比例；輪到主角時指令自動打開，並推薦行動
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const css=d.querySelector('style').textContent;
+const setView=(iw,ih,sw,sh,coarse)=>{Object.defineProperty(w,'innerWidth',{configurable:true,value:iw});Object.defineProperty(w,'innerHeight',{configurable:true,value:ih});
+ Object.defineProperty(w.screen,'width',{configurable:true,value:sw});Object.defineProperty(w.screen,'height',{configurable:true,value:sh});w.matchMedia=q=>({matches:/coarse/.test(q)?coarse:false,addEventListener(){},removeEventListener(){}})};
+(async()=>{
+ await sleep(300);g.closeDlg();
+ // ---------- 畫面比例 ----------
+ const app=$('#app');
+ setView(1200,800,1920,1080,false);g.S.uz=null;g.uzApply();
+ ok(g.UZ===1&&!app.style.transform,'computer: no scaling');
+ setView(312,592,390,844,true);g.S.uz=null;g.uzApply();
+ ok(Math.abs(g.uzDetect()-1.25)<.01&&g.UZ===.8,'phone zoomed to 125%: auto shrinks the game back to 80%');
+ ok(/scale\(0\.8\)/.test(app.style.transform)&&Math.abs(parseFloat(app.style.width)-390)<1&&Math.abs(parseFloat(app.style.height)-740)<1,'the game fills the screen at the normal size ('+app.style.width+' × '+app.style.height+')');
+ ok(/#app\.uz\{margin:0;max-width:none;transform-origin:0 0\}/.test(css),'scaling starts from the top-left corner');
+ ok(/html\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/.test(css),'the browser does not blow up the text by itself');
+ setView(390,664,390,844,true);g.S.uz=null;g.uzApply();ok(g.UZ===1&&!app.style.transform,'phone at the normal size: nothing changes');
+ // 偵測不到的放大（iPhone 放大顯示）：畫面窄時第一次問一次
+ setView(320,568,320,693,true);g.S.uz=null;g.S.uzAsked=0;ok(g.uzNeedAsk(),'a narrow phone screen gets asked once whether to shrink');
+ g.S.uzAsked=1;ok(!g.uzNeedAsk(),'only asked once');
+ ok(/縮回正常/.test(src)&&/維持現在/.test(src),'the question has "shrink back" and "keep it" buttons');
+ // 設定頁
+ setView(390,664,390,844,true);g.S.uz=null;g.uzApply();g.show('settings');
+ const segs=$$('#uz button');ok(segs.length===7&&segs[0].textContent==='自動'&&segs[0].getAttribute('aria-pressed')==='true','settings page has 畫面比例 with 自動 and six sizes');
+ click($('#uz button[data-v="0.8"]'));ok(g.S.uz===.8&&g.UZ===.8&&/scale\(0\.8\)/.test($('#app').style.transform),'choosing 80% shrinks the whole game');
+ ok($('#uzn').textContent==='80%'&&$('#uz button[data-v="0.8"]').getAttribute('aria-pressed')==='true','the page shows the chosen size');
+ click($('#uz button[data-v="1"]'));ok(g.UZ===1&&!$('#app').style.transform,'100% puts it back');
+ click($('#uz button[data-v="auto"]'));ok(g.S.uz==null,'自動 can be chosen again');
+ // 手指位置要換算
+ const pc=(src.match(/e\.clientX/g)||[]).length,pz=(src.match(/e\.clientX\/UZ/g)||[]).length;ok(pc>0&&pc===pz,'every touch position is converted for the scaled screen ('+pz+'/'+pc+')');
+ ok(/tapAt\(j\.sx-r\.left\/UZ,j\.sy-r\.top\/UZ\)/.test(src),'tapping the ground walks to the right spot when scaled');
+ // ---------- 輪到主角：自動打開指令＋推薦 ----------
+ setView(390,664,390,844,true);g.S.uz=null;g.uzApply();
+ g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
+ const T=g.B.tac,me=g.tHero();
+ ok(T.cmd===1&&$('.tbat').classList.contains('cmdon')&&!$('#tring').classList.contains('off'),'the command ring opens by itself when your turn comes');
+ ok(T.log.some(l=>/輪到你了！推薦：/.test(l)),'the battle log says what is recommended');
+ ok($$('#tring .rb.rec').length===1,'exactly one command is marked as recommended');
+ ok($('#tring .rb.rec small').textContent.includes('推薦'),'the recommended button says 推薦');
+ ok($('#trec')&&!$('#trec').hidden&&/推薦：/.test($('#trec').textContent),'a line under the title bar explains the recommendation');
+ ok(/\.tbat\.cmdon \.trec:not\(\[hidden\]\)\{display:block\}/.test(css)&&/@keyframes rbRec/.test(css),'the explanation shows only with the ring open; the button glows gold');
+ // 情境：敵人在旁邊 → 攻擊；離很遠 → 移動；血少有藥 → 道具；血少沒藥敵人在旁 → 防禦
+ const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.x=20;f.y=20}});
+ let placed=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe)){placed=true;break}}
+ ok(placed,'(a monster stands next to the hero)');
+ me.hp=me.max;g.tacRender();ok(g.tRec().id==='t_atk'&&$('#t_atk').classList.contains('rec'),'monster next to you: 攻擊 is recommended ('+g.tRec().why+')');
+ foe.x=Math.min(me.x+7,22);foe.y=me.y;T.moved=0;g.tacRender();ok(g.tRec().id==='t_mv'&&$('#t_mv').classList.contains('rec')&&/格/.test(g.tRec().why),'monster far away: 移動 is recommended ('+g.tRec().why+')');
+ me.hp=Math.round(me.max*.2);g.S.bag.potion=2;g.tacRender();ok(g.tRec().id==='t_item'&&$('#t_item').classList.contains('rec'),'low HP with potions: 道具 is recommended ('+g.tRec().why+')');
+ g.S.bag.potion=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe))break}
+ g.tacRender();ok(g.tRec().id==='t_def','low HP, no potion, monster close: 防禦 is recommended ('+g.tRec().why+')');
+ me.hp=me.max;g.tacRender();
+ ok(/T\.moved=1;T\.mode='menu';if\(TAC\.autoCmd\)T\.cmd=1;/.test(src),'after walking, the ring opens again for the rest of the turn');
+ ok(/T\.cmd=TAC\.autoCmd\?1:0/.test(src)&&g.TAC.autoCmd===1,'auto-open can be switched off in TAC.autoCmd');
+ // 推薦只是建議：照樣可以選別的
+ click($('#t_def'));ok(!g.B.tac.turn||g.B.tac.turn!==me,'any other command still works');
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
@@ -1611,30 +1688,35 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
   const AH=num(ar,/min-height:([\d.]+)px/,44),AM=num(ar,/margin-bottom:([\d.]+)px/,6),KH=num(br2,/min-height:([\d.]+)px/,44),KG=num(gr2,/gap:([\d.]+)px/,5),TM=num(tr,/margin-top:([\d.]+)px/,7),TBH=40,QAP=NEWL?4*SPV:0;
   const LQ='小明和家人去夜市，媽媽買了 3 盒草莓，每盒 125 元，爸爸又買了 2 杯珍珠奶茶，每杯 45 元。結帳時老闆說今天買滿 400 元送一包小餅乾，弟弟開心地把餅乾分給 4 個同學，每人分到一樣多。請問媽媽和爸爸一共花了多少元？';
   const LQn=PAD?wrap(LQ,qf,IW-2*qp[1]-6):[],lqh=qp[0]*2+LQn.length*QL+6,qaH=QAP+AH+AM+4*KH+3*KG+TM+TBH,headH=pp[0]+HF*1.3+HM;
-  const ph=PAD?(NEWL?Math.min(Math.max(420,H*.6),H-130,560):Math.min(headH+lqh+QM+qaH+PB,H*.64)):pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
+  const ph=PAD?(NEWL?(/\.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{max-height:none;height:80%\}/.test(st)?H*.8:Math.min(Math.max(420,H*.6),H-130,560)):Math.min(headH+lqh+QM+qaH+PB,H*.64)):pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
   // DUELS=idle|ok|miss：上方畫對峙畫面（照 DUEL 設定和 .tduel 的 CSS 位置），ok/miss 畫動作中間的一格
-  if(process.env.DUELS&&g.DUEL){const DS=process.env.DUELS,Dh=py,DU=g.DUEL;
-   const gr=x.createLinearGradient(0,0,0,Dh);gr.addColorStop(0,'#4d5636');gr.addColorStop(.55,'#6a7442');gr.addColorStop(1,'#3b4529');x.fillStyle=gr;x.fillRect(0,0,W,Dh);
-   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(W/2,Dh*.77,W*.6,Dh*.17,0,0,7);x.fill();
-   const sTop=Dh*.2,sBot=Dh*.86,sH=sBot-sTop;
+  if(process.env.DUELS&&g.DUEL){const DS=process.env.DUELS,Dh=py,DU=g.DUEL,NEWD=/\.tduel \.dme \.dtag\{left:0\}/.test(st),HD=40;
+   // 新版（12-18b）：對峙畫面從標題列下面開始，名牌在角色外側；舊版：名牌在角色頭上、角色在左右 1/4 處
+   const Dt=NEWD?HD:0,Dd=Dh-Dt;
+   const gr=x.createLinearGradient(0,Dt,0,Dh);gr.addColorStop(0,'#4d5636');gr.addColorStop(.55,'#6a7442');gr.addColorStop(1,'#3b4529');x.fillStyle=gr;x.fillRect(0,0,W,Dh);
+   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(W/2,Dt+Dd*.77,W*.6,Dd*.17,0,0,7);x.fill();
+   const sBot=NEWD?Dt+Dd*.95:Dh*.86,sH=NEWD?Dd*.88:Dh*.66,sTop=sBot-sH;
    const him=await img(g.duelSrc({side:'me'},DS==='ok'?'ok':DS==='miss'?'miss':'idle').replace(/^.*?assets\//,'assets/')),fim=await img('assets/gear_screw.png');
-   const SW2=W*.42,fit=(im,bh)=>{const k=Math.min(SW2/im.width,bh/im.height);return [im.width*k,im.height*k]};const [hw,hh]=fit(him,sH*DU.fig.me),[fw,fh]=fit(fim,sH*DU.fig.foe),dash=parseFloat(DU.dash)/100*SW2;
-   let hx=W*.25,hr=0,fx=W*.75,fy=0;
-   if(DS==='ok'){hx=W*.25+dash;fx=W*.75+SW2*.18}
-   if(DS==='miss'){hx=W*.25+dash*1.1;hr=8;fx=W*.75+SW2*.3;fy=-fh*.34}
-   const shadow=(cx)=>{x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(cx,sBot,hw*.35,hh*.05,0,0,7);x.fill()};shadow(W*.25);shadow(W*.75);
-   x.save();x.translate(fx,sBot+fy);x.drawImage(fim,-fw/2,-fh,fw,fh);if(DS==='ok'){x.globalCompositeOperation='source-atop'}x.restore();
+   const SW2=NEWD?W*.47*.54:W*.42,fit=(im,bh)=>{const k=Math.min(SW2/im.width,bh/im.height);return [im.width*k,im.height*k]};const [hw,hh]=fit(him,sH*DU.fig.me),[fw,fh]=fit(fim,sH*DU.fig.foe),dash=parseFloat(DU.dash)/100*SW2;
+   const H0=NEWD?W*.49-SW2/2:W*.25,F0=NEWD?W*.51+SW2/2:W*.75;
+   let hx=H0,hr=0,fx=F0,fy=0;
+   if(DS==='ok'){hx=H0+dash;fx=F0+SW2*.18}
+   if(DS==='miss'){hx=H0+dash*1.1;hr=8;fx=F0+SW2*.3;fy=-fh*.34}
+   const shadow=(cx)=>{x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(cx,sBot,hw*.35,hh*.05,0,0,7);x.fill()};shadow(H0);shadow(F0);
+   x.save();x.translate(fx,sBot+fy);x.drawImage(fim,-fw/2,-fh,fw,fh);x.restore();
    if(DS==='ok'){const tc=createCanvas(Math.ceil(fw),Math.ceil(fh)),tx2=tc.getContext('2d');tx2.drawImage(fim,0,0,fw,fh);tx2.globalCompositeOperation='source-atop';tx2.fillStyle='rgba(230,60,30,.38)';tx2.fillRect(0,0,fw,fh);x.drawImage(tc,fx-fw/2,sBot+fy-fh)}
    x.save();x.translate(hx,sBot);x.rotate(hr*Math.PI/180);x.drawImage(him,-hw/2,-hh,hw,hh);x.restore();
    const FN2=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif';
-   const tag=(cx,name,pct)=>{x.font='800 12px '+FN2;const tw=Math.max(110,x.measureText(name).width+16);x.fillStyle='rgba(11,24,30,.72)';x.beginPath();x.roundRect?x.roundRect(cx-tw/2,sTop,tw,30,10):x.rect(cx-tw/2,sTop,tw,30);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.fillText(name,cx,sTop+3);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(cx-tw/2+8,sTop+20,tw-16,6);x.fillStyle=pct>.5?'#4cd07a':'#f2b33d';x.fillRect(cx-tw/2+8,sTop+20,(tw-16)*pct,6);x.textAlign='left'};
-   tag(W*.25,'你',.9);tag(W*.75,'螺絲蟲 Lv 21',DS==='ok'?.68:1);
+   const tag=(cx,name,pct,left)=>{const fsz=NEWD?11:12,th=NEWD?26:30;x.font='800 '+fsz+'px '+FN2;const tw=NEWD?W*.47*.44:Math.max(110,x.measureText(name).width+16),tx0=NEWD?(left?W*.02:W*.98-tw):cx-tw/2,ty0=NEWD?sTop+sH/2-th/2:sTop;
+    x.fillStyle='rgba(11,24,30,.72)';x.beginPath();x.roundRect?x.roundRect(tx0,ty0,tw,th,9):x.rect(tx0,ty0,tw,th);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.fillText(name,tx0+tw/2,ty0+3);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(tx0+6,ty0+th-9,tw-12,5);x.fillStyle=pct>.5?'#4cd07a':'#f2b33d';x.fillRect(tx0+6,ty0+th-9,(tw-12)*pct,5);x.textAlign='left'};
+   tag(H0,'你',.9,true);tag(F0,'螺絲蟲 Lv 21',DS==='ok'?.68:1,false);
    const big=(t,cx,cy,sz,col,rot)=>{x.save();x.translate(cx,cy);x.rotate((rot||0)*Math.PI/180);x.font='900 '+sz+'px '+FN2;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=sz/7;x.strokeStyle='#1b1420';x.strokeText(t,0,0);x.fillStyle=col;x.fillText(t,0,0);x.restore()};
-   if(DS==='idle')big('VS',W/2,Dh*.44,Math.min(44,W*.09),'#ffd45c',-8);
-   if(DS==='ok'){const bx=W*.74,by=Dh*.52,br=W*.17;const rg=x.createRadialGradient(bx,by,0,bx,by,br);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.28,'rgba(255,225,77,.9)');rg.addColorStop(.48,'rgba(255,120,40,.5)');rg.addColorStop(.66,'rgba(255,120,40,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
-    big('−18',W*.7,Dh*.34,Math.min(40,W*.08),'#ffe14d');big('命中',W*.7,Dh*.34+30,15,'#ffe14d')}
-   if(DS==='miss'){big('落空',W*.7,Dh*.34,Math.min(40,W*.08),'#fff');big('被閃開了',W*.7,Dh*.34+30,15,'#fff')}
-   x.fillStyle='rgba(11,52,64,.72)';x.fillRect(0,0,W,40);x.fillStyle='#fff';x.font='700 13px '+FN2;x.textBaseline='top';x.fillText('齒輪界・小三　陣戰・單人',10,12);
+   const vsY=NEWD?Dt+Dd*.5:Dh*.44,vsS=NEWD?Math.min(36,W*.07):Math.min(44,W*.09),pX=NEWD?W*.64:W*.7,pY=NEWD?Dt+Dd*.14+14:Dh*.34,pS=NEWD?Math.min(34,W*.07):Math.min(40,W*.08);
+   if(DS==='idle')big('VS',W/2,vsY,vsS,'#ffd45c',-8);
+   if(DS==='ok'){const bx=NEWD?W*.64:W*.74,by=NEWD?Dt+Dd*.55:Dh*.52,br=NEWD?W*.11:W*.17;const rg=x.createRadialGradient(bx,by,0,bx,by,br);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.28,'rgba(255,225,77,.9)');rg.addColorStop(.48,'rgba(255,120,40,.5)');rg.addColorStop(.66,'rgba(255,120,40,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
+    big('−18',pX,pY,pS,'#ffe14d');big('命中',pX,pY+pS*.75,14,'#ffe14d')}
+   if(DS==='miss'){big('落空',pX,pY,pS,'#fff');big('被閃開了',pX,pY+pS*.75,14,'#fff')}
+   x.fillStyle=NEWD?'rgba(11,52,64,.96)':'rgba(11,52,64,.72)';x.fillRect(0,0,W,HD);x.fillStyle='#fff';x.font='700 13px '+FN2;x.textBaseline='top';x.fillText('齒輪界・小三　陣戰・單人',10,12);
   }
   x.save();rr(0,py,W,ph+20,16);x.fillStyle='rgba(243,246,246,.93)';x.fill();x.restore();
   if(PAD){x.save();rr(0,py,W,ph+20,16);x.clip();let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('螺絲蟲・兩步驟計算',pp[1],y);x.textAlign='right';x.fillText('課綱 N-3-3',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
@@ -1662,7 +1744,7 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
 
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel'];
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});

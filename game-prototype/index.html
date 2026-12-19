@@ -12,6 +12,7 @@
 :root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:#0b3440;color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
@@ -431,7 +432,8 @@ img{max-width:none}
 .tbat.cmdon .tord .to{pointer-events:none}
 .tbat .panel{position:absolute;left:0;right:0;bottom:0;z-index:60;flex:none;max-height:46%;background:rgba(243,246,246,.9);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.25);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #app.asking .tbat .panel{max-height:64%}
-.tbat .panel.qp,#app.asking .tbat .panel.qp{max-height:none;height:min(max(420px,60%),calc(100% - 130px),560px)}
+/* 12-18b：使用者要「戰鬥畫面1 問答區4」，戰鬥中題目面板固定佔畫面 80%（QRATIO），上方 20% 給對峙畫面或地圖 */
+.tbat .panel.qp,#app.asking .tbat .panel.qp{max-height:none;height:80%}
 @media (min-width:700px){.tbat .panel{left:50%;width:520px;margin-left:-260px}}
 .tgrid{position:relative;transition:transform .25s}
 #app.asking .tgrid{transform:scale(.62);transform-origin:top center;margin-bottom:calc(var(--sh2) * -.38)}
@@ -468,6 +470,12 @@ img{max-width:none}
 .tring .rb small{font-size:8.5px;font-weight:700;opacity:.9;white-space:nowrap;letter-spacing:-.2px}
 .tring .rb.hot>span{background:#d9642a}.tring .rb:disabled{opacity:.45;cursor:default}
 .tring:not(.off) .rb{animation:rbIn .24s ease-out both}
+/* 推薦的行動：金色外框、慢慢發亮，小字改成「推薦」；標題列下方一條說明為什麼 */
+.tring .rb.rec{background:#ffd23f;filter:drop-shadow(0 0 6px rgba(255,210,63,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}.tring .rb.rec>span{inset:4px;background:#1d6f86}.tring .rb.rec small{color:#ffe27a;opacity:1}
+.tring:not(.off) .rb.rec{animation:rbIn .24s ease-out both,rbRec 1.4s .3s ease-in-out infinite}
+@keyframes rbRec{0%,100%{filter:drop-shadow(0 0 3px rgba(255,210,63,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}50%{filter:drop-shadow(0 0 10px rgba(255,210,63,1)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}}
+.tbat .trec{display:none;align-self:center;margin-top:6px;max-width:calc(100% - 20px);padding:5px 12px;border-radius:999px;background:rgba(255,248,220,.96);color:#3b2a05;font-size:14px;font-weight:800;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #ffd23f;text-align:center;pointer-events:none}
+.tbat.cmdon .trec:not([hidden]){display:block}.tbat .trec b{color:#a5520b}
 @keyframes rbIn{from{transform:translate(0,0) scale(.3);opacity:0}}
 .tu.me.tap img{pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 4px #ffe14d) drop-shadow(0 0 8px rgba(255,225,77,.7))}
 /* 主角的 HP、靈力數值條：平常在主角頭上，展開指令時移到左上角 */
@@ -552,19 +560,21 @@ img{max-width:none}
 .tduel.gear{background:linear-gradient(#4d5636 0,#6a7442 55%,#3b4529 100%)}.tduel.tide{background:linear-gradient(#7cc3df 0,#cbb682 58%,#2c6f93 100%)}
 .tduel::before{content:'';position:absolute;left:-10%;right:-10%;bottom:6%;height:34%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.22),rgba(0,0,0,.18) 70%,transparent 72%)}
 .tduel::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 62%,transparent 55%,rgba(0,0,0,.35))}
+.tbat.duel .thead .top{background:rgba(11,52,64,.96)}
 .tbat.duel .tord,.tbat.duel .tlog,.tbat.duel .tme,.tbat.duel .tcmdb,.tbat.duel .thud,.tbat.duel #tring{display:none}
-.tduel .dside{position:absolute;bottom:14%;height:66%;width:42%;z-index:2}
-.tduel .dme{left:4%}.tduel .dfoe{right:4%}
-.tduel .dfig{position:absolute;left:0;right:0;bottom:0;height:var(--fh,78%)}
+/* 對峙畫面只佔上方約 1/5（扣掉標題列），名牌放在角色外側、兩個角色在中間面對面 */
+.tduel .dside{position:absolute;bottom:5%;height:88%;width:47%;z-index:2}
+.tduel .dme{left:2%}.tduel .dfoe{right:2%}
+.tduel .dfig{position:absolute;bottom:0;width:54%;height:var(--fh,78%)}.tduel .dme .dfig{right:0}.tduel .dfoe .dfig{left:0}
 .tduel .dfig img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;transform-origin:50% 100%;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
 .tduel .dfig::after{content:'';position:absolute;left:50%;bottom:-5%;width:60%;height:9%;margin-left:-30%;border-radius:50%;background:rgba(0,0,0,.3);z-index:-1}
-.tduel .dtag{position:absolute;top:0;left:50%;transform:translateX(-50%);min-width:110px;max-width:100%;padding:3px 8px 4px;border-radius:10px;background:rgba(11,24,30,.72);color:#fff;font-size:12px;font-weight:800;text-align:center;white-space:nowrap}
-.tduel .dtag .bar{margin-top:3px;height:6px}.tduel .dtag .pp{color:#ffd45c;font-style:normal;letter-spacing:1px}
-.tduel .dvs{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);z-index:3;font:italic 900 clamp(26px,9vw,44px)/1 system-ui,sans-serif;color:#ffd45c;-webkit-text-stroke:3px #1b1420;paint-order:stroke fill;letter-spacing:-.04em}
-.tduel .dpop{position:absolute;z-index:4;top:30%;transform:translate(-50%,0);font:900 clamp(24px,8vw,40px)/1 system-ui,sans-serif;-webkit-text-stroke:4px #1b1420;paint-order:stroke fill;white-space:nowrap;pointer-events:none}
-.tduel .dpop.hit{left:70%;color:#ffe14d}.tduel .dpop.miss{left:70%;color:#fff}
+.tduel .dtag{position:absolute;top:50%;transform:translateY(-50%);width:44%;padding:2px 6px 3px;border-radius:9px;background:rgba(11,24,30,.72);color:#fff;font-size:11px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tduel .dme .dtag{left:0}.tduel .dfoe .dtag{right:0}
+.tduel .dtag .bar{margin-top:2px;height:5px}.tduel .dtag .pp{color:#ffd45c;font-style:normal;letter-spacing:1px}
+.tduel .dvs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);z-index:3;font:italic 900 clamp(22px,7vw,36px)/1 system-ui,sans-serif;color:#ffd45c;-webkit-text-stroke:3px #1b1420;paint-order:stroke fill;letter-spacing:-.04em}
+.tduel .dpop{position:absolute;z-index:4;top:14%;transform:translate(-50%,0);font:900 clamp(22px,7vw,34px)/1 system-ui,sans-serif;-webkit-text-stroke:4px #1b1420;paint-order:stroke fill;white-space:nowrap;pointer-events:none}
+.tduel .dpop.hit{left:64%;color:#ffe14d}.tduel .dpop.miss{left:64%;color:#fff}
 .tduel .dpop small{display:block;margin-top:4px;font-size:.45em;-webkit-text-stroke:3px #1b1420;text-align:center}
-.tduel .dburst{position:absolute;z-index:3;left:74%;top:52%;width:34%;aspect-ratio:1;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe14d 28%,rgba(255,120,40,.6) 48%,transparent 66%);opacity:0;pointer-events:none}
+.tduel .dburst{position:absolute;z-index:3;left:64%;top:55%;width:22%;aspect-ratio:1;margin:-11% 0 0 -11%;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe14d 28%,rgba(255,120,40,.6) 48%,transparent 66%);opacity:0;pointer-events:none}
 .tduel.ok .dfoe img{filter:drop-shadow(0 4px 0 rgba(0,0,0,.25)) sepia(.4) saturate(2) hue-rotate(-30deg) brightness(.95)}
 .tduel.miss .dme img{transform:rotate(-6deg)}
 .tduel.in .dme{animation:dInL .45s cubic-bezier(.2,1.3,.4,1) both}.tduel.in .dfoe{animation:dInR .45s cubic-bezier(.2,1.3,.4,1) both}.tduel.in .dvs{animation:dVs .5s .2s cubic-bezier(.2,1.6,.4,1) both}
@@ -601,6 +611,8 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
    整個遊戲改成佔滿視窗（不再固定 520px 窄欄）。地圖、出征大地圖、戰鬥本來就是滿版；
    選單和文字頁面在寬螢幕把內容置中、最寬 RESP 寬度，卡片格子變多欄；橫式矮螢幕把大圖、搖桿、戰鬥面板縮小 */
 #app{max-width:none;width:100%;height:100vh;height:100dvh}
+/* 畫面比例（12-19a）：手機系統放大時整個遊戲縮回正常。uzApply 設 transform:scale 和寬高 */
+#app.uz{margin:0;max-width:none;transform-origin:0 0}
 html,body{height:100vh;height:100dvh}
 /* 平板、電腦：文字頁面內容置中，兩側留白 */
 @media (min-width:700px){
@@ -875,7 +887,7 @@ const MAPS={
 // 地形：高地（站在上面出招威力乘 high）、岩石不能走、水（潮港界）不能走；rocks / highs / water 是每場隨機放幾格
 // camDelay：電腦控制的角色（敵人、隊友）行動條滿了，鏡頭先移到他身上，等這麼多毫秒再出手
 // 戰場 24×24 格，超出畫面的部分用拖曳移動；start 是開戰時各方站的格子（[左起第幾格, 第幾列]，從 0 算）
-const TAC={cols:24,rows:24,high:1.2,rocks:60,highs:48,ponds:{tide:5,other:2},pond:[4,9],start:{me:[3,12],ally:[[3,11],[3,13],[2,12]],foe:[[8,12],[9,11],[9,13]]},drag:8,zoom:[.5,2],tick:80,fill:.45,aiDelay:550,camDelay:450,miss:25,speed:{slow:.7,normal:1,fast:1.4}};
+const TAC={autoCmd:1,recLow:.35,cols:24,rows:24,high:1.2,rocks:60,highs:48,ponds:{tide:5,other:2},pond:[4,9],start:{me:[3,12],ally:[[3,11],[3,13],[2,12]],foe:[[8,12],[9,11],[9,13]]},drag:8,zoom:[.5,2],tick:80,fill:.45,aiDelay:550,camDelay:450,miss:25,speed:{slow:.7,normal:1,fast:1.4}};
 // 屬性：升一級拿 3 點，在「角色」裡自己分配
 const ATTR=[['str','臂力','攻擊傷害 +5%／點'],['agi','身法','行動條跑得更快，16 點起移動 +1 格'],['con','根骨','血量上限 +6／點'],['wis','悟性','靈力上限 +3／點，學招式少花潛能']];
 // 流派：每個世界一個，師父站在交界城裡。拜師要先通過入門試煉，一個人只能拜一個師父。
@@ -1242,6 +1254,19 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const TSPACE={v:[.6,.8,1,1.25,1.5],n:['很緊','偏緊','預設','寬鬆','很寬'],def:2};
 function spIdx(){const i=S.tsp;return Number.isInteger(i)&&i>=0&&i<TSPACE.v.length?i:TSPACE.def}
 function spApply(){document.documentElement.style.setProperty('--sp',String(TSPACE.v[spIdx()]))}
+// 畫面比例：有些長輩的手機開了放大顯示或大字，整個遊戲被放大、按鈕擠在一起。設定頁可以縮回正常（S.uz：沒設＝自動，或 UZOOM.v 的數字）。
+// 自動：手機（觸控、螢幕寬 ≤540）上，螢幕寬除以網頁寬大於 1.08 就當作被放大，縮回 1/倍數。
+// 偵測不到的放大（例如 iPhone 的「放大顯示」）：網頁寬小於 UZOOM.ask 時第一次進遊戲問一次要不要縮回 UZOOM.sug。
+const UZOOM={v:['auto',.8,.85,.9,1,1.1,1.25],n:['自動','80%','85%','90%','100%','110%','125%'],ask:350,sug:.85,phone:540};
+let UZ=1;
+function uzCoarse(){try{return !!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}}
+function uzDetect(){try{const sc=window.screen||{};if(!uzCoarse()||!sc.width||!innerWidth)return 1;const sw=innerWidth<=innerHeight?Math.min(sc.width,sc.height):Math.max(sc.width,sc.height);if(Math.min(sc.width,sc.height)>UZOOM.phone)return 1;const r=sw/innerWidth;return r>=1.08&&r<=1.8?r:1}catch(e){return 1}}
+function uzVal(){const v=S.uz;if(typeof v==='number'&&v>=.5&&v<=1.5)return v;const r=uzDetect();return r>1?Math.max(.6,Math.round(20/r)/20):1}
+function uzApply(){const z=uzVal();UZ=z;document.documentElement.dataset.uz=String(z);if(!app)return;
+ if(Math.abs(z-1)<.005){app.classList.remove('uz');app.style.transform='';app.style.width='';app.style.height='';return}
+ app.classList.add('uz');app.style.transform=`scale(${z})`;app.style.width=(innerWidth/z).toFixed(1)+'px';app.style.height=(innerHeight/z).toFixed(1)+'px'}
+function uzNeedAsk(){return S.uz==null&&!S.uzAsked&&uzDetect()===1&&uzCoarse()&&innerWidth>0&&innerWidth<UZOOM.ask}
+addEventListener('resize',()=>uzApply());
 function calmApply(){document.documentElement.classList.toggle('calm',!!S.calm)}
 const need=lv=>60+lv*30;
 const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6;
@@ -1440,20 +1465,20 @@ function wmCenter(){const box=$('#wmap');if(!box)return;const G=wmGeom(),p=G.bas
 // 拖或縮超過 WMAP.drag 像素，放開那一下不算點擊，不會誤進世界
 // 手指移到地圖上浮著的說明或資訊列上也要接得到，所以移動和放開聽整個視窗（只裝一次），按下只聽地圖本身
 const WDS={pts:new Map(),d:null,box:null};
-const wmRel=e=>{const r=WDS.box.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+const wmRel=e=>{const r=WDS.box.getBoundingClientRect();return {x:e.clientX/UZ-r.left/UZ,y:e.clientY/UZ-r.top/UZ}};
 const wmTwo=()=>{const [a,b]=[...WDS.pts.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 window.addEventListener('pointermove',e=>{const {pts,box}=WDS,d=WDS.d;if(!d||!box||!pts.has(e.pointerId))return;if(!box.isConnected){pts.clear();WDS.d=null;return}pts.set(e.pointerId,wmRel(e));
  if(d.pinch&&pts.size>=2){const t=wmTwo();if(!d.m&&Math.abs(t.d-d.d0)>WMAP.drag)d.m=1;if(d.m){box.classList.add('drag');box.scrollLeft-=t.x-d.x;box.scrollTop-=t.y-d.y;d.x=t.x;d.y=t.y;wmZoom(box,d.z0*t.d/d.d0,t.x,t.y)}}
- else if(!d.pinch){const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)>WMAP.drag){d.m=1;box.classList.add('drag')}if(d.m){box.scrollLeft=d.l-dx;box.scrollTop=d.t-dy}}
+ else if(!d.pinch){const dx=e.clientX/UZ-d.x,dy=e.clientY/UZ-d.y;if(!d.m&&Math.hypot(dx,dy)>WMAP.drag){d.m=1;box.classList.add('drag')}if(d.m){box.scrollLeft=d.l-dx;box.scrollTop=d.t-dy}}
  if(d.m&&e.cancelable)e.preventDefault()},{passive:false});
 const wmUp=e=>{const {pts,box}=WDS,d=WDS.d;if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(!box)return;if(d&&d.m)box.dataset.moved=Date.now();
  if(!pts.size){box.classList.remove('drag');WDS.d=null}
- else if(d){const q=[...pts.values()][0],r=box.getBoundingClientRect();WDS.d={x:q.x+r.left,y:q.y+r.top,l:box.scrollLeft,t:box.scrollTop,m:d.m}}};
+ else if(d){const q=[...pts.values()][0],r=box.getBoundingClientRect();WDS.d={x:q.x+r.left/UZ,y:q.y+r.top/UZ,l:box.scrollLeft,t:box.scrollTop,m:d.m}}};
 window.addEventListener('pointerup',wmUp);window.addEventListener('pointercancel',wmUp);
 function wmDrag(box){
  WDS.pts.clear();WDS.d=null;WDS.box=box;
  box.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;WDS.box=box;const {pts}=WDS;pts.set(e.pointerId,wmRel(e));
-  if(pts.size===1)WDS.d={x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop,m:0};
+  if(pts.size===1)WDS.d={x:e.clientX/UZ,y:e.clientY/UZ,l:box.scrollLeft,t:box.scrollTop,m:0};
   else if(pts.size===2){const t=wmTwo(),d=WDS.d;WDS.d={pinch:1,d0:t.d,z0:WZ,x:t.x,y:t.y,m:d&&d.m||0}}});
  box.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();WDS.box=box;const r=wmRel(e);wmZoom(box,WZ*Math.exp(-e.deltaY*.01),r.x,r.y)},{passive:false});
  box.addEventListener('click',e=>{if(Date.now()-(+box.dataset.moved||0)<300){e.stopPropagation();e.preventDefault()}},true)}
@@ -1564,7 +1589,7 @@ function judge(v,timeout){
  div.innerHTML=`<h3>${ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${ok?'':`<p>正確答案：<b>${ansTxt}</b></p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
  const qs=$('#qs'),qa=p.querySelector('.qa');(qs||p).appendChild(div);p.classList.add('done');
  const gw=document.createElement('div');gw.className='qgo';gw.innerHTML='<button class="big" id="go">繼續</button>';if(qa)qa.insertBefore(gw,qa.querySelector('.qmore').nextSibling);else div.appendChild(gw);
- $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+div.getBoundingClientRect().top-qs.getBoundingClientRect().top-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
+ $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+(div.getBoundingClientRect().top-qs.getBoundingClientRect().top)/UZ-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
  $('#go').onclick=()=>B.mode==='wb'?wbResolve(ok,fast):B.mode==='pz'?pzResolve(ok):tacResolve(ok,fast);
 }
 function effectText(ctx,fast){
@@ -2171,15 +2196,15 @@ function mapView(){
  const jm=(cx,cy)=>{if(F.busy)return;const j=F.jp;let dx=cx-j.sx,dy=cy-j.sy;const m=Math.hypot(dx,dy),lim=(joy.offsetWidth||150)*.3;if(m>lim){dx*=lim/m;dy*=lim/m}knob.style.transform=`translate(${dx}px,${dy}px)`;
   if(m<8){F.jv=null;return}F.path=[];F.goal=null;const t=$('.tapm');if(t)t.remove();F.jv={x:dx,y:dy,m:Math.max(.45,Math.min(1,m/lim))}};
  const jOff=()=>{F.joy=0;F.jv=null;F.hold=null;F.jp=null;knob.style.transform='';joy.classList.remove('on')};
- fv.onpointerdown=e=>{if(F.busy||e.target.closest('.hud,.mm,.abtn,.dlg,.ipr'))return;e.preventDefault();try{fv.setPointerCapture(e.pointerId)}catch(x){}F.jp={id:e.pointerId,sx:e.clientX,sy:e.clientY}};
+ fv.onpointerdown=e=>{if(F.busy||e.target.closest('.hud,.mm,.abtn,.dlg,.ipr'))return;e.preventDefault();try{fv.setPointerCapture(e.pointerId)}catch(x){}F.jp={id:e.pointerId,sx:e.clientX/UZ,sy:e.clientY/UZ}};
  fv.onpointermove=e=>{const j=F.jp;if(!j||j.id!==e.pointerId||F.busy)return;
-  if(!F.joy){if(Math.hypot(e.clientX-j.sx,e.clientY-j.sy)<JOYD)return;const r=fv.getBoundingClientRect();joy.style.left=(j.sx-r.left)+'px';joy.style.top=(j.sy-r.top)+'px';joy.classList.add('on');F.joy=1}
-  jm(e.clientX,e.clientY)};
- fv.onpointerup=e=>{const j=F.jp;if(!j||j.id!==e.pointerId)return;const was=F.joy;jOff();if(!was&&!F.busy){const r=$('#wd').getBoundingClientRect();tapAt(j.sx-r.left,j.sy-r.top)}};
+  if(!F.joy){if(Math.hypot(e.clientX/UZ-j.sx,e.clientY/UZ-j.sy)<JOYD)return;const r=fv.getBoundingClientRect();joy.style.left=(j.sx-r.left/UZ)+'px';joy.style.top=(j.sy-r.top/UZ)+'px';joy.classList.add('on');F.joy=1}
+  jm(e.clientX/UZ,e.clientY/UZ)};
+ fv.onpointerup=e=>{const j=F.jp;if(!j||j.id!==e.pointerId)return;const was=F.joy;jOff();if(!was&&!F.busy){const r=$('#wd').getBoundingClientRect();tapAt(j.sx-r.left/UZ,j.sy-r.top/UZ)}};
  fv.onpointercancel=e=>{if(F.jp&&F.jp.id===e.pointerId)jOff()};
  F.lt=Date.now();every(fieldTick,33);
  if(id==='town')every(wander,1400);else every(monTick,FX.mon);
- if(F.msg){const m=F.msg;F.msg='';dlg(m)}
+ if(F.msg){const m=F.msg;F.msg='';if(uzNeedAsk()){S.uzAsked=1;save();dlg(`畫面看起來被手機放大了，按鈕會擠在一起。要把遊戲縮回正常比例（${Math.round(UZOOM.sug*100)}%）嗎？之後也可以在設定的「畫面比例」調整。`,[['縮回正常',()=>{S.uz=UZOOM.sug;save();uzApply();dispatchEvent(new Event('resize'));dlg(m)}],['維持現在',()=>dlg(m)]])}else dlg(m)}
 }
 function wander(){
  if(!F||F.map!=='town'||F.busy||!$('#fv'))return;const b=P(F.bots);if(!b)return;
@@ -2334,7 +2359,7 @@ function tapAt(mx,my){
  for(const b of F.bots)if(near(b.x,b.y))return goTo(b.x,b.y,{bot:b});
  for(const o of FOBJ[F.map]||[])if(o.npc&&near(o.b[0],o.b[1]))return goTo(o.b[0],o.b[1],{o});
  const wd=$('#wd'),wr=wd&&wd.getBoundingClientRect();
- if(wr){const h=(F.hits||[]).map(h=>{const el=wd.querySelector(`.ob[data-oi="${h.i}"]`),r=el&&el.getBoundingClientRect();return r&&r.width?{o:h.o,x0:r.left-wr.left,x1:r.right-wr.left,y0:r.top-wr.top,y1:r.bottom-wr.top}:null}).filter(h=>h&&mx>=h.x0&&mx<=h.x1&&my>=h.y0&&my<=h.y1).sort((a,b)=>b.y1-a.y1)[0];
+ if(wr){const h=(F.hits||[]).map(h=>{const el=wd.querySelector(`.ob[data-oi="${h.i}"]`),r=el&&el.getBoundingClientRect();return r&&r.width?{o:h.o,x0:(r.left-wr.left)/UZ,x1:(r.right-wr.left)/UZ,y0:(r.top-wr.top)/UZ,y1:(r.bottom-wr.top)/UZ}:null}).filter(h=>h&&mx>=h.x0&&mx<=h.x1&&my>=h.y0&&my<=h.y1).sort((a,b)=>b.y1-a.y1)[0];
   if(h)return goTo(h.o.b[0],h.o.b[1],{o:h.o})}
  const w=isoInv(mx,my);return goTo(w.x,w.y);
 }
@@ -2490,7 +2515,7 @@ function tacTick(){
  if(!ready){drawGauges();return}
  ready.g=0;
  // 誰的行動條滿了，鏡頭就移到誰身上（正在拖曳戰場時不搶鏡頭）。輪到你時時間停住，等你選好動作才繼續
- if(ready.side==='me'){T.turn=ready;T.moved=0;T.mode='menu';T.cmd=0;ready.def=0;tacLog('輪到你了！點自己展開指令。');if(!TD){T.focus=['me'];T.fc=1}tacRender();return}
+ if(ready.side==='me'){T.turn=ready;T.moved=0;T.mode='menu';T.cmd=TAC.autoCmd?1:0;ready.def=0;const rc=tRec();tacLog(rc?`輪到你了！推薦：${rc.n}，${rc.why}。`:'輪到你了！點自己展開指令。');if(!TD){T.focus=['me'];T.fc=1}tacRender();return}
  if(!TD){T.focus=[ready];T.fc=1}T.acting=ready;T.wait=Date.now()+TAC.camDelay;drawGauges();tFit();
 }
 function drawGauges(){for(const u of B.tac.units){const el=$(`[data-gu="${u.id}"]`);if(el)el.style.width=Math.min(100,u.g)+'%'}}
@@ -2532,7 +2557,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-18a';
+const BUILD='12-19a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -2614,21 +2639,21 @@ function tZoom(z,mx,my){
 }
 // 拖曳地圖：手指或滑鼠按住戰場拖動，兩根手指捏開、捏合縮放。移動或縮放超過 TAC.drag 像素才算，放開後那一下點擊不會選到格子
 let TD=null,TDend=0;const TPTS=new Map();
-const tRel=e=>{const st=$('#stage'),r=st?st.getBoundingClientRect():{left:0,top:0};return {x:e.clientX-r.left,y:e.clientY-r.top}};
+const tRel=e=>{const st=$('#stage'),r=st?st.getBoundingClientRect():{left:0,top:0};return {x:e.clientX/UZ-r.left/UZ,y:e.clientY/UZ-r.top/UZ}};
 const tTwo=()=>{const [a,b]=[...TPTS.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 document.addEventListener('pointerdown',e=>{
  const st=e.target&&e.target.closest&&e.target.closest('#stage');if(!st||!B||!B.tac||B.tac.over||(e.button||0)>0)return;
  TPTS.set(e.pointerId,tRel(e));
  if(TPTS.size===2){const t=tTwo();TD={pinch:true,d0:t.d,z0:TZ,x:t.x,y:t.y,moved:!!(TD&&TD.moved)};return}
  if(TD)return;
- const c=B.tac.cam||{x:0,y:0};TD={x:e.clientX,y:e.clientY,cx:c.x,cy:c.y,id:e.pointerId,moved:false};
+ const c=B.tac.cam||{x:0,y:0};TD={x:e.clientX/UZ,y:e.clientY/UZ,cx:c.x,cy:c.y,id:e.pointerId,moved:false};
 });
 window.addEventListener('pointermove',e=>{
  if(!TD||!B||!B.tac)return;
  if(TD.pinch){if(!TPTS.has(e.pointerId))return;TPTS.set(e.pointerId,tRel(e));if(TPTS.size<2)return;const t=tTwo();
   if(!TD.moved){if(Math.abs(t.d-TD.d0)<TAC.drag&&Math.hypot(t.x-TD.x,t.y-TD.y)<TAC.drag)return;TD.moved=true;const st=$('#stage');if(st)st.classList.add('drag')}
   const c=B.tac.cam||{x:0,y:0};B.tac.cam={x:c.x+t.x-TD.x,y:c.y+t.y-TD.y};TD.x=t.x;TD.y=t.y;tZoom(TD.z0*t.d/TD.d0,t.x,t.y);if(e.cancelable)e.preventDefault();return}
- if(e.pointerId!==TD.id)return;if(TPTS.has(e.pointerId))TPTS.set(e.pointerId,tRel(e));const dx=e.clientX-TD.x,dy=e.clientY-TD.y;
+ if(e.pointerId!==TD.id)return;if(TPTS.has(e.pointerId))TPTS.set(e.pointerId,tRel(e));const dx=e.clientX/UZ-TD.x,dy=e.clientY/UZ-TD.y;
  if(!TD.moved){if(Math.hypot(dx,dy)<TAC.drag)return;TD.moved=true;const st=$('#stage');if(st)st.classList.add('drag')}
  B.tac.cam={x:TD.cx+dx,y:TD.cy+dy};B.tac.focus=null;tCam();if(e.cancelable)e.preventDefault();
 },{passive:false});
@@ -2637,13 +2662,13 @@ const tDragEnd=e=>{
  if(TD.moved)TDend=Date.now();
  if(TD.pinch&&TPTS.size===1){// 捏完放開一根手指：剩下那根接著拖
   const [id,p]=[...TPTS.entries()][0],st=$('#stage'),r=st?st.getBoundingClientRect():{left:0,top:0},c=B&&B.tac&&B.tac.cam||{x:0,y:0};
-  TD={x:p.x+r.left,y:p.y+r.top,cx:c.x,cy:c.y,id,moved:true};return}
+  TD={x:p.x+r.left/UZ,y:p.y+r.top/UZ,cx:c.x,cy:c.y,id,moved:true};return}
  if(TPTS.size)return;
  const st=$('#stage');if(st)st.classList.remove('drag');TD=null;
 };
 // 桌機：滾輪或觸控板捲動戰場；Ctrl＋滾輪（觸控板捏合）縮放
 document.addEventListener('wheel',e=>{const st=e.target&&e.target.closest&&e.target.closest('#stage');if(!st||!B||!B.tac||B.tac.over)return;e.preventDefault();
- if(e.ctrlKey){const r=st.getBoundingClientRect();tZoom(TZ*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);return}
+ if(e.ctrlKey){const r=st.getBoundingClientRect();tZoom(TZ*Math.exp(-e.deltaY*.01),e.clientX/UZ-r.left/UZ,e.clientY/UZ-r.top/UZ);return}
  const c=B.tac.cam||{x:0,y:0};B.tac.cam={x:c.x-e.deltaX,y:c.y-e.deltaY};B.tac.focus=null;tCam()},{passive:false});
 window.addEventListener('pointerup',tDragEnd);window.addEventListener('pointercancel',tDragEnd);
 document.addEventListener('click',e=>{if(TDend&&Date.now()-TDend<350&&e.target&&e.target.closest&&e.target.closest('#stage')){e.stopPropagation();e.preventDefault();TDend=0}},true);
@@ -2708,7 +2733,7 @@ function tacRender(msg){
  const units=T.units.map(u=>`<div data-u="${u.id}" class="tu ${u.side} ${u.hp<=0?'down':''} ${T.turn===u?'now':''} ${u.f&&u.f.elite?'elg':''}" style="${ust(u)}"><img src="${usrc(u)}" alt="" aria-hidden="true" draggable="false" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="th${u.side==='me'?' vst':''}">${u.side==='me'?vBars():u.f&&(u.f.elite||u.f.trial)?`<i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(u.hp,u.max)}</span><span class="tn">${u.side==='me'?'你':esc(u.name)}${u.side==='ally'?'<em>電腦控制</em>':''}${u.def?'<em>防禦</em>':''}${u.shield?`<em>盾 ${u.shield}</em>`:''}${u.f&&u.f.ward?'<em>結界</em>':''}</span></div>`).join('');
  const alive=T.units.filter(u=>u.hp>0),ORDN=6;
  const order=alive.slice(0,ORDN).map(u=>`<div class="to ${u.side}"><img src="${usrc(u)}" alt="" aria-hidden="true" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="tot"><b>${u.side==='me'?'你':esc(u.name)}</b>${u.f?(u.f.elite||u.f.trial?` 護甲 ${u.hp}/${u.max}`:` ${Math.max(0,u.hp)}/${u.max}`):` ${u.hp}/${u.max}`}<span class="gb"><i data-gu="${u.id}" style="width:${Math.min(100,u.g)}%"></i></span></span></div>`).join('')+(alive.length>ORDN?`<div class="tmore">還有 ${alive.length-ORDN} 位</div>`:'');
- app.innerHTML=`<div class="tbat${T.cmd&&T.turn&&T.turn.side==='me'&&T.mode==='menu'?' cmdon':''}"><div class="thead"><div class="top"><div class="where"><b>${T.o.trial?esc(SCHOOLS[T.o.trial].name)+'・入門試煉':esc(w.name)+'・'+LAYER[B.g]}</b>${T.o.trial?'答對就算通過':f0.boss?'守關頭目':f0.elite?'區域精英':'陣戰'}・${B.team.length?'組隊':'單人'}</div><div>Lv ${S.lv}<small class="tver">版本 ${BUILD}</small></div></div></div>
+ app.innerHTML=`<div class="tbat${T.cmd&&T.turn&&T.turn.side==='me'&&T.mode==='menu'?' cmdon':''}"><div class="thead"><div class="top"><div class="where"><b>${T.o.trial?esc(SCHOOLS[T.o.trial].name)+'・入門試煉':esc(w.name)+'・'+LAYER[B.g]}</b>${T.o.trial?'答對就算通過':f0.boss?'守關頭目':f0.elite?'區域精英':'陣戰'}・${B.team.length?'組隊':'單人'}</div><div>Lv ${S.lv}<small class="tver">版本 ${BUILD}</small></div></div><div class="trec" id="trec" role="status" hidden></div></div>
  <div class="tstage ${esc(B.wid||'')}" id="stage"><div class="tgrid${T.cam?'':' fresh'}" id="tgrid" style="width:${SW}px;height:${SH}px;--sh2:${SH}px${T.cam?`;transform:translate(${T.cam.x.toFixed(1)}px,${T.cam.y.toFixed(1)}px) scale(${TZ.toFixed(3)})`:''}" aria-label="戰場：24×24 的六邊形格子，從前方斜上往下看，可以拖曳移動。你和隊友在左邊，敵人在右邊，最左邊一排石板是撤退格">${units}</div></div>
  <button class="tme" id="tme" type="button" aria-label="把畫面移回你的位置">⌖ 回到自己</button>
  <div class="thud" id="thud" aria-hidden="${T.cmd?'false':'true'}">${vBars()}</div><button type="button" class="tcmdb" id="t_open" hidden>${T.cmd?'收起指令':'展開指令'}</button><div class="tord" aria-label="行動順序">${order}</div><div class="tlog" id="tlog" role="log" aria-live="polite" aria-label="戰鬥紀錄">${T.log.map((x,i)=>`<p class="${i===T.log.length-1?'new':''}">${x}</p>`).join('')}</div>
@@ -2737,7 +2762,8 @@ function tacRender(msg){
  const hp0=TP.pt(me.x,me.y),cy=hp0.y+TP.w*TCAM.feet-TP.w*TCAM.unit.me*.55,RP=tRingPos(RB.length);
  const ring=document.createElement('div');ring.className='tring'+(T.cmd?'':' off');ring.id='tring';ring.style.left=hp0.x.toFixed(1)+'px';ring.style.top=cy.toFixed(1)+'px';ring.style.setProperty('--iz',(1/TZ).toFixed(3));
  ring.style.setProperty('--hw',TRING.w+'px');
- ring.innerHTML=RB.map(([id,n,sm,dis,cl],i)=>{const q=RP[i];return `<button type="button" class="rb ${cl}" id="${id}" data-row="${q.k-TRING.first+1}" aria-label="${n}，${sm}" ${dis?'disabled':''} style="--x:${q.x.toFixed(1)}px;--y:${q.y.toFixed(1)}px;animation-delay:${i*18}ms"><span>${n}<small>${sm}</small></span></button>`}).join('');
+ const rec=tRec();T.rec=rec;const trc=$('#trec');if(trc){trc.hidden=!rec;trc.innerHTML=rec?`推薦：<b>${rec.n}</b>　${esc(rec.why)}`:''}
+ ring.innerHTML=RB.map(([id,n,sm,dis,cl],i)=>{const q=RP[i],rc=rec&&rec.id===id&&!dis;if(rc)sm='★ 推薦';return `<button type="button" class="rb ${cl}${rc?' rec':''}" id="${id}" data-row="${q.k-TRING.first+1}" aria-label="${n}，${sm}" ${dis?'disabled':''} style="--x:${q.x.toFixed(1)}px;--y:${q.y.toFixed(1)}px;animation-delay:${i*18}ms"><span>${n}<small>${sm}</small></span></button>`}).join('');
  $('#tgrid').appendChild(ring);
  const hu=app.querySelector('.tu.me');if(hu){hu.classList.add('tap');const im=hu.querySelector('img');if(im){im.setAttribute('role','button');im.setAttribute('aria-label','展開行動指令');im.onclick=e=>{e.stopPropagation();tRing(!T.cmd)}}}
  p.innerHTML=say;$('#t_open').hidden=false;
@@ -2754,6 +2780,23 @@ function tacRender(msg){
 // 打開或收起主角身邊那圈行動指令（不用整個重畫）
 function tRing(on){const T=B&&B.tac;if(!T)return;T.cmd=on?1:0;const tb=$('.tbat');if(tb)tb.classList.toggle('cmdon',!!on);const hd=$('#thud');if(hd)hd.setAttribute('aria-hidden',on?'false':'true');const r=$('#tring');if(r)r.classList.toggle('off',!on);const b=$('#t_open');if(b)b.textContent=on?'收起指令':'展開指令';if(on){T.focus=['me'];tFit()}}
 function tEnd(){const T=B.tac;T.turn=null;T.cmd=0;T.mode='menu';T.sk=null;T.tgt=null;tacRender()}
+// 推薦行動：輪到主角時算一次（tacRender 每次重算），回傳 {id: 指令按鈕 id, n: 指令名稱, why: 一句理由}
+// 順序：血少先補（招式→藥→防禦）→ 招式打得到就用招式 → 普通攻擊打得到就攻擊（挑血最少的）→ 還沒走就移動靠近 → 靈力少就調息 → 防禦
+function tRec(){
+ const T=B&&B.tac,me=tHero();if(!T||!me||T.turn!==me)return null;const fo=tFoes();if(!fo.length)return null;
+ const hpR=me.hp/me.max,ss=typeof mySkills==='function'?mySkills():[],near=fo.slice().sort((a,b)=>dist(a,me)-dist(b,me)||a.hp-b.hp);
+ const heal=ss.find(s=>s.t==='heal'&&B.mp>=s.mp),atk=ss.filter(s=>s.t!=='heal'&&s.t!=='guard'&&B.mp>=s.mp&&fo.some(f=>dist(f,me)<=s.r));
+ const inR=fo.filter(f=>dist(f,me)<=1).sort((a,b)=>a.hp-b.hp);
+ if(hpR<TAC.recLow){const pct=Math.round(hpR*100);
+  if(heal)return {id:'t_sk',n:'招式',why:`血量剩 ${pct}%，先用「${heal.n}」補血`};
+  if((S.bag.potion||0)>0)return {id:'t_item',n:'道具',why:`血量剩 ${pct}%，先喝療傷藥`};
+  if(inR.length||fo.some(f=>dist(f,me)<=2))return {id:'t_def',n:'防禦',why:`血量剩 ${pct}%，又沒有藥，先防禦把傷害減半`}}
+ if(atk.length){const sk=atk[0],t=fo.filter(f=>dist(f,me)<=sk.r).sort((a,b)=>a.hp-b.hp)[0];return {id:'t_sk',n:'招式',why:`「${sk.n}」打得到${t.name}`}}
+ if(inR.length)return {id:'t_atk',n:'攻擊',why:`${inR[0].name}就在旁邊`};
+ if(!T.moved)return {id:'t_mv',n:'移動',why:`離${near[0].name}還有 ${dist(near[0],me)} 格，先走過去`};
+ if(B.mp<mpMax()*.5)return {id:'t_rest',n:'調息',why:'這回合打不到敵人，先回靈力'};
+ return {id:'t_def',n:'防禦',why:'這回合打不到敵人，先防禦'};
+}
 function tTargets(sk){
  const me=tHero();
  if(sk&&(sk.t==='heal'||sk.t==='guard'))return tAllies().filter(u=>dist(u,me)<=sk.r);
@@ -2761,7 +2804,7 @@ function tTargets(sk){
 }
 function tCell(x,y){
  const T=B&&B.tac;if(!T||T.over||B.q)return;if(T.turn!==tHero())return tInfo(x,y);const me=tHero();
- if(T.mode==='move'){const m=tReach(me,me.mv);if(!m.has(x+','+y)||(x===me.x&&y===me.y))return;me.x=x;me.y=y;T.moved=1;T.mode='menu';tacRender(x===0?'你站上撤退格了，現在可以逃跑。':onHigh(me)?'你站上高地了，這裡出招威力 +20%。':'');return}
+ if(T.mode==='move'){const m=tReach(me,me.mv);if(!m.has(x+','+y)||(x===me.x&&y===me.y))return;me.x=x;me.y=y;T.moved=1;T.mode='menu';if(TAC.autoCmd)T.cmd=1;tacRender(x===0?'你站上撤退格了，現在可以逃跑。':onHigh(me)?'你站上高地了，這裡出招威力 +20%。':'');return}
  if(T.mode==='target'){const t=tTargets(T.sk).find(u=>u.x===x&&u.y===y);if(t)tacAsk(t,T.sk);return}
  if(T.mode==='menu'){if(x===me.x&&y===me.y)return tRing(!T.cmd);if(T.cmd)tRing(0)}
  tInfo(x,y);
@@ -2787,7 +2830,7 @@ function tDuel(tgt){
  d.innerHTML=`<div class="dside dme" style="--fh:${DUEL.fig.me*100}%">${duelTag(me)}<div class="dfig" style="--dash:${DUEL.dash}"><img src="${duelSrc(me,'idle')}" alt="" draggable="false"></div></div><div class="dvs" aria-hidden="true">VS</div><div class="dside dfoe" style="--fh:${(tgt.f.boss?DUEL.fig.boss:DUEL.fig.foe)*100}%">${duelTag(tgt)}<div class="dfig"><img src="${duelSrc(tgt,'idle')}" alt="" draggable="false" ${tgt.f.fl?`style="filter:${tgt.f.fl}"`:''}></div></div><div class="dburst" aria-hidden="true"></div>`;
  st.appendChild(d);st.classList.add('duel');tDuelFit();
 }
-function tDuelFit(){const d=$('#tduel'),p=$('#panel');if(!d||!p)return;const h=p.offsetHeight;if(h)d.style.bottom=h+'px'}
+function tDuelFit(){const d=$('#tduel'),p=$('#panel');if(!d||!p)return;const h=p.offsetHeight;if(h)d.style.bottom=h+'px';const th=$('.tbat .thead');d.style.top=(th&&th.offsetHeight||0)+'px'}
 // 播答題結果：ok 攻擊成功、否則攻擊失敗
 function tDuelPlay(ok,ctx){
  const d=$('#tduel');if(!d)return;const me=tHero(),t=ctx.tgt;
@@ -3072,6 +3115,7 @@ function settings(){
  shell(`<div class="sec"><div class="card2"><h3>戰鬥速度</h3>${seg2('bsp',[['slow','慢'],['normal','標準'],['fast','快']],S.bspd||'normal')}<p class="note" style="margin:0">控制陣戰裡行動條跑多快。輪到你的時候時間一定會停下來，不用急。</p></div>
  <label class="opt" for="tm" style="margin-bottom:10px"><input type="checkbox" id="tm" ${S.timed?'checked':''}><span>限時挑戰<small>每題 30 秒，打倒宿敵多拿 1 個${GAME.gem}。</small></span></label>
  <label class="opt" for="calm" style="margin-bottom:10px"><input type="checkbox" id="calm" ${S.calm?'checked':''}><span>減少動態<small>關掉開寶箱、晃動、飄字這些動畫。裝置有開「減少動態」時也會自動關掉。</small></span></label>
+ <div class="card2 uzc"><h3>畫面比例：<span id="uzn">${Math.round(UZ*100)}%</span></h3>${seg2('uz',UZOOM.v.map((v,i)=>[String(v),UZOOM.n[i]]),S.uz==null?'auto':String(S.uz))}<p class="note" style="margin:4px 0 0">手機開了放大顯示或大字時，整個遊戲會變大、按鈕擠在一起，選小一點就能縮回正常。「自動」會在偵測到放大時自動縮回${uzDetect()>1?`（現在偵測到放大約 ${Math.round(uzDetect()*100)}%）`:''}。</p></div>
  <div class="card2 tsp"><h3>文字排版間距：<span id="tspn">${TSPACE.n[spIdx()]}</span></h3><input type="range" id="tsp" min="0" max="${TSPACE.v.length-1}" step="1" value="${spIdx()}" aria-label="文字排版間距" aria-valuetext="${TSPACE.n[spIdx()]}"><div class="tk"><span>緊密</span><span>寬鬆</span></div><p class="note" style="margin:4px 0 0">調整題目和提示的行距、留白。拉了馬上看得到下面的範例。</p><div class="pv"><div class="q">小明買了 3 包糖，每包 12 顆，一共幾顆？</div><div class="chs"><div class="ch">36 顆</div><div class="ch">15 顆</div></div></div></div>
  <p class="small" id="buildv" style="margin:0 0 10px;color:var(--soft)">原型版本：${BUILD}</p>
  <div class="card2"><h3>操作方式</h3><p style="margin:0;font-size:14px">畫面是斜角的 2.5D 視角，角色可以往任何方向走。<br>電腦：方向鍵或 WASD 走路，同時按兩個方向就斜著走；Enter、空白鍵或 Z 調查和對話，Esc 或 M 打開選單。<br>手機：畫面下方中間的搖桿往哪推就往哪走，推越遠走越快；右下角的「調查」按鈕對話；也可以直接點地面或點人物，角色會自己繞路走過去。走進建築的門口就會進去。<br>野外：怪都看得到，走過去碰到牠就開打。<br>陣戰：鏡頭在你背後往前看，敵人在前方。輪到你時先選動作，再點亮起來的格子。</p></div>
@@ -3081,6 +3125,7 @@ function settings(){
  $('#bsp').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.bspd=b.dataset.v;save();settings()});
  $('#tm').onchange=e=>{S.timed=e.target.checked;save()};
  $('#calm').onchange=e=>{S.calm=e.target.checked;calmApply();save()};
+ $('#uz').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;S.uz=v==='auto'?null:+v;S.uzAsked=1;save();uzApply();settings()});
  $('#tsp').oninput=e=>{S.tsp=+e.target.value;spApply();const n=TSPACE.n[spIdx()];$('#tspn').textContent=n;e.target.setAttribute('aria-valuetext',n)};$('#tsp').onchange=()=>save();
 }
 /* ---------- 集會所・組隊 ---------- */
@@ -3244,10 +3289,10 @@ function report(){
 }
 
 /* ---------- boot ---------- */
-function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
