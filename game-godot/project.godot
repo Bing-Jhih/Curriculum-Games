@@ -1,0 +1,31 @@
+; Godot 專案設定（裂界聯軍 Godot 試作）
+; 用 Godot 4.4 以上開（建議 4.8），GL Compatibility 繪圖，之後可以匯出網頁版。
+
+config_version=5
+
+[application]
+
+config/name="裂界聯軍 Godot 試作"
+config/description="台灣課綱回合制 RPG：網頁原型的 Godot 4 版（先不接後端，題庫放本地 JSON）"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Cfg="*res://scripts/config.gd"
+QB="*res://scripts/question_bank.gd"
+GS="*res://scripts/game_state.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

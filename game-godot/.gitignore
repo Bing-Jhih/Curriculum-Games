@@ -1,0 +1,5 @@
+# Godot 開專案時自動產生的快取、匯入檔，不用進 git
+.godot/
+*.import
+export_presets.cfg
+/build/

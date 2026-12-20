@@ -16,6 +16,7 @@
 - `game-prototype/CHANGELOG.md`：版本紀錄，新版在最上面
 - `docs/企劃書.md`：遊戲企劃書（由 Claude Doc 匯出）
 - `exports/`：素材總表（角色、地形建築、道具圖示）
+- `game-godot/`：Godot 4 試作版（只在 godot-test-dev 分支），怎麼開和跑測試寫在 `game-godot/README.md`
 
 ## 在本機開啟原型
 
