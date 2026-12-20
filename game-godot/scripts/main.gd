@@ -11,8 +11,6 @@ var battle
 var overlay
 var _fight_mon: Dictionary = {}
 
-const GAME_FONT := "res://fonts/game_font.ttf"
-const GAME_FONT_FB := "res://fonts/game_font_fallback.ttf"   # 補 − ⌫ 這幾個中文字型沒有的符號
 const SHORT_WIDE := 600.0    # 大螢幕：短邊當成幾個邏輯像素（桌機 1280×720 會放大 1.2 倍）
 const SHORT_PHONE := 460.0   # 手機：短邊當成幾個邏輯像素（iPhone 直拿字大約 17px）
 
@@ -32,19 +30,7 @@ func _fit_screen() -> void:
 
 
 func _ready() -> void:
-	var th := Theme.new()
-	# 網頁版讀不到系統字型：有 res://fonts/game_font.ttf（本機自己放的中文字型）就用它，沒有就用系統字型
-	if ResourceLoader.exists(GAME_FONT):
-		var gf: Font = load(GAME_FONT)
-		if ResourceLoader.exists(GAME_FONT_FB):
-			gf.fallbacks = [load(GAME_FONT_FB)]
-		th.default_font = gf
-	else:
-		var font := SystemFont.new()
-		font.font_names = PackedStringArray(["Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", "sans-serif"])
-		th.default_font = font
-	th.default_font_size = 20
-	get_tree().root.theme = th
+	get_tree().root.theme = Cfg.ui_theme
 	get_tree().root.size_changed.connect(_fit_screen)
 	_fit_screen()
 	RenderingServer.set_default_clear_color(Color(0.13, 0.16, 0.2))
@@ -71,6 +57,7 @@ func show_title() -> void:
 func _layer(ctrl: Control) -> CanvasLayer:
 	var l := CanvasLayer.new()
 	l.layer = 5
+	ctrl.theme = Cfg.ui_theme
 	l.add_child(ctrl)
 	add_child(l)
 	return l

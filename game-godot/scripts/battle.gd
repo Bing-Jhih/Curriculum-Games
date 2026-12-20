@@ -50,6 +50,7 @@ var reso := ""
 var _tex: Dictionary = {}
 var _cam: Camera2D
 var _hud: CanvasLayer
+var _ui: Control
 var _hp_label: Label
 var _rec: Label
 var _cmd: GridContainer
@@ -1139,6 +1140,7 @@ func _draw_tile(x: int, y: int, t: String, sc: float, col: Color) -> void:
 
 func pop(u: Dictionary, text: String, col: Color) -> void:
 	var l := Label.new()
+	l.theme = Cfg.ui_theme
 	l.text = text
 	l.add_theme_font_size_override("font_size", 24)
 	l.add_theme_color_override("font_color", col)
@@ -1157,10 +1159,12 @@ func pop(u: Dictionary, text: String, col: Color) -> void:
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	add_child(_hud)
+	_ui = Cfg.ui_root()
+	_hud.add_child(_ui)
 	var tl := PanelContainer.new()
 	tl.position = Vector2(12, 12)
 	tl.add_theme_stylebox_override("panel", _glass())
-	_hud.add_child(tl)
+	_ui.add_child(tl)
 	var tv := VBoxContainer.new()
 	tl.add_child(tv)
 	_hp_label = Label.new()
@@ -1177,7 +1181,7 @@ func _build_hud() -> void:
 	_cmd.position = Vector2(12, 130)
 	_cmd.add_theme_constant_override("h_separation", 6)
 	_cmd.add_theme_constant_override("v_separation", 6)
-	_hud.add_child(_cmd)
+	_ui.add_child(_cmd)
 	for pair in [["move", "移動"], ["attack", "攻擊"], ["card", "卡牌"], ["defend", "防禦"], ["wait", "待機"], ["rest", "調息"], ["flee", "逃跑"], ["cancel", "返回"]]:
 		var b := Button.new()
 		b.text = pair[1]
@@ -1191,7 +1195,7 @@ func _build_hud() -> void:
 	zb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	zb.offset_right = -12
 	zb.offset_top = 12
-	_hud.add_child(zb)
+	_ui.add_child(zb)
 	for pair2 in [["－", 1.0 / 1.2], ["＋", 1.2]]:
 		var zbtn := Button.new()
 		zbtn.text = pair2[0]
@@ -1206,7 +1210,7 @@ func _build_hud() -> void:
 	_order.offset_left = 12
 	_order.offset_bottom = -12
 	_order.add_theme_constant_override("separation", 2)
-	_hud.add_child(_order)
+	_ui.add_child(_order)
 	# 右下：戰鬥紀錄（最新一條最亮）
 	_log = VBoxContainer.new()
 	_log.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1215,7 +1219,7 @@ func _build_hud() -> void:
 	_log.offset_right = -12
 	_log.offset_bottom = -12
 	_log.custom_minimum_size = Vector2(_log_w(), 0)
-	_hud.add_child(_log)
+	_ui.add_child(_log)
 	# 下方面板：攻擊配卡、輔助卡、結算
 	_bottom = PanelContainer.new()
 	_bottom.add_theme_stylebox_override("panel", _glass())
@@ -1225,7 +1229,7 @@ func _build_hud() -> void:
 	_bottom.offset_bottom = -12
 	_bottom.custom_minimum_size = Vector2(minf(960.0, Cfg.view_size().x - 16.0), 0)
 	_bottom.visible = false
-	_hud.add_child(_bottom)
+	_ui.add_child(_bottom)
 	_bottom_box = VBoxContainer.new()
 	_bottom.add_child(_bottom_box)
 	# 對峙：上方 20%
@@ -1236,7 +1240,7 @@ func _build_hud() -> void:
 	_duel.anchor_top = 0.0
 	_duel.anchor_bottom = 0.2
 	_duel.visible = false
-	_hud.add_child(_duel)
+	_ui.add_child(_duel)
 	var dh := HBoxContainer.new()
 	dh.alignment = BoxContainer.ALIGNMENT_CENTER
 	dh.add_theme_constant_override("separation", 40)
@@ -1267,7 +1271,7 @@ func _build_hud() -> void:
 	_qp.offset_bottom = -8
 	_qp.visible = false
 	_qp.answered.connect(on_answered)
-	_hud.add_child(_qp)
+	_ui.add_child(_qp)
 
 
 func _zoom_by(f: float) -> void:

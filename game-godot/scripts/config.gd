@@ -4,6 +4,8 @@ extends Node
 ## Godot 版自己的數字寫在下面。
 
 const PROTO_PATH := "res://data/proto.json"
+const GAME_FONT := "res://fonts/game_font.ttf"
+const GAME_FONT_FB := "res://fonts/game_font_fallback.ttf"   # 補 − ⌫ 這幾個中文字型沒有的符號
 
 # Godot 版自己的設定
 const GRADES := [3, 5, 7]                       # 這版能選的年級：小三、小五、國一
@@ -35,10 +37,40 @@ var CARDDEF: Array = []
 var DRIVES: Array = []
 var CSRC: Dictionary = {}
 var build := ""
+var ui_theme: Theme                             # 全部介面共用的主題（字型）。CanvasLayer 會擋住主題往下傳，所以每個畫面的根節點都要自己套
 
 
 func _ready() -> void:
 	load_proto()
+	ui_theme = make_theme()
+
+
+## 網頁版讀不到系統字型：有 res://fonts/game_font.ttf（本機自己放的中文字型）就用它，沒有就用系統字型
+func make_theme() -> Theme:
+	var th := Theme.new()
+	if ResourceLoader.exists(GAME_FONT):
+		var gf: FontFile = load(GAME_FONT)
+		if ResourceLoader.exists(GAME_FONT_FB):
+			var fb: Font = load(GAME_FONT_FB)
+			gf.fallbacks = [fb]
+		th.default_font = gf
+		ThemeDB.fallback_font = gf
+	else:
+		var font := SystemFont.new()
+		font.font_names = PackedStringArray(["Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", "sans-serif"])
+		th.default_font = font
+	th.default_font_size = 20
+	ThemeDB.fallback_font_size = 20
+	return th
+
+
+## 放在 CanvasLayer 底下的介面根節點：滿版、不擋點擊、套上共用主題
+func ui_root() -> Control:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.theme = ui_theme
+	return c
 
 
 func load_proto() -> void:

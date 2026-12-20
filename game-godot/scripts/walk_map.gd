@@ -45,11 +45,13 @@ var objs: Array = []
 var busy := false
 var respawn_at: Array = []
 var msg_on_enter := ""
+var _pending: Dictionary = {}       # 點了建築或 NPC：走到旁邊後直接打開
 var calm_until := 0                # 逃跑後幾毫秒內碰到怪不會開打（原型 F.calm）
 
 var _tex: Dictionary = {}
 var _cam: Camera2D
 var _hud: CanvasLayer
+var _ui: Control
 var _stat: Label
 var _place: Label
 var _note_panel: PanelContainer
@@ -294,6 +296,11 @@ func _process(delta: float) -> void:
 	else:
 		walking = 0.0
 	_cam.position = iso(hero)
+	if not _pending.is_empty() and path.is_empty():
+		var o := _pending
+		_pending = {}
+		if _obj_dist(o) <= Cfg.PROMPT_R + 0.3:
+			_do_act(o)
 	_check_contact()
 	_check_prompt()
 	_update_hud()
@@ -389,7 +396,12 @@ func _hide_prompt() -> void:
 
 
 func _on_prompt_yes() -> void:
-	var o := _prompt_obj
+	_do_act(_prompt_obj)
+
+
+func _do_act(o: Dictionary) -> void:
+	if o.is_empty():
+		return
 	_declined[objs.find(o)] = o
 	_hide_prompt()
 	var act: String = o.get("act", "")
@@ -430,7 +442,45 @@ func _unhandled_input(event: InputEvent) -> void:
 				if Time.get_ticks_msec() - _note_t > 250:
 					_note_panel.visible = false
 				return
-			_go_to(inv(get_global_mouse_position()))
+			_on_tap(get_global_mouse_position())
+
+
+## 點地圖：點到建築、NPC、告示牌就走到旁邊並打開；點地面就走過去
+func _on_tap(screen: Vector2) -> void:
+	var w := inv(screen)
+	var cell := Vector2i(int(round(w.x)), int(round(w.y)))
+	var hit: Dictionary = {}
+	for o in objs:
+		if not o.has("act"):
+			continue
+		var inside: bool = cell.x >= int(o["bx"]) and cell.x < int(o["bx"]) + int(o["bw"]) and cell.y >= int(o["by_"]) and cell.y < int(o["by_"]) + int(o["bh"])
+		if inside or _obj_rect(o).has_point(screen):
+			hit = o
+			break
+	if hit.is_empty():
+		_pending = {}
+		_go_to(w)
+		return
+	if _obj_dist(hit) <= Cfg.PROMPT_R:
+		path = []
+		_do_act(hit)
+		return
+	# 走到建築旁邊離你最近、走得到的格子
+	var best := Vector2i(-999, -999)
+	var best_d := 1e9
+	for yy in range(int(hit["by_"]) - 1, int(hit["by_"]) + int(hit["bh"]) + 1):
+		for xx in range(int(hit["bx"]) - 1, int(hit["bx"]) + int(hit["bw"]) + 1):
+			if not passable(xx, yy):
+				continue
+			var d := hero.distance_to(Vector2(xx, yy))
+			if d < best_d:
+				best_d = d
+				best = Vector2i(xx, yy)
+	if best.x == -999:
+		return
+	_go_to(Vector2(best))
+	if not path.is_empty():
+		_pending = hit
 
 
 func _go_to(target: Vector2) -> void:
@@ -494,12 +544,17 @@ func _draw() -> void:
 		items.append({"d": bp.x + bp.y, "k": "boss", "m": boss})
 	items.append({"d": hero.x + hero.y + 0.01, "k": "hero"})
 	items.sort_custom(func(a, b): return float(a["d"]) < float(b["d"]))
+	var hero_drawn := false
+	var hero_box := Rect2(iso(hero) - Vector2(16, 60), Vector2(32, 56))
 	for it in items:
 		var k: String = it["k"]
 		if k == "wall":
 			_wall(it["c"])
 		elif k == "obj":
-			_draw_obj(it["o"])
+			# 主角走到建築、樹後面時，擋在前面的東西變半透明（原型 seeThru）
+			var o2: Dictionary = it["o"]
+			var see := hero_drawn and _obj_rect(o2).intersects(hero_box)
+			_draw_obj(o2, Color(1, 1, 1, 0.45) if see else Color.WHITE)
 		elif k == "mon":
 			var m2: Dictionary = it["m"]
 			_sprite(str(m2["foe"]["art"]), iso(m2["pos"]), 54.0, Color.WHITE)
@@ -507,6 +562,7 @@ func _draw() -> void:
 			var m3: Dictionary = it["m"]
 			_sprite(str(m3["foe"]["art"]), iso(m3["pos"]), 96.0, Color.WHITE if barrier_open else Color(0.7, 0.7, 0.8))
 		else:
+			hero_drawn = true
 			var bob := sin(walking * 14.0) * 2.0 if walking > 0.0 else 0.0
 			_sprite(_hero_tex(), iso(hero) + Vector2(0, bob - 2), 64.0, Color.WHITE)
 
@@ -559,30 +615,23 @@ func _sprite(nm: String, foot: Vector2, h: float, col: Color, flip := false) -> 
 		draw_texture_rect(tx, Rect2(foot - Vector2(size.x / 2, size.y), size), false, col)
 
 
-func _draw_obj(o: Dictionary) -> void:
-	if not o.has("tex"):
-		return
-	var nm: String = o["tex"]
+## 建築、擺設在畫面上的位置和大小（畫圖、點擊、半透明判斷都用這個）
+func _obj_rect(o: Dictionary) -> Rect2:
+	if not o.has("tex") or o.has("farm") or o.get("edge", 0):
+		return Rect2()
+	var tx := get_tex(str(o["tex"]))
+	if tx == null:
+		return Rect2()
 	var bx := int(o["bx"])
 	var by := int(o["by_"])
 	var bw := int(o["bw"])
 	var bh := int(o["bh"])
-	var tx := get_tex(nm)
-	if tx == null:
-		return
-	if o.has("farm"):
-		for yy in range(by, by + bh):
-			for xx in range(bx, bx + bw):
-				_sprite(nm, iso(Vector2(xx, yy)) + Vector2(0, 6), 22.0, Color.WHITE)
-		return
-	if o.get("edge", 0):
-		for xx in range(bx, bx + bw):
-			_sprite(nm, iso(Vector2(xx, by)) + Vector2(0, 8), 22.0, Color.WHITE)
-		return
 	if o.has("npc"):
-		_sprite(nm, iso(Vector2(bx, by)) + Vector2(0, 6), 70.0, Color.WHITE)
-		return
-	var flip := bool(o.get("flip", 0))
+		var h0 := 70.0
+		var w0 := tx.get_width() * h0 / tx.get_height()
+		var foot0 := iso(Vector2(bx, by)) + Vector2(0, 6)
+		return Rect2(foot0 - Vector2(w0 / 2, h0), Vector2(w0, h0))
+	var nm: String = o["tex"]
 	if Cfg.ISOART.has(nm):
 		# 斜角素材：[底部尖角 x、往左下角的寬、往右下角的寬、圖寬、圖高]；底部尖角對齊腳下格子最下面的角
 		var a: Array = Cfg.ISOART[nm]
@@ -590,26 +639,46 @@ func _draw_obj(o: Dictionary) -> void:
 		var lw := float(a[1])
 		var rw := float(a[2])
 		var tipx := float(a[0])
-		if flip:
+		if bool(o.get("flip", 0)):
 			tipx = float(a[3]) - tipx
 			var tmp := lw
 			lw = rw
 			rw = tmp
 		var s := (bw * Cfg.ISO_X + bh * Cfg.ISO_X) / (lw + rw)
 		var size := Vector2(float(a[3]) * s, float(a[4]) * s)
-		var pos := bottom - Vector2(tipx * s, size.y)
-		if flip:
-			draw_set_transform(Vector2(pos.x + size.x, pos.y), 0.0, Vector2(-1, 1))
-			draw_texture_rect(tx, Rect2(Vector2.ZERO, size), false)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			draw_texture_rect(tx, Rect2(pos, size), false)
-		return
+		return Rect2(bottom - Vector2(tipx * s, size.y), size)
 	# 一般素材：腳底放在擋住格子的中間，寬度照 w（格）
 	var foot := iso(Vector2(bx + (bw - 1) / 2.0, by + (bh - 1) / 2.0)) + Vector2(0, Cfg.ISO_Y * 0.6)
 	var wpx := float(o.get("w", bw)) * Cfg.ISO_X * 1.4
 	var h := wpx * tx.get_height() / tx.get_width()
-	_sprite(nm, foot, h, Color.WHITE, flip)
+	return Rect2(foot - Vector2(wpx / 2, h), Vector2(wpx, h))
+
+
+func _draw_obj(o: Dictionary, col: Color = Color.WHITE) -> void:
+	if not o.has("tex"):
+		return
+	var nm: String = o["tex"]
+	var tx := get_tex(nm)
+	if tx == null:
+		return
+	var bx := int(o["bx"])
+	var by := int(o["by_"])
+	if o.has("farm"):
+		for yy in range(by, by + int(o["bh"])):
+			for xx in range(bx, bx + int(o["bw"])):
+				_sprite(nm, iso(Vector2(xx, yy)) + Vector2(0, 6), 22.0, col)
+		return
+	if o.get("edge", 0):
+		for xx in range(bx, bx + int(o["bw"])):
+			_sprite(nm, iso(Vector2(xx, by)) + Vector2(0, 8), 22.0, col)
+		return
+	var r := _obj_rect(o)
+	if bool(o.get("flip", 0)):
+		draw_set_transform(Vector2(r.position.x + r.size.x, r.position.y), 0.0, Vector2(-1, 1))
+		draw_texture_rect(tx, Rect2(Vector2.ZERO, r.size), false, col)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_texture_rect(tx, r, false, col)
 
 
 func _hero_tex() -> String:
@@ -626,10 +695,12 @@ func _hero_tex() -> String:
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	add_child(_hud)
+	_ui = Cfg.ui_root()
+	_hud.add_child(_ui)
 	var top := PanelContainer.new()
 	top.position = Vector2(12, 12)
 	top.add_theme_stylebox_override("panel", _glass())
-	_hud.add_child(top)
+	_ui.add_child(top)
 	var tv := VBoxContainer.new()
 	top.add_child(tv)
 	_place = Label.new()
@@ -643,7 +714,7 @@ func _build_hud() -> void:
 	btns.offset_left = -102
 	btns.offset_top = 12
 	btns.offset_right = -12
-	_hud.add_child(btns)
+	_ui.add_child(btns)
 	var bc := Button.new()
 	bc.text = "卡牌"
 	bc.custom_minimum_size = Vector2(90, 42)
@@ -662,7 +733,7 @@ func _build_hud() -> void:
 	_note_panel.custom_minimum_size = Vector2(nw, 0)
 	_note_panel.visible = false
 	_note_panel.gui_input.connect(_on_note_input)
-	_hud.add_child(_note_panel)
+	_ui.add_child(_note_panel)
 	var nv := VBoxContainer.new()
 	nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note_panel.add_child(nv)
@@ -688,7 +759,7 @@ func _build_hud() -> void:
 	_prompt.offset_right = 200
 	_prompt.offset_bottom = -30
 	_prompt.visible = false
-	_hud.add_child(_prompt)
+	_ui.add_child(_prompt)
 	var ph := HBoxContainer.new()
 	ph.alignment = BoxContainer.ALIGNMENT_CENTER
 	ph.add_theme_constant_override("separation", 12)
@@ -710,7 +781,7 @@ func _build_hud() -> void:
 	_gate_box.add_theme_stylebox_override("panel", _glass())
 	_center(_gate_box)
 	_gate_box.visible = false
-	_hud.add_child(_gate_box)
+	_ui.add_child(_gate_box)
 	var gv := VBoxContainer.new()
 	gv.add_theme_constant_override("separation", 10)
 	_gate_box.add_child(gv)
@@ -757,7 +828,8 @@ func _glass() -> StyleBoxFlat:
 func _update_hud() -> void:
 	var nm: String = Cfg.GAME.get("city", "交界城") if map_id == "town" else str(Cfg.world(map_id).get("name", ""))
 	_place.text = "%s　%s" % [nm, Cfg.GRADE_NAME.get(GS.grade, "")]
-	var s := "Lv %d　HP %d/%d　經驗 %d/%d　卡塵 %d" % [GS.lv, GS.hp, GS.hp_max(), GS.xp, GS.exp_need(), GS.dust]
+	var fmt := "Lv %d　HP %d/%d\n經驗 %d/%d　卡塵 %d" if Cfg.narrow() else "Lv %d　HP %d/%d　經驗 %d/%d　卡塵 %d"
+	var s := fmt % [GS.lv, GS.hp, GS.hp_max(), GS.xp, GS.exp_need(), GS.dust]
 	if map_id != "town":
 		s += "\n打贏 %d/%d 場%s" % [mini(wins, int(Cfg.FIELD.get("wins", 3))), int(Cfg.FIELD.get("wins", 3)), "　結界已打開" if barrier_open else ""]
 	_stat.text = s
