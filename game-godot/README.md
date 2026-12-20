@@ -10,6 +10,21 @@
 
 操作：方向鍵或 WASD 走路，也可以點地面；戰鬥時拖曳戰場、滾輪縮放；數字題可以直接打鍵盤，選擇題按 1–4。
 
+## 匯出網頁版（手機也能開）
+
+1. 在 Godot 的「編輯器 → 管理匯出範本」下載同版本的匯出範本。
+2. 中文字型：網頁版讀不到系統字型，要自己放一個字型檔成 `fonts/game_font.ttf`（建議 Noto Sans TC，SIL OFL 授權）。沒有這個檔時，電腦版會用系統字型，網頁版中文會變方塊。`fonts/` 不進 git。
+3. 匯出並整理（`export_presets.cfg` 已經有 Web 設定，單執行緒版，iPhone 也能跑）：
+
+```
+godot --headless --export-release "Web" build/web/index.html
+node tools/pack_web.js
+cd build/web
+python3 -m http.server 8000
+```
+
+然後在瀏覽器開 http://localhost:8000/ 。`pack_web.js` 會把 index.wasm、index.pck 轉成 base64 文字檔，方便放上 claude.ai 頁面；自己架站不跑這步也可以。
+
 ## 跑測試
 
 在這個資料夾：
@@ -38,5 +53,8 @@ godot --headless res://tests/run_tests.tscn
 - `scripts/cards_screen.gd`：卡牌頁（牌組、收藏、強化）
 - `data/questions.json`、`data/proto.json`：由 `tools/export_data.js` 從原型匯出
 - `assets/`：從原型複製過來、這版用得到的素材
+- `export_presets.cfg`：網頁版匯出設定
+- `tools/pack_web.js`：整理網頁版檔案
 - `tests/run_tests.gd`、`tests/run_tests.tscn`：所有測試
+- `*.gd.uid`：Godot 4.4 起每個腳本的編號檔，跟著腳本進 git
 - `CHANGELOG.md`：唯一的版本紀錄

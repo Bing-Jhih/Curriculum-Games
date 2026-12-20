@@ -1,5 +1,7 @@
 # Godot 開專案時自動產生的快取、匯入檔，不用進 git
 .godot/
 *.import
-export_presets.cfg
-/build/
+# 網頁版匯出的檔案（node tools/pack_web.js 整理過的也在這裡）
+build/
+# 網頁版用的中文字型（本機自己放，見 README）
+fonts/

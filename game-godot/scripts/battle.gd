@@ -92,7 +92,8 @@ func _ready() -> void:
 		u["dp"] = cell_pos(u["x"], u["y"])
 	card_init()
 	_cam = Camera2D.new()
-	_cam.zoom = Vector2(1.3, 1.3)
+	var z0 := clampf(Cfg.view_size().x / 820.0, 0.6, 1.3)
+	_cam.zoom = Vector2(z0, z0)
 	_cam.position_smoothing_enabled = true
 	_cam.position_smoothing_speed = 6.0
 	add_child(_cam)
@@ -1013,7 +1014,7 @@ func show_end(text: String, btn: String, result: String) -> void:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(600, 0)
+	l.custom_minimum_size = Vector2(minf(600.0, Cfg.view_size().x - 60.0), 0)
 	_bottom_box.add_child(l)
 	var b := Button.new()
 	b.text = btn
@@ -1168,7 +1169,7 @@ func _build_hud() -> void:
 	_rec.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	_rec.add_theme_font_size_override("font_size", 16)
 	_rec.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rec.custom_minimum_size = Vector2(380, 0)
+	_rec.custom_minimum_size = Vector2(minf(380.0, Cfg.view_size().x - 140.0), 0)
 	tv.add_child(_rec)
 	# 左側指令
 	_cmd = GridContainer.new()
@@ -1184,6 +1185,20 @@ func _build_hud() -> void:
 		b.pressed.connect(cmd.bind(pair[0]))
 		_cmd.add_child(b)
 		_cmd_btns[pair[0]] = b
+	# 右上：縮放（手機沒有滾輪）
+	var zb := HBoxContainer.new()
+	zb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	zb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	zb.offset_right = -12
+	zb.offset_top = 12
+	_hud.add_child(zb)
+	for pair2 in [["－", 1.0 / 1.2], ["＋", 1.2]]:
+		var zbtn := Button.new()
+		zbtn.text = pair2[0]
+		zbtn.custom_minimum_size = Vector2(48, 44)
+		zbtn.focus_mode = Control.FOCUS_NONE
+		zbtn.pressed.connect(_zoom_by.bind(float(pair2[1])))
+		zb.add_child(zbtn)
 	# 左下：行動順序
 	_order = VBoxContainer.new()
 	_order.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1199,7 +1214,7 @@ func _build_hud() -> void:
 	_log.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_log.offset_right = -12
 	_log.offset_bottom = -12
-	_log.custom_minimum_size = Vector2(440, 0)
+	_log.custom_minimum_size = Vector2(_log_w(), 0)
 	_hud.add_child(_log)
 	# 下方面板：攻擊配卡、輔助卡、結算
 	_bottom = PanelContainer.new()
@@ -1208,6 +1223,7 @@ func _build_hud() -> void:
 	_bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bottom.offset_bottom = -12
+	_bottom.custom_minimum_size = Vector2(minf(960.0, Cfg.view_size().x - 16.0), 0)
 	_bottom.visible = false
 	_hud.add_child(_bottom)
 	_bottom_box = VBoxContainer.new()
@@ -1254,12 +1270,22 @@ func _build_hud() -> void:
 	_hud.add_child(_qp)
 
 
+func _zoom_by(f: float) -> void:
+	var zr: Array = Cfg.TAC.get("zoom", [0.5, 2])
+	var z := clampf(_cam.zoom.x * f, float(zr[0]), float(zr[1]))
+	_cam.zoom = Vector2(z, z)
+
+
 func _glass() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.1, 0.12, 0.16, 0.78)
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(10)
 	return sb
+
+
+func _log_w() -> float:
+	return minf(440.0, Cfg.view_size().x - 200.0)
 
 
 func add_log(s: String) -> void:
@@ -1277,7 +1303,7 @@ func add_log(s: String) -> void:
 		var l := Label.new()
 		l.text = log_lines[i]
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(440, 0)
+		l.custom_minimum_size = Vector2(_log_w(), 0)
 		l.add_theme_color_override("font_color", Color(1, 0.93, 0.7) if i == 0 else Color.WHITE)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		l.add_theme_constant_override("outline_size", 5)
@@ -1366,17 +1392,24 @@ func _render_bottom() -> void:
 	for c in _bottom_box.get_children():
 		c.queue_free()
 	var my_turn := turn_id == "me" and not over
+	_log.visible = true
+	_order.visible = true
 	if not my_turn or (mode != "attack" and mode != "card"):
 		_bottom.visible = false
 		return
 	_bottom.visible = true
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	if Cfg.narrow():
+		_log.visible = false
+		_order.visible = false
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
 	_bottom_box.add_child(row)
 	if mode == "attack":
 		var tip := Label.new()
 		tip.text = "選普通攻擊或一張攻擊卡，再點亮黃框的敵人（射程 %d）。答對卡上那個單元的題目才發動。" % attack_range()
 		tip.add_theme_font_size_override("font_size", 15)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bottom_box.add_child(tip)
 		var nb_ := _card_button({"n": "普通攻擊", "c": 0, "d": "造成 100% 傷害，答對卡能 +1", "ic": "c_atk", "w": world_id}, attack_card == "", false)
 		nb_.pressed.connect(_pick_attack.bind(""))
@@ -1391,6 +1424,7 @@ func _render_bottom() -> void:
 		var na := attack_cards().size()
 		tip2.text = "點一張輔助卡打出，要答對卡上單元的題目。%s" % ("另外 %d 張攻擊卡在「攻擊」裡用。" % na if na > 0 else "")
 		tip2.add_theme_font_size_override("font_size", 15)
+		tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_bottom_box.add_child(tip2)
 		for id in support_cards():
 			var c2 := GS.card_of(id)
@@ -1412,7 +1446,7 @@ func _pick_attack(id: String) -> void:
 ## 卡面：上緣顏色分世界，左上是卡能，下方是說明和出題單元
 func _card_button(c: Dictionary, selected: bool, dis: bool) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(150, 150)
+	b.custom_minimum_size = Vector2(118, 150) if Cfg.narrow() else Vector2(150, 160)
 	b.disabled = dis
 	b.toggle_mode = false
 	var sb := StyleBoxFlat.new()

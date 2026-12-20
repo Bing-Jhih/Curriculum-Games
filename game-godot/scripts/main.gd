@@ -11,14 +11,42 @@ var battle
 var overlay
 var _fight_mon: Dictionary = {}
 
+const GAME_FONT := "res://fonts/game_font.ttf"
+const GAME_FONT_FB := "res://fonts/game_font_fallback.ttf"   # 補 − ⌫ 這幾個中文字型沒有的符號
+const SHORT_WIDE := 600.0    # 大螢幕：短邊當成幾個邏輯像素（桌機 1280×720 會放大 1.2 倍）
+const SHORT_PHONE := 460.0   # 手機：短邊當成幾個邏輯像素（iPhone 直拿字大約 17px）
+
+
+## 依螢幕大小決定介面縮放：短邊固定成幾個邏輯像素，手機和電腦的字都看得清楚
+func _fit_screen() -> void:
+	var root := get_tree().root
+	var px := Vector2(root.size)
+	if px.x <= 0 or px.y <= 0:
+		return
+	var sc := maxf(1.0, DisplayServer.screen_get_scale())
+	var css := px / sc
+	var short := minf(css.x, css.y)
+	var want := SHORT_WIDE if short >= 700.0 else SHORT_PHONE
+	var k := want / short
+	root.content_scale_size = Vector2i(int(round(css.x * k)), int(round(css.y * k)))
+
 
 func _ready() -> void:
 	var th := Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", "sans-serif"])
-	th.default_font = font
+	# 網頁版讀不到系統字型：有 res://fonts/game_font.ttf（本機自己放的中文字型）就用它，沒有就用系統字型
+	if ResourceLoader.exists(GAME_FONT):
+		var gf: Font = load(GAME_FONT)
+		if ResourceLoader.exists(GAME_FONT_FB):
+			gf.fallbacks = [load(GAME_FONT_FB)]
+		th.default_font = gf
+	else:
+		var font := SystemFont.new()
+		font.font_names = PackedStringArray(["Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", "sans-serif"])
+		th.default_font = font
 	th.default_font_size = 20
 	get_tree().root.theme = th
+	get_tree().root.size_changed.connect(_fit_screen)
+	_fit_screen()
 	RenderingServer.set_default_clear_color(Color(0.13, 0.16, 0.2))
 	show_title()
 

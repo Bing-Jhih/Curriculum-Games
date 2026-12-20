@@ -14,13 +14,13 @@ var _trial_id := ""
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0.1, 0.12, 0.17)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var m := MarginContainer.new()
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		m.add_theme_constant_override("margin_" + side, 16)
 	add_child(m)
@@ -47,17 +47,17 @@ func _ready() -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	_grid = GridContainer.new()
-	_grid.columns = 4
+	_grid.columns = maxi(1, int((Cfg.view_size().x - 32.0) / 300.0))
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(_grid)
 	_qp = QuestionPanel.new()
-	_qp.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_qp.offset_left = 40
-	_qp.offset_right = -40
-	_qp.offset_top = 40
-	_qp.offset_bottom = -40
+	_qp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_qp.offset_left = 12
+	_qp.offset_right = -12
+	_qp.offset_top = 12
+	_qp.offset_bottom = -12
 	_qp.visible = false
 	_qp.answered.connect(_on_trial_answer)
 	add_child(_qp)
@@ -79,7 +79,7 @@ func _card_box(id: String) -> PanelContainer:
 	var own := GS.card_lv(id) > 0
 	var c := GS.card_of(id)
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(290, 0)
+	p.custom_minimum_size = Vector2(minf(290.0, Cfg.view_size().x - 40.0), 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.98, 0.95, 0.86) if own else Color(0.35, 0.36, 0.4)
 	sb.border_color = Color(0.75, 0.55, 0.2) if c.get("w", "") == "gear" else Color(0.2, 0.6, 0.65)

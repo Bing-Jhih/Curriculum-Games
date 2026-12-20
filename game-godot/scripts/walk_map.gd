@@ -69,7 +69,8 @@ func _ready() -> void:
 	W = grid[0].length() if H > 0 else 0
 	hero = Vector2(spawn)
 	_cam = Camera2D.new()
-	_cam.zoom = Vector2(1.5, 1.5)
+	var z := clampf(Cfg.view_size().x / 760.0, 0.8, 1.5)
+	_cam.zoom = Vector2(z, z)
 	_cam.position_smoothing_enabled = true
 	add_child(_cam)
 	_cam.make_current()
@@ -636,12 +637,12 @@ func _build_hud() -> void:
 	tv.add_child(_place)
 	_stat = Label.new()
 	tv.add_child(_stat)
-	var btns := HBoxContainer.new()
+	var btns := VBoxContainer.new()
 	btns.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	btns.offset_left = -320
+	btns.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	btns.offset_left = -102
 	btns.offset_top = 12
 	btns.offset_right = -12
-	btns.alignment = BoxContainer.ALIGNMENT_END
 	_hud.add_child(btns)
 	var bc := Button.new()
 	bc.text = "卡牌"
@@ -657,7 +658,8 @@ func _build_hud() -> void:
 	_note_panel = PanelContainer.new()
 	_note_panel.add_theme_stylebox_override("panel", _glass())
 	_center(_note_panel)
-	_note_panel.custom_minimum_size = Vector2(520, 0)
+	var nw := minf(520.0, Cfg.view_size().x - 32.0)
+	_note_panel.custom_minimum_size = Vector2(nw, 0)
 	_note_panel.visible = false
 	_note_panel.gui_input.connect(_on_note_input)
 	_hud.add_child(_note_panel)
@@ -666,7 +668,7 @@ func _build_hud() -> void:
 	_note_panel.add_child(nv)
 	_note_label = Label.new()
 	_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note_label.custom_minimum_size = Vector2(500, 0)
+	_note_label.custom_minimum_size = Vector2(nw - 24.0, 0)
 	_note_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nv.add_child(_note_label)
 	var nh := Label.new()
@@ -719,7 +721,7 @@ func _build_hud() -> void:
 		var b := Button.new()
 		var id: String = w.get("id", "")
 		b.text = "%s（%s）" % [w.get("name", ""), w.get("subj", "")]
-		b.custom_minimum_size = Vector2(320, 48)
+		b.custom_minimum_size = Vector2(minf(320.0, Cfg.view_size().x - 60.0), 48)
 		b.disabled = not Cfg.world_open(id, GS.grade)
 		b.pressed.connect(_choose_world.bind(id))
 		gv.add_child(b)

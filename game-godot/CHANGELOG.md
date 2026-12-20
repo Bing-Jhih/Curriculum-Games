@@ -3,6 +3,19 @@
 這份是 Godot 版唯一的紀錄檔，新版本加在最上面，不另開檔案。
 分支：godot-test-dev（網頁原型在 prototype 分支，這個分支不動 game-prototype/）。
 
+## 2026-12-20 G1b 雲端實跑、手機版面、網頁版
+- 使用者：「直接在這邊讓我測試」，選了「下載並試做網頁版」。這版還沒推 GitHub，等使用者說要推再推。
+- 在雲端下載 Godot 4.4.1 和網頁匯出範本，實際跑了測試：tests/run_tests.tscn 五段 1767 項全部通過，執行時沒有錯誤或警告。
+- 用虛擬螢幕截了電腦（1280×720）和手機直拿（390×844）兩組畫面，照截圖修：
+  - 標題頁、卡牌頁原本擠在左上角、卡牌頁的卡一張都沒顯示（滿版錨點沒設好，改用 set_anchors_and_offsets_preset）。
+  - 數字題的輸入框原本是白字看不到，改成白底深字有框；數字鍵盤改成 4 欄計算機排法、按鍵放大；題目面板底色不透明。
+- 手機版面：main.gd 依螢幕短邊決定介面縮放（大螢幕短邊當 600、手機當 460 個邏輯像素，桌機約放大 1.2 倍，iPhone 直拿字約 17px）。Cfg.narrow() 判斷窄畫面：標題年級按鈕變短、地圖右上按鈕改直排、提示框和城門選單依寬度縮、行走和戰鬥鏡頭依寬度調、選擇題一欄、卡牌頁欄數依寬度、戰鬥配卡列會換行、下方卡牌面板打開時先藏起行動順序和戰鬥紀錄。轉向後要換畫面才會重排。
+- 戰鬥右上加「－」「＋」縮放鈕（手機沒有滾輪）。
+- 字型：main.gd 有 res://fonts/game_font.ttf 就用它（加 game_font_fallback.ttf 補 − ⌫ 這幾個符號），沒有就用系統字型。這次網頁版用的是雲端環境裡的文泉驛正黑，只取遊戲用到的 1195 個字（約 340 KB），補符號用 DejaVu Sans；fonts/ 不進 git，正式版建議換 Noto Sans TC。
+- 網頁版：export_presets.cfg 加 Web 設定（單執行緒、匯出 data/*.json）。claude.ai 頁面單一檔案上限 32 MB、也不收 .pck，所以新增 tools/pack_web.js：index.wasm（43.7 MB）先 gzip 再轉 base64 文字檔（12.6 MB），index.pck 也轉成 base64 文字檔，index.html 開頭加一小段程式在瀏覽器裡還原。在雲端用 Node 驗過還原後的 wasm 能編譯、pck 開頭是 GDPC；沒有在真瀏覽器或 iPhone 上開過。
+- 做成頁面「裂界聯軍 Godot 試作」https://claude.ai/artifact/FvLbXVzW3YcX1QNn7SPan8 （只有使用者看得到）。
+- Godot 4.4 開專案時替每個腳本產生 .gd.uid，一起進 git。
+
 ## 2026-12-20 G1 第一版：核心玩法搬到 Godot
 - 使用者：「現在的sample 修改一份用godot 做的先不管後端完成後，先在github建立一個branch 名稱要與使用godot測試開發有關，然後將修改的版本推送至該分支」。
 - 引擎：Godot 4（project.godot 標 4.4，4.4 到 4.8 都能開），GDScript，GL Compatibility 繪圖（之後能匯出網頁版）。只有一個場景 main.tscn，畫面都由程式組出來，方便之後一份一份改。

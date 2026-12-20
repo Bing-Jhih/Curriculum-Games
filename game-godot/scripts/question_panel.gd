@@ -30,7 +30,7 @@ var _iv: Label
 
 func _ready() -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.99, 0.97, 0.91, 0.97)
+	sb.bg_color = Color(0.99, 0.97, 0.91)
 	sb.border_color = Color(0.55, 0.42, 0.2)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(14)
@@ -133,7 +133,7 @@ func _render_answer() -> void:
 		for c in q.get("ch", []):
 			if str(c).length() > 12:
 				long = true
-		grid.columns = 1 if long else 2
+		grid.columns = 1 if long or Cfg.narrow() else 2
 		grid.add_theme_constant_override("h_separation", 8)
 		grid.add_theme_constant_override("v_separation", 6)
 		_ans.add_child(grid)
@@ -157,20 +157,29 @@ func _render_answer() -> void:
 		_iv.text = _inp if _inp != "" else " "
 		_iv.custom_minimum_size = Vector2(220, 44)
 		_iv.add_theme_font_size_override("font_size", 26)
+		_iv.add_theme_color_override("font_color", Color(0.1, 0.1, 0.1))
+		var ivbg := StyleBoxFlat.new()
+		ivbg.bg_color = Color(1, 1, 1)
+		ivbg.border_color = Color(0.55, 0.42, 0.2)
+		ivbg.set_border_width_all(2)
+		ivbg.set_corner_radius_all(6)
+		ivbg.set_content_margin_all(6)
+		_iv.add_theme_stylebox_override("normal", ivbg)
 		_iv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(_iv)
 		var u := Label.new()
 		u.text = str(q.get("unit", ""))
+		u.add_theme_color_override("font_color", Color(0.2, 0.15, 0.08))
 		row.add_child(u)
 		var pad := GridContainer.new()
-		pad.columns = 8
+		pad.columns = 4
 		pad.add_theme_constant_override("h_separation", 4)
 		pad.add_theme_constant_override("v_separation", 4)
 		_ans.add_child(pad)
 		for k in ["7", "8", "9", "⌫", "4", "5", "6", "−", "1", "2", "3", "/", "0", ".", "清除", "確定"]:
 			var b := Button.new()
 			b.text = k
-			b.custom_minimum_size = Vector2(58, 42)
+			b.custom_minimum_size = Vector2(76, 46)
 			b.disabled = _done
 			b.pressed.connect(_key.bind(k))
 			pad.add_child(b)

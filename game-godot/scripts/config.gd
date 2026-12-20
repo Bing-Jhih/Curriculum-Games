@@ -67,6 +67,16 @@ func load_proto() -> void:
 	build = str(P.get("build", ""))
 
 
+## 畫面（邏輯像素）大小；手機直拿時寬度大約 460
+func view_size() -> Vector2:
+	return get_viewport().get_visible_rect().size
+
+
+## 窄畫面（手機）：版面改成一欄、按鈕放大
+func narrow() -> bool:
+	return view_size().x < 700.0
+
+
 func world(id: String) -> Dictionary:
 	for w in WORLDS:
 		if w.get("id", "") == id:

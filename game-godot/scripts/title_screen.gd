@@ -7,21 +7,22 @@ var _info: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
 	bg.color = Color(0.12, 0.15, 0.22)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var c := CenterContainer.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(c)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
-	v.custom_minimum_size = Vector2(640, 0)
+	var vw := Cfg.view_size().x
+	v.custom_minimum_size = Vector2(minf(640.0, vw - 32.0), 0)
 	c.add_child(v)
 	var t := Label.new()
 	t.text = str(Cfg.GAME.get("name", "裂界聯軍"))
-	t.add_theme_font_size_override("font_size", 56)
+	t.add_theme_font_size_override("font_size", 40 if Cfg.narrow() else 56)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var sub := Label.new()
@@ -49,12 +50,13 @@ func _ready() -> void:
 	v.add_child(row)
 	for g in Cfg.GRADES:
 		var b := Button.new()
-		b.text = "%s\nLv %d–%d" % [Cfg.GRADE_NAME.get(g, ""), (g - 1) * 10 + 1, g * 10]
-		b.custom_minimum_size = Vector2(190, 76)
+		b.text = "%s\nLv %d–%d" % [Cfg.GRADE_SHORT.get(g, "") if Cfg.narrow() else Cfg.GRADE_NAME.get(g, ""), (g - 1) * 10 + 1, g * 10]
+		b.custom_minimum_size = Vector2(132 if Cfg.narrow() else 190, 76)
 		b.pressed.connect(_pick.bind(g))
 		row.add_child(b)
 	_info = Label.new()
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_theme_color_override("font_color", Color(0.8, 0.85, 0.8))
 	v.add_child(_info)
 	var reset := Button.new()
