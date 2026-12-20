@@ -474,8 +474,9 @@ img{max-width:none}
 .tring .rb.rec{background:#ffd23f;filter:drop-shadow(0 0 6px rgba(255,210,63,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}.tring .rb.rec>span{inset:4px;background:#1d6f86}.tring .rb.rec small{color:#ffe27a;opacity:1}
 .tring:not(.off) .rb.rec{animation:rbIn .24s ease-out both,rbRec 1.4s .3s ease-in-out infinite}
 @keyframes rbRec{0%,100%{filter:drop-shadow(0 0 3px rgba(255,210,63,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}50%{filter:drop-shadow(0 0 10px rgba(255,210,63,1)) drop-shadow(0 2px 3px rgba(0,0,0,.45))}}
-.tbat .trec{display:none;align-self:center;margin-top:6px;max-width:calc(100% - 20px);padding:5px 12px;border-radius:999px;background:rgba(255,248,220,.96);color:#3b2a05;font-size:14px;font-weight:800;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #ffd23f;text-align:center;pointer-events:none}
-.tbat.cmdon .trec:not([hidden]){display:block}.tbat .trec b{color:#a5520b}
+/* 12-20a：推薦說明放在血量靈力條（#thud）下方，tCam 設 top；不用底色，白字半透明加淡淡描邊，蓋在地圖上也讀得到 */
+.tbat .trec{display:none;position:absolute;left:12px;top:110px;z-index:74;max-width:min(72vw,330px);padding:0;background:none;border:0;box-shadow:none;color:rgba(255,255,255,.8);font-size:13px;font-weight:700;line-height:1.35;text-align:left;-webkit-text-stroke:3px rgba(20,16,28,.5);paint-order:stroke fill;pointer-events:none}
+.tbat.cmdon .trec:not([hidden]){display:block}.tbat .trec b{color:rgba(255,226,122,.95)}
 @keyframes rbIn{from{transform:translate(0,0) scale(.3);opacity:0}}
 .tu.me.tap img{pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 4px #ffe14d) drop-shadow(0 0 8px rgba(255,225,77,.7))}
 /* 主角的 HP、靈力數值條：平常在主角頭上，展開指令時移到左上角 */
@@ -2557,7 +2558,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-19a';
+const BUILD='12-20a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -2577,6 +2578,8 @@ let TT=56,TP=null;
 // w＝每個六角形的寬（像素），gap＝六角形之間的縫，first＝第一排離主角幾格（照蜂巢格子算），
 // 一排放不下就排到外面一圈，每排從正左方往上下兩邊擺。
 const TRING={w:50,gap:4,first:2};
+// 推薦說明在血量靈力條下面多少：hud 是量不到條高時用的高度，gap 是條和說明之間的空隙
+const TREC={hud:56,gap:6};
 function tRingPos(n){const st=TRING.w+TRING.gap,out=[];
  for(let k=TRING.first;out.length<n&&k<TRING.first+6;k++){const row=[];
   for(let q=-k;q<=k;q++)for(let r=-k;r<=k;r++){if(Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))!==k)continue;const x=(q+r/2)*st,y=r*st*Math.sqrt(3)/2;if(x<-1)row.push({x,y,k})}
@@ -2626,7 +2629,7 @@ function tCam(){
  T.cam={x,y};g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${z.toFixed(3)})`;g.dataset.zoom=z.toFixed(3);const rg=$('#tring');if(rg)rg.style.setProperty('--iz',(1/z).toFixed(3));
  if(g.classList.contains('fresh')){void g.offsetWidth;setTimeout(()=>g.classList.remove('fresh'),50)}
  const b=$('#tme');if(b)b.style.top=(V.top+8)+'px';
- const lg=$('#tlog'),st=$('#stage'),gap=((st&&st.clientHeight)||V.bot)-V.bot;const hd=$('#thud');if(hd)hd.style.top=(V.top+8)+'px';const ob=$('#t_open');if(ob)ob.style.bottom=(gap+12)+'px';
+ const lg=$('#tlog'),st=$('#stage'),gap=((st&&st.clientHeight)||V.bot)-V.bot;const hd=$('#thud');if(hd)hd.style.top=(V.top+8)+'px';const trc=$('#trec');if(trc)trc.style.top=(V.top+8+((hd&&hd.offsetHeight)||TREC.hud)+TREC.gap)+'px';const ob=$('#t_open');if(ob)ob.style.bottom=(gap+12)+'px';
  // 戰鬥紀錄的最底下要高過展開/收起指令鈕的上緣（按鈕沒出現時也留著位置，紀錄才不會跳來跳去）
  if(lg)lg.style.bottom=(gap+12+Math.max(ob&&ob.offsetHeight||0,TLOGB)+8)+'px';
  // 角色狀態卡和戰鬥紀錄同一個高度，在它左邊
@@ -3292,7 +3295,7 @@ function report(){
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }

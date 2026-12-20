@@ -1336,7 +1336,7 @@ g.DRIVE.chest.on=false;
   const saved=JSON.stringify(w.localStorage);ok(/tsp/.test(saved)&&/"tsp":4/.test(saved.replace(/\\"/g,'"')),'the choice is saved on this device');
   g.S.tsp=99;g.spApply();ok(d.documentElement.style.getPropertyValue('--sp')==='1','a broken saved value falls back to the default');
   delete g.S.tsp;g.spApply();
-  ok(/^12-1(7[e-z]|8|9)/.test(g.BUILD),'version code is 12-17e or later');
+  ok(/^12-(1(7[e-z]|8|9)|2\d)/.test(g.BUILD),'version code is 12-17e or later');
   ok(!errs.length,'no errors '+errs.join('|')); }
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH '+e.stack);process.exit(1)});
@@ -1412,7 +1412,7 @@ const css=d.querySelector('style').textContent;
  ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&css.indexOf('.tduel{')<css.indexOf('html.calm *,'),'reduced motion turns the duel animations off');
  ok(/\.tduel\.ok \.dfoe img\{filter/.test(css)&&/\.tduel \.dpop\{position/.test(css),'result still shows without animation (tint and label)');
  ok(/\.tduel\{bottom:0!important;right:min\(56%,520px\)\}/.test(css),'landscape phones put the duel on the left half');
- ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-1[89]/.test(src),'BUILD is 12-17f or later');
+ ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-(1[89]|2\d)/.test(src),'BUILD is 12-17f or later');
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
@@ -1550,6 +1550,9 @@ const setView=(iw,ih,sw,sh,coarse)=>{Object.defineProperty(w,'innerWidth',{confi
  ok($('#tring .rb.rec small').textContent.includes('推薦'),'the recommended button says 推薦');
  ok($('#trec')&&!$('#trec').hidden&&/推薦：/.test($('#trec').textContent),'a line under the title bar explains the recommendation');
  ok(/\.tbat\.cmdon \.trec:not\(\[hidden\]\)\{display:block\}/.test(css)&&/@keyframes rbRec/.test(css),'the explanation shows only with the ring open; the button glows gold');
+ // 12-20a：說明在血量靈力條下面、不重疊；沒有底色、字淡一點
+ g.tCam();{const hd=$('#thud'),tr=$('#trec'),ht=parseFloat(hd.style.top),tt=parseFloat(tr.style.top);ok(ht>0&&tt>=ht+(hd.offsetHeight||g.TREC.hud)+g.TREC.gap-0.5,'the recommendation sits below the HP and spirit bars ('+ht+' → '+tt+')')}
+ {const r=(css.match(/\n\.tbat \.trec\{[^}]*\}/)||[''])[0];ok(/position:absolute/.test(r)&&/background:none/.test(r)&&/box-shadow:none/.test(r)&&/border:0/.test(r),'the recommendation has no background box');ok(/color:rgba\(255,255,255,\.8\)/.test(r)&&/-webkit-text-stroke:3px rgba\(20,16,28,\.5\)/.test(r),'its text is softened but keeps a light outline so it reads on the map')}
  // 情境：敵人在旁邊 → 攻擊；離很遠 → 移動；血少有藥 → 道具；血少沒藥敵人在旁 → 防禦
  const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.x=20;f.y=20}});
  let placed=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe)){placed=true;break}}
