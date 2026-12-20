@@ -2,7 +2,7 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）
+// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -65,7 +65,7 @@ async function fightOut(opt={}){
  ok(!errs.length,'boot without errors '+errs.join('|'));
  ok($$('.ac.npc').length===3,'town shows 2 masters + quest desk NPC: '+$$('.ac.npc').map(e=>e.textContent).join(' / '));
  // menu
- g.openMenu();ok($$('.menu .mgrid button').length===8,'system menu has 8 entries: '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
+ g.openMenu();ok($$('.menu .mgrid button').length===9,'system menu has 9 entries (12-20b 加卡牌): '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
  // master refuses at lv1
  g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));ok($('.dlg')&&$('.dlg').textContent.includes('等你到冒險等級'),'master asks for Lv 2 first');g.closeDlg();
  g.S.lv=2;g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));const tb=$$('.dlg button').find(b=>b.textContent==='接受試煉');ok(!!tb,'Lv 2 master offers trial');click(tb);
@@ -894,7 +894,7 @@ const far=()=>drag($('svg.hexmap'),300,300,-9000,-9000);
   ok(await waitFor(()=>!T.acting,2000),'then the foe acts');g.TAC.camDelay=0;
   ok(await waitFor(myTurn,4000),'turn comes back to you');await sleep(30);ok(vis(me),'and the camera goes back to you'); }
  // 行動指令：點自己在身邊弧形展開
- { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===8&&!rg.classList.contains('off')&&g.B.tac.cmd===1,'8 action buttons open around the hero by themselves when your turn comes (12-19a)');
+ { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===9&&!rg.classList.contains('off')&&g.B.tac.cmd===1,'9 action buttons (12-20b 加卡牌) open around the hero by themselves when your turn comes (12-19a)');
   g.tRing(0);ok($('#tring').classList.contains('off'),'they can be folded away');
   ok(!!$('#t_open')&&!$('#panel #t_atk'),'the bottom panel no longer has the button grid');
   const im=$('.tu.me img');ok($('.tu.me').classList.contains('tap'),'the hero glows to show it can be tapped');click(im);
@@ -903,7 +903,7 @@ const far=()=>drag($('svg.hexmap'),300,300,-9000,-9000);
   ok(rs.every(([x])=>x<0),'every command sits on the hero\'s left side '+JSON.stringify(rs));
   const st=g.TRING.w+g.TRING.gap;let close=1e9;rs.forEach((p,i)=>rs.forEach((q,j)=>{if(i<j)close=Math.min(close,Math.hypot(p[0]-q[0],p[1]-q[1]))}));
   ok(Math.abs(close-st)<1,'commands are packed like a honeycomb, touching but never overlapping ('+close.toFixed(1)+')');
-  const row=$$('#tring .rb').map(b=>+b.dataset.row);ok(row.filter(r=>r===1).length===5&&row.filter(r=>r===2).length===3,'five in the first half-circle, the rest wrap to a second row '+row);
+  const row=$$('#tring .rb').map(b=>+b.dataset.row);ok(row.filter(r=>r===1).length===5&&row.filter(r=>r===2).length===4,'five in the first half-circle, the rest wrap to a second row '+row);
   ok(rs.filter((p,i)=>row[i]===1).every(([x,y])=>{const h=Math.hypot(x,y);return h>1.7*st&&h<2*st+1}),'the first row is a half circle around the hero');
   ok(rs.filter((p,i)=>row[i]===2).every(([x,y])=>Math.hypot(x,y)>2*st+1),'the second row sits outside the first');
   const cssR=$$('style').map(x=>x.textContent).join('');ok(/\.tring \.rb\{[^}]*clip-path:polygon\(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%\)/.test(cssR),'each command button is a hexagon');
@@ -1571,6 +1571,297 @@ const setView=(iw,ih,sw,sh,coarse)=>{Object.defineProperty(w,'innerWidth',{confi
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
 };
+// ===== cards =====
+SECTIONS['cards']=function(){
+// 12-20b：裂紋卡。戰鬥出牌要答對卡上的單元、卡能、牌組共鳴、三選一、強化試煉、褪色、謎匣掉卡
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const ans=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){const ws=good?q.a:q.a.slice().reverse();if(!good&&ws.join(' ')===q.a.join(' '))ws.push(ws.shift());for(const wd of ws)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}click($('#go'))};
+const ans1=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${q.a}"]`));if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}};
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
+(async()=>{
+ await sleep(300);g.closeDlg();const S=g.S,C=g.CARD,D=g.CARDDEF;
+ // ---------- 設定 ----------
+ ok(D.length===14&&new Set(D.map(c=>c.id)).size===14,'14 cards with unique ids');
+ ok([1,2,3,4,5,6,7,8].every(k=>D.some(c=>c.dr===k)),'every one of the eight drives has at least one card');
+ ok(D.every(c=>fs.existsSync(DIR+'assets/'+c.ic+'.png')),'every card picture exists in assets/');
+ ok(D.every(c=>[3,5,7].every(gr=>{const us=g.UNITS[g.WORLDS.find(x=>x.id===c.w).set+gr];return us&&us[c.u]})),'every card is tied to a real curriculum unit in grades 3, 5 and 7');
+ ok(D.filter(c=>c.src).map(c=>c.src).sort().join()==='boss,chest,surge','three rare cards come only from the boss, the rift surge and mystery chests');
+ ok(!/付費|儲值|購買卡包/.test(src.slice(src.indexOf('const CARD='),src.indexOf('const PAGES=')))&&/沒有付費抽卡/.test(src),'no paid card packs');
+ // ---------- 起始卡與牌組頁 ----------
+ g.cardS();ok(Object.keys(S.cards).length===4&&S.deck.join()===C.start.join(),'a new player starts with 4 cards in the deck: '+S.deck.join());
+ g.show('map');g.closeDlg();g.openMenu();ok($$('.menu .mgrid button').some(b=>b.textContent.includes('卡牌')),'the system menu has 卡牌');g.closeMenu();
+ g.show('cards');ok($$('#kdeck .kcard').length===4&&$$('#kall .kcard').length===14,'cards page: 4 in the deck, 14 slots in the collection');
+ ok($$('#kall .kcard.unk').length===10&&$('#kall .kcard.unk[data-kid="x_core"]').textContent.includes('守關頭目'),'cards you do not have show as ？？？ with where to get them');
+ ok($$('#kdeck [data-out]').every(b=>b.disabled),'the deck cannot go below 4 cards');
+ const k0=$('#kdeck .kcard');ok(/驅動力・/.test(k0.textContent)&&/出題：/.test(k0.textContent)&&k0.querySelector('.kc'),'each card shows its cost, its drive and which unit it asks');
+ g.cardGive('g_gear');g.cardGive('g_scale');ok(S.deck.length===6,'new cards go straight into the deck while there is room');
+ const dust0=S.dust;g.cardGive('g_gear');ok(S.dust===dust0+C.dupDust&&Object.keys(S.cards).length===6,'a duplicate turns into card dust');
+ g.show('cards');click($('#kdeck [data-out="g_scale"]'));ok(!S.deck.includes('g_scale'),'a card can be taken out of the deck');
+ click($('#kall [data-in="g_scale"]'));ok(S.deck.includes('g_scale'),'and put back in');
+ ok(g.deckReso()==='gear','4 math cards in the deck: 齒輪界 resonance');
+ // ---------- 戰鬥 ----------
+ g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ const T=g.B.tac,me=g.tHero();
+ ok(T.ce===C.startE+1&&T.reso==='gear','resonance: the battle starts with '+T.ce+' card energy');
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
+ ok(T.hand.length===C.hand&&T.hand.length+T.cdraw.length+T.cdisc.length===S.deck.length,'you hold 3 cards on your first turn, the rest stay in the draw pile');
+ ok(!!$('#t_card')&&$('#t_card').textContent.includes('卡能')&&!$('#t_card').disabled,'the command ring has 卡牌 with your card energy');
+ const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.hp=0}});foe.hp=foe.max=999;
+ const near=()=>{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe))return true}return false};
+ ok(near(),'(the monster stands next to you)');
+ T.ce=1;T.hand=['g_tick','g_gear','g_grid'];g.tacRender();click($('#t_card'));
+ ok($$('.khand .kcard').length===1&&!!$('[data-card="g_grid"]')&&/另外 2 張攻擊卡在「攻擊」裡用/.test($('#panel').textContent),'the 卡牌 panel holds the support cards; attack cards are used from 攻擊 (12-20f)');
+ ok(/卡能 1\/5/.test($('#panel').textContent)&&$$('.kpip i.on').length===1,'the panel shows card energy pips');
+ // 12-20f：攻擊配卡
+ click($('#tback'));T.mode='menu';{const fx=foe.x,fy=foe.y;foe.x=22;foe.y=22;T.moved=1;g.tacRender();ok(/可配卡/.test($('#t_atk').textContent),'the 攻擊 button says a card can be added');foe.x=fx;foe.y=fy;T.moved=0;g.tacRender()}
+ click($('#t_atk'));ok(T.mode==='target'&&!!$('#a_plain')&&$('#a_plain').classList.contains('sel')&&$$('#atkc [data-acard]').length===2,'tapping 攻擊 shows 普通攻擊 (chosen) and the attack cards in hand');
+ ok(!$('[data-acard="g_tick"]').disabled&&$('[data-acard="g_gear"]').disabled,'attack cards you cannot afford are greyed out');
+ ok(!$('#atkc [data-card]'),'(the attack strip is separate from the 卡牌 panel)');
+ click($('#tback'));
+ // 打出攻擊卡：選目標 → 出卡上單元的題目 → 答對才發動
+ T.ce=5;T.mode='menu';g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));
+ ok(T.mode==='target'&&T.card&&T.card.id==='g_tick'&&$('[data-acard="g_tick"]').classList.contains('sel')&&/配上「刻度斬」：射程 1/.test($('#panel').textContent),'picking a card under 攻擊 adds it to the attack, then you pick a target');
+ click($('[data-acard="g_tick"]'));ok(!T.card&&$('#a_plain').classList.contains('sel'),'tapping the card again takes it off (back to 普通攻擊)');click($('[data-acard="g_tick"]'));
+ click(cell(foe.x,foe.y));ok(await waitFor(()=>g.B.q),'a question comes up');
+ const u0=g.cardUnit(g.cardOf('g_tick'));ok(g.B.q.uid===u0.id,'the question is from the card\'s own unit: '+u0.name);
+ ok(!!$('#tduel'),'the face-off scene shows like a normal attack');ok(T.ce===4,'the card energy is spent when you play it');
+ let hp=foe.hp,ctx=g.B.ctx;ans(true);
+ ok(foe.hp===hp-ctx.dmg&&ctx.dmg>0,'answer right: the card hits for '+ctx.dmg);
+ ok(!T.hand.includes('g_tick')&&T.cdisc.includes('g_tick')&&S.cuse===1,'the used card goes to the used pile');
+ ok(T.ce===4&&T.combo===1,'playing a card does not give energy back; the streak counts it');
+ // 答錯：卡留在手上
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.hand=['g_tick'].concat(T.hand.filter(x=>x!=='g_tick')).slice(0,4);T.ce=5;g.tacRender();
+ click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);foe.g=0;hp=foe.hp;ans(false);
+ ok(foe.hp===hp&&T.hand.includes('g_tick')&&T.ce===4,'answer wrong: nothing happens, the card stays in your hand, the energy is spent');
+ ok(T.combo===0&&foe.g>=g.TAC.miss,'and the monster gets a little closer to acting, like any miss');
+ // 普通攻擊答對 +1 卡能
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.ce=2;g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
+ ok(T.ce===3&&T.combo===1,'a normal attack answered right gives 1 card energy');
+ // 連對加成（直接算，不靠快答或高地）
+ {const c=g.cardOf('g_tick'),fx=k=>{T.combo=k;const cx={card:c,tgt:foe};g.cardFx(cx,false);return cx.dmg};const d0=fx(0),d3=fx(3),d9=fx(9);T.combo=0;
+  ok(d3>d0*1.4&&d3<d0*1.5,'each answer-right streak makes 刻度斬 stronger ('+d0+' → '+d3+')');ok(d9<=Math.round(d0*1.6)+1,'the streak bonus stops at +60% ('+d9+')')}
+ // 護盾卡：不用選目標
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;T.hand=['g_grid'];me.shield=0;g.tacRender();click($('#t_card'));click($('[data-card="g_grid"]'));
+ ok(await waitFor(()=>g.B.q)&&!$('#tduel'),'a shield card goes straight to its question (no target, no face-off)');ans(true);ok(me.shield>=12,'answer right: you get a shield of '+me.shield);
+ // 星軌：下一擊 ×2
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('g_orbit');T.hand=['g_orbit'];g.tacRender();click($('#t_card'));click($('[data-card="g_orbit"]'));await waitFor(()=>g.B.q);ans(true);ok(T.boost===2,'星軌校準 sets the next hit to ×2');
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans1(true);
+ ok(/星軌 ×2/.test($('.fb').textContent)&&g.B.tac.boost===0,'the next normal attack does double damage and uses it up');click($('#go'));
+ // 守燈札：保住下一次失誤
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_lamp');T.hand=['x_lamp'];g.tacRender();click($('#t_card'));click($('[data-card="x_lamp"]'));await waitFor(()=>g.B.q);ans(true);ok(T.safe===1,'守燈札 guards the next miss');
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();const cb=T.combo;g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);foe.g=0;ans(false);
+ ok(T.safe===0&&foe.g===0&&T.combo===cb,'the next wrong answer does not push the monster forward or break the streak');
+ // 順風號角、界核共鳴、同伴呼聲、謎匣卡
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('t_horn');T.hand=['t_horn'];foe.g=80;g.tacRender();click($('#t_card'));click($('[data-card="t_horn"]'));await waitFor(()=>g.B.q);ans(true);ok(foe.g<=40,'順風號角 pushes the monster\'s gauge back ('+Math.round(foe.g)+')');
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_core');T.hand=['x_core'];const cn=g.coreS().n.gear||0;hp=foe.hp;g.tacRender();click($('#t_card'));click($('[data-card="x_core"]'));await waitFor(()=>g.B.q);ans(true);
+ ok(foe.hp<hp&&(g.coreS().n.gear||0)>=cn+4,'界核共鳴 hits every monster and repairs the world core 4 more pieces');
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('t_call');T.hand=['t_call'];hp=foe.hp;g.tacRender();click($('#t_card'));click($('[data-card="t_call"]'));await waitFor(()=>g.B.q);ans(true);
+ ok(foe.hp<hp&&/電腦控制/.test($('#panel').textContent+$('#tlog').textContent),'同伴呼聲 alone: a computer-controlled helper comes and hits');
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_box');T.hand=['x_box'];g.tacRender();click($('#t_card'));click($('[data-card="x_box"]'));await waitFor(()=>g.B.q);ctx=g.B.ctx;ans(true);ok(['hit','heal','shield','energy'].includes(ctx.mys),'謎匣卡 turns into one of four effects: '+ctx.mys);
+ // 推薦出牌
+ ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.hand=['g_tick'];T.ce=C.recE;g.tacRender();ok(g.tRec().id==='t_atk'&&/配「刻度斬」/.test(g.tRec().why),'with '+C.recE+' energy and an attack card in range, 攻擊 with that card is recommended ('+g.tRec().why+')');
+ T.ce=1;g.tacRender();ok(g.tRec().id==='t_atk','with little energy, a normal attack is still recommended');
+ // 調息 +1 卡能
+ T.ce=1;g.tacRender();click($('#t_rest'));ok(T.ce===2,'調息 also gives 1 card energy');
+ // 抽牌
+ ok(await waitFor(myTurn),'next turn');ok(T.hand.length<=C.handMax,'hand never goes over '+C.handMax);
+ T.hand=[];T.cdraw=[];T.cdisc=['g_tick','g_grid'];g.cardDraw(T,1);ok(T.hand.length===1&&T.cdraw.length===1,'when the draw pile runs out, the used cards are shuffled back');
+ ok(/ctx\.card&&ctx\.card\.brk\|\|1;t\.hp=Math\.max\(0,t\.hp-b\)/.test(src)&&g.cDef('x_rift').brk===2,'裂隙之牙 breaks 2 armour pieces on a regional elite');
+ // 打贏：卡塵、首勝三選一
+ S.cfirst=null;S.cpick=0;S.coffer=null;const du=S.dust;foe.hp=1;near();T.ce=5;T.hand=['g_tick'];g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
+ ok(await waitFor(()=>$('#nx')),'the battle is won');
+ ok(S.dust>=du+C.winDust&&S.cpick===1,'winning gives card dust and the first win of the day gives a pick');
+ ok($$('#kpick .kcard').length===3,'the result panel offers three cards to choose from');
+ const pk=$('#kpick [data-pick]').dataset.pick,had=!!S.cards[pk];click($('#kpick [data-pick]'));ok(S.cpick===0&&(had||!!S.cards[pk])&&!$('#kpick'),'picking one adds it (or dust) and closes the choice');
+ const p0=S.cpick;S.exp=0;g.gainExp(60+S.lv*30+1);ok(S.cpick===p0+1,'every level up gives one more pick');S.cpick=0;S.coffer=null;
+ // ---------- 強化 ----------
+ g.show('map');g.closeDlg();S.dust=30;const lv0=g.cardLv('g_tick');g.show('cards');click($('#kall [data-up="g_tick"]'));
+ ok(g.B&&g.B.kind==='cup'&&/卡牌強化/.test($('.top').textContent)&&$('.pzart.kup .kcard'),'強化 opens a short practice with the card on screen');
+ click($('#pa'));ok(g.B.q&&g.B.q.uid===g.cardUnit(g.cardOf('g_tick')).id,'the practice asks the card\'s own unit');ans(false);
+ ok(S.dust===30&&g.cardLv('g_tick')===lv0&&!!$('#pa'),'a wrong answer costs no dust; you can try again');
+ click($('#pa'));ans(true);ok($('#pa')&&/再答一題/.test($('#pa').textContent)&&g.cardLv('g_tick')===lv0,'one right answer: one more to go');
+ click($('#pa'));ans(true);ok(g.cardLv('g_tick')===lv0+1&&S.dust===30-C.up.dust[lv0],'two right answers: the card goes up to level '+(lv0+1)+' and the dust is spent');
+ ok(g.cardOf('g_tick').m>1&&/★★☆/.test(g.cardHTML('g_tick')),'a stronger card shows more stars');
+ click($('#pback'));ok($('#kall'),'back to the cards page');
+ // ---------- 褪色 ----------
+ const uid=g.cardUnit(g.cardOf('g_grid')).id;S.mast[uid]={streak:1,c:3,t:3,last:Date.now()-30*864e5};
+ ok(g.cardFaded(g.cardOf('g_grid'))&&/kcard[^"]*fade/.test(g.cardHTML('g_grid'))&&/褪色/.test(g.cardHTML('g_grid')),'a card whose unit has not been practised fades, with a note on how to restore it');
+ // ---------- 謎匣掉卡 ----------
+ delete S.cards.x_box;g.pzStart('chest',{wid:'gear'});g.DRIVE.chest.odds=[['card',1]];const r=g.chestReward();ok(!!S.cards.x_box&&/裂紋卡/.test(r),'a mystery chest can hold the 謎匣卡');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
+};
+
+// ===== aim =====
+SECTIONS['aim']=function(){
+// 12-20c：點攻擊（或攻擊卡、攻擊招式）後，鏡頭移動、必要時縮小，把你和打得到的怪都放進畫面
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+Object.defineProperty(w,'innerWidth',{configurable:true,value:390});Object.defineProperty(w,'innerHeight',{configurable:true,value:664});
+const vis=u=>{const p=g.TP.pt(u.x,u.y),z=g.TZ,c=g.B.tac.cam||{x:0,y:0},V=g.tView();const x=p.x*z+c.x,y=(p.y-g.TP.w*.6)*z+c.y;return x>0&&x<V.W&&y>V.top&&y<V.bot};
+(async()=>{
+ await sleep(300);g.closeDlg();
+ g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
+ const T=g.B.tac,me=g.tHero();me.x=10;me.y=12;
+ {const f0=g.tFoes()[0];for(let i=g.tFoes().length;i<3;i++)T.units.push(Object.assign({},f0,{id:'fx'+i,g:0,f:Object.assign({},f0.f)}))}
+ const fs3=g.tFoes();fs3.forEach(f=>{f.hp=f.max=999});const foe=fs3[0];
+ const put=(f,dx,dy)=>{f.x=me.x+dx;f.y=me.y+dy};
+ const adj=()=>{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){put(foe,dx,dy);if(g.tTargets(null).includes(foe))return true}return false};
+ fs3.slice(1).forEach((f,i)=>{f.x=20+i;f.y=22});
+ // 1. 鏡頭被拖到別處，點攻擊：移回來框住你和旁邊的怪
+ ok(adj(),'(a monster stands next to you)');T.mode='menu';g.tacRender();await sleep(10);
+ T.cam={x:4000,y:-3000};g.tFit();ok(!vis(me)&&!vis(foe),'(the camera was dragged far away)');
+ click($('#t_atk'));await sleep(30);
+ ok(T.mode==='target'&&vis(me)&&vis(foe),'tapping 攻擊 moves the camera back so you and the monster you can hit are both on screen');
+ // 2. 已經看得到：鏡頭不亂跳
+ click($('#tback'));await sleep(20);const c0=JSON.stringify(T.cam);click($('#t_atk'));await sleep(30);
+ ok(JSON.stringify(T.cam)===c0,'when they are already on screen, the camera stays put');
+ click($('#tback'));await sleep(20);
+ // 3. 放大時、射程 3 的卡打得到三隻分散的怪：縮小到全部放得下
+ put(fs3[0],3,0);put(fs3[1],-3,0);put(fs3[2],0,-3);
+ const g3=g.tTargets(null,{r:3});ok(g3.length===3,'(three monsters spread out within range 3: '+g3.length+')');
+ g.cardGive('t_echo');T.hand=['t_echo'];T.ce=5;g.tZoom?g.tZoom(2,195,330):0;
+ const z0=g.TZ;T.cam={x:-2000,y:-2000};g.tFit();
+ click($('#t_atk'));await sleep(20);click($('[data-acard="t_echo"]'));await sleep(30);
+ ok(T.mode==='target'&&fs3.every(vis)&&vis(me),'an attack card with range 3: all three monsters and you fit on screen');
+ ok(g.TZ<=z0&&g.TZ>=g.TAC.zoom[0],'it zooms out only as much as needed ('+z0.toFixed(2)+' → '+g.TZ.toFixed(2)+'), never below the minimum');
+ // 4. 射程裡沒有怪：框住最近的一隻
+ click($('#tback'));await sleep(20);
+ put(fs3[0],8,0);fs3[1].x=22;fs3[1].y=22;fs3[2].x=22;fs3[2].y=23;T.cam={x:3000,y:3000};g.tFit();
+ click($('#t_atk'));await sleep(30);
+ ok(/射程裡沒有目標/.test($('#panel').textContent)&&vis(fs3[0])&&vis(me),'nothing in range: the camera shows you and the nearest monster, with a note to move closer');
+ // 6.（12-20d）打開行動指令時，主角移到畫面正中間
+ const ctr=u=>{const p=g.TP.pt(u.x,u.y),z=g.TZ,c=g.B.tac.cam,V=g.tView();return {dx:Math.round(p.x*z+c.x-V.W/2),dy:Math.round((p.y-g.TP.w*.6)*z+c.y-(V.top+V.bot)/2)}};
+ const isC=u=>{const r=ctr(u);return Math.abs(r.dx)<=2&&Math.abs(r.dy)<=2};
+ click($('#tback'));await sleep(20);g.tRing(0);g.tZoom(1,195,330);
+ T.cam={x:T.cam.x+90,y:T.cam.y-70};g.tFit();ok(vis(me)&&!isC(me),'(the hero is on screen but off centre: '+JSON.stringify(ctr(me))+')');
+ click($('.tu.me img'));ok(T.cmd===1&&isC(me),'tapping the hero opens the commands and puts the hero in the middle of the screen '+JSON.stringify(ctr(me)));
+ g.tRing(0);T.cam={x:T.cam.x-80,y:T.cam.y+60};g.tFit();click($('#t_open'));ok(T.cmd===1&&isC(me),'the 展開指令 button does the same');
+ T.moved=0;g.tacRender();await sleep(20);click($('#t_mv'));const cs=$$('.tc.can').filter(c=>+c.dataset.x!==me.x||+c.dataset.y!==me.y);click(cs[0]);await sleep(30);
+ ok(T.cmd===1&&isC(me),'after walking, the commands open again with the hero in the middle '+JSON.stringify(ctr(me)));
+ // 5. 招式也一樣
+ ok(/T\.mode='target';tAim\(\);tacRender\(\)\}/.test(src),'choosing an attack skill also frames the targets');
+ ok(/const BUILD='12-20[d-z]'/.test(src),'build code 12-20d or later');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
+};
+
+// ===== order =====
+SECTIONS['order']=function(){
+// 12-20d：左下行動順序狀態卡排得更緊密，依行動條離滿最近的排最上面，跑行動條時動態重排
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const css=$$('style').map(x=>x.textContent).join('');
+(async()=>{
+ await sleep(300);g.closeDlg();
+ const r=(css.match(/\n\.tbat \.to\{[^}]*\}/)||[''])[0];
+ ok(/margin:2px 0 0/.test(r)&&/padding:1px 5px/.test(r)&&/line-height:1\.15/.test(r),'the status cards sit closer together (2px apart, thinner padding)');
+ ok(/\.tbat \.to img\{width:18px;height:18px/.test(css)&&/\.tbat \.to \.gb\{height:3px;margin-top:1px\}/.test(css),'smaller portraits and a thinner gauge make each card shorter');
+ g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
+ const T=g.B.tac,me=g.tHero();
+ {const f0=g.tFoes()[0];for(let i=0;i<5;i++)T.units.push(Object.assign({},f0,{id:'ox'+i,x:20,y:i,g:0,f:Object.assign({},f0.f),_sp:null}))}
+ g.tacRender();
+ const ids=()=>$$('.tord .to[data-ou]').map(e=>e.dataset.ou);
+ ok(ids()[0]==='me'&&$('.tord .to[data-ou="me"]').classList.contains('now'),'on your turn your card is on top and highlighted');
+ // 時間在跑：依行動條排序
+ g.clearTimers();T.turn=null;T.acting=null;
+ const al=T.units.filter(u=>u.hp>0);al.forEach((u,i)=>u.g=10+i*12);me.g=40;g.drawGauges();
+ const want=al.slice().sort((a,b)=>b.g-a.g).slice(0,6).map(u=>String(u.id));
+ ok(ids().join()===want.join(),'cards are sorted by how full the action gauge is, fullest on top: '+ids().join());
+ ok($$('.tord .to').length===6&&/還有 1 位/.test($('.tord .tmore').textContent),'still at most 6 cards; the emptiest gauge drops off the list');
+ const el0=$('.tord .to[data-ou="me"]');me.g=99;g.drawGauges();
+ ok(ids()[0]==='me'&&$('.tord .to[data-ou="me"]')===el0,'when your gauge passes the others, your card moves to the top (same card, just moved)');
+ ok(/translateY\(\$\{dy\}px\)/.test(src)&&/transform \$\{ORD\.anim\}ms ease-out/.test(src)&&/if\(S\.calm\)continue/.test(src),'the moving card slides into place (off when 減少動態 is on; jsdom cannot measure the slide itself)');
+ const low=al.find(u=>u.id!=='me'&&!ids().includes(String(u.id)));low.g=98.5;g.drawGauges();
+ ok(ids()[1]===String(low.id)&&$$('.tord .to').length===6,'a unit whose gauge shoots up comes back onto the list in its place: '+ids().join());
+ // 輪到某個角色行動：他排最上面
+ const f1=g.tFoes()[1];f1.g=0;T.acting=f1;g.drawGauges();
+ ok(ids()[0]===String(f1.id)&&$(`.tord .to[data-ou="${f1.id}"]`).classList.contains('now'),'the unit that is acting right now goes to the top and is highlighted');
+ T.acting=null;g.drawGauges();ok(!$$('.tord .to.now').length,'the highlight goes away when its move is over');
+ ok(/const BUILD='12-20[d-z]'/.test(src),'build code 12-20d or later');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
+};
+
+// ===== tlog =====
+SECTIONS['tlog']=function(){
+// 12-20e：右下戰鬥紀錄，結束的行動越舊越淡，有新紀錄時舊的慢慢淡下去
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
+const css=$$('style').map(x=>x.textContent).join('');
+(async()=>{
+ await sleep(300);g.closeDlg();
+ g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
+ const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
+ ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
+ ok(await waitFor(myTurn),'hero turn comes');await sleep(30);g.clearTimers();
+ const T=g.B.tac;T.log=[];g.tacLog('第一條');g.tacLog('第二條');g.tacLog('第三條');g.tacRender();
+ const ps=()=>$$('#tlog p'),op=p=>+p.style.getPropertyValue('--o');
+ ok(ps().length===3&&ps()[2].classList.contains('new')&&ps()[2].textContent==='第三條','the newest line is last and stands out');
+ ok(op(ps()[2])===1&&op(ps()[1])<1&&op(ps()[0])<op(ps()[1]),'finished lines fade: the older, the fainter ('+ps().map(op).join(' / ')+')');
+ ok(ps().every(p=>p.classList.contains('fd'))&&+ps()[1].style.getPropertyValue('--f')===1,'when a new line comes in, the older ones slide down from their old brightness');
+ g.tacRender();ok(ps().every(p=>!p.classList.contains('fd')),'redrawing the battle without a new line does not replay the fade');
+ g.tacLog('第四條');g.tacRender();ok(ps().length===3&&ps()[0].textContent==='第二條'&&ps()[2].textContent==='第四條'&&ps().every(p=>p.classList.contains('fd')),'a fourth line pushes the oldest out and the rest fade one step');
+ ok(/@keyframes tlFade\{from\{opacity:var\(--f,1\)\}to\{opacity:var\(--o,1\)\}\}/.test(css)&&/\.tbat \.tlog p\{margin:3px 0;opacity:var\(--o,1\)\}/.test(css),'the fade is a short animation to each line\'s own brightness');
+ ok(/html\.calm \.tbat \.tlog p\.fd\{animation:none\}/.test(css),'with 減少動態 on, the lines are still faded but do not animate');
+ ok(/const BUILD='12-20[e-z]'/.test(src),'build code 12-20e or later');
+ ok(errs.length===0,'no page errors '+errs.join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
+};
+
 SECTIONS['shot']=function(){
 const path=require('path'),fs=require('fs');
 const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
@@ -1747,7 +2038,7 @@ const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path
 
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy'];
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
