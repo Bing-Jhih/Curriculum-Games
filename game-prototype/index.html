@@ -700,7 +700,10 @@ html,body{height:100vh;height:100dvh}
  .dlg:not(.note){max-width:560px;margin:0 auto}
  .menu .sheet{max-height:94%}
 }
-/* 招式操作題、傳送陣、秘境（12-23a） */
+/* 招式操作題、傳送陣、秘境（12-23a）；鍛造台、契靈（12-23b） */
+.pzart.fgart img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}.pzart.fgart.open img{filter:drop-shadow(0 0 14px #ffcf3d)}
+.plist .pti{flex:0 0 44px;width:44px;height:44px;object-fit:contain}
+.plist .p .btn2{min-height:38px;padding:2px 10px;font-size:13px}
 .opl{position:relative;height:62px;margin:8px 16px 0;touch-action:none;cursor:pointer;outline:none}
 .opl:focus-visible{box-shadow:0 0 0 3px var(--sea2);border-radius:8px}
 .opl .olbar{position:absolute;left:0;right:0;top:26px;height:4px;background:#2a1d12;border-radius:2px}
@@ -999,6 +1002,16 @@ const TELE={on:1,k:1,bonusN:5,gem:1};
 // 機關秘境（12-23a 試作）：齒輪界的「發條迴廊」第一層，n 個鐘面轉盤橋，轉對刻度橋才接上
 // 答錯機關彈回、換一組數字，同一個機關錯 miss 次嗶嗶自動給拆解步驟；每天前 day 次通關給 gem 界晶，經驗值每次都有
 const DUN={on:1,wid:'gear',name:'發條迴廊',n:2,miss:3,day:3,gem:3,exp:15};
+// 裝備強化（12-23b 試作）：交界城工坊主旁的鍛造台。三件裝備各自 +0～+lvMax，每級：武器攻擊 +atk、護具血量 +hp、飾品靈力上限 +mp
+// 每次鍛造先付素材（forgeCost），再做一題操作題：全對進度 100%（直接升一級，「完美鍛造」再加 1% 攻擊），部分對照比例，全錯也有 floor 保底；不會失敗、不會掉級
+// slots：每件裝備的名字、鍛造步驟、操作（mix 熔煉配比、temp 淬火溫度：數線；rune 刻印符文：拼字）、用哪一界的素材、圖示
+const FORGE={on:1,lvMax:10,atk:.04,hp:5,mp:2,floor:.1,perfect:.01,
+ slots:{w:{n:'越界者之劍',k:'熔煉配比',op:'mix',mat:'gear',ic:'c_atk',fx:'攻擊'},a:{n:'裂界護甲',k:'淬火溫度',op:'temp',mat:'gear',ic:'c_def',fx:'血量上限'},c:{n:'界紋墜飾',k:'刻印符文',op:'rune',mat:'tide',ic:'i_ring',fx:'靈力上限'}}};
+// 怪物收服（12-23b 試作）：野外一般怪血量剩 hp 以下時，戰鬥「道具」裡的契印石可以收服牠（守關頭目、精英、試煉不行）
+// 成功率 =（1 − 剩下的血量比例）× 答對比例；全對而且血量剩 sure 以下一定成功。失敗契印石用掉、怪逃走（沒有獎勵，也不扣東西）
+// 收服的怪叫契靈：身上最多 max 隻，多的放進契靈園；選一隻上陣，牠自己出手不用答題，傷害 = 一般傷害 ×（pow0 + pow × 你在牠單元的精熟度）
+// 帶著契靈、不靠提示答對牠單元的題目會加親密度；親密度到 aff 而且單元精熟 100% 就覺醒（傷害 ×evo）。第一次玩送 gift 顆契印石
+const CAP={on:1,hp:.25,sure:.1,max:6,pow0:.4,pow:.8,aff:10,evo:1.3,gift:2};
 // 八大驅動力（遊戲化）的數字：每一項都綁著答題，沒有付費抽卡、沒有重罰
 const DRIVE={
  core:{per:.25,sim:60,steps:[25,50,75,100],exp:.05},   // 界核修補：你每答對一題補 0.25%，全服（模擬）一週最多補 60%；每過一段（25/50/75/100%），在這一界拿的經驗值 +5%
@@ -1282,7 +1295,7 @@ function opSpell(g){
  const ab='abcdefghiklmnoprstuwy',xs=[];while(xs.length<OPQ.spell.extra){const c=P(ab.split(''));if(!wd.includes(c)&&!xs.includes(c))xs.push(c)}
  const w=SH([...wd.split(''),...xs]).map((x,i)=>({i,x}));
  const t=P([`把字母塊排成「${zh}」的英文，咒語才發得出來。`,`文具店的價目表要寫上「${zh}」的英文，用字母塊拼出來。`,`外國朋友問你「${zh}」的英文怎麼說，用字母塊拼出來給他看。`]);
- return {t:'s',uid,q:t,a:wd,w,sig:'sp'+wd,h1:'先唸唸看這個字，照聲音一個一個找字母。',h2:`這個字有 ${wd.length} 個字母。`,h3:`開頭是 ${wd.slice(0,2)} …`,ex:`「${zh}」是 <span class="en">${wd}</span>`};
+ return {t:'s',uid,zh,q:t,a:wd,w,sig:'sp'+wd,h1:'先唸唸看這個字，照聲音一個一個找字母。',h2:`這個字有 ${wd.length} 個字母。`,h3:`開頭是 ${wd.slice(0,2)} …`,ex:`「${zh}」是 <span class="en">${wd}</span>`};
 }
 function opQ(kind,g){const q=kind==='line'?opLine(g):opSpell(g),U=uById(q.uid)||{id:q.uid,name:kind==='line'?'數線':'單字'};q.op=kind;return {q,U}}
 const CARDS={
@@ -1329,6 +1342,7 @@ const SHOP=[
  {id:'d_gt',type:'card',name:'雙科技能卡「航線算盤」',cost:{rift:2,gear:2,tide:2},desc:'齒輪界＋潮港界。遇到混合這兩界的區域精英時，開場先打掉它一格'},
  {id:'x_potion',type:'use',bag:'potion',name:'療傷藥',cost:{gem:5},desc:'戰鬥中從「道具」使用，回復 35 點血量'},
  {id:'x_ether',type:'use',bag:'ether',icon:'i_gem_green',name:'回氣丹',cost:{gem:6},desc:'戰鬥中從「道具」使用，回復 12 點靈力'},
+ {id:'x_seal',type:'use',bag:'seal',icon:'i_gem_sea',name:'契印石',cost:{gem:4},desc:'戰鬥中從「道具」使用，收服血量剩 25% 以下的一般怪'},
  {id:'p_star',type:'pet',name:'嗶嗶外觀「星光」',cost:{gem:40},desc:'嗶嗶身上多一圈金色星光'}
 ];
 const titleOf=id=>{const it=SHOP.find(s=>s.id===id);return it?it.name.replace(/^稱號「|」$/g,''):''};
@@ -1403,7 +1417,7 @@ const ICON={
 
 /* ---------- save ---------- */
 const KEY='rift-proto-v1';
-let S={name:'見習越界者',lv:1,exp:0,gem:0,mat:{},grade:5,timed:false,cleared:{},mast:{},own:[],title:'',cape:'',pet:'',week:null,day:null,claim:[],wb:null,wbMine:0,wbKills:0,sqmsg:[],elite:null,eliteDay:null,dex:{},bag:{potion:2,ether:1},attr:{str:10,agi:10,con:10,wis:10},pts:0,pot:0,school:'',sk:{},contrib:{},sq:null,quests:[],qdone:{},bspd:'normal',core:null,ach:{},runes:{},slot:{},mdex:{},aid:0,aidN:0,helpK:null,lamp:null,pages:[],chests:0,kills:0,coreAll:0,surgeDemo:0};
+let S={name:'見習越界者',lv:1,exp:0,gem:0,mat:{},grade:5,timed:false,cleared:{},mast:{},own:[],title:'',cape:'',pet:'',week:null,day:null,claim:[],wb:null,wbMine:0,wbKills:0,sqmsg:[],elite:null,eliteDay:null,dex:{},bag:{potion:2,ether:1},gear:{w:{lv:0,p:0},a:{lv:0,p:0},c:{lv:0,p:0}},pets:[],park:[],petOn:'',attr:{str:10,agi:10,con:10,wis:10},pts:0,pot:0,school:'',sk:{},contrib:{},sq:null,quests:[],qdone:{},bspd:'normal',core:null,ach:{},runes:{},slot:{},mdex:{},aid:0,aidN:0,helpK:null,lamp:null,pages:[],chests:0,kills:0,coreAll:0,surgeDemo:0};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S=Object.assign(S,d)}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 // 文字排版間距：設定頁的滑桿，存在 S.tsp（0–4），套用 CSS 變數 --sp 到提示和答題畫面。def 是預設那一格（目前的緊密版）
@@ -1425,7 +1439,8 @@ function uzNeedAsk(){return S.uz==null&&!S.uzAsked&&uzDetect()===1&&uzCoarse()&&
 addEventListener('resize',()=>uzApply());
 function calmApply(){document.documentElement.classList.toggle('calm',!!S.calm)}
 const need=lv=>60+lv*30;
-const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6;
+const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6+gearLv('a')*FORGE.hp;
+const gearLv=k=>FORGE.on&&S.gear&&S.gear[k]?S.gear[k].lv:0;
 function gainExp(n){S.exp+=n;let up=0;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;up++}if(up){S.pts=(S.pts||0)+3*up;S.cpick=(S.cpick||0)+up}save();return up}
 const fmtN=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
 const wkNow=()=>Math.floor((Date.now()/864e5+3)/7);
@@ -1466,7 +1481,7 @@ let tab='map',timers=[];
 const every=(fn,ms)=>timers.push(setInterval(fn,ms));
 function clearTimers(){timers.forEach(clearInterval);timers=[]}
 // 畫面標題：集會所的分頁、系統選單的分頁
-const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],dun:['秘境','發條迴廊'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
+const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],dun:['秘境','發條迴廊'],forge:['工坊','鍛造台'],pets:['系統','契靈'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
 const GTABS=['guild','party','squad','shop','rank'];
 function shell(html,key){
  app.classList.remove('asking');
@@ -1478,7 +1493,7 @@ function shell(html,key){
 function show(t){
  clearTimers();if(B&&B.q)clearInterval(B.q.tick);if(t==='hub')t='map';tab=t;ensureWeek();if(F)stopMove();
  if(t==='map'){if(!F)F=newF('town',...SPOT.town.start,'f');B=F.map!=='town'?F.run:null;return mapView()}
- B=null;({guild,party,squad,rank,shop,report,char,bag,settings,go:goTab,skills,school,cards:cardsView,ach:achView,dex:dexView,quests:()=>{QBOARD=false;quests()},qdesk:()=>{QBOARD=true;quests()}})[t]();
+ B=null;({guild,party,squad,rank,shop,report,char,bag,settings,go:goTab,skills,school,cards:cardsView,ach:achView,dex:dexView,forge:forgeView,pets:petView,quests:()=>{QBOARD=false;quests()},qdesk:()=>{QBOARD=true;quests()}})[t]();
 }
 const fullName=()=>(S.title?`「${titleOf(S.title)}」`:'')+S.name;
 
@@ -1744,6 +1759,74 @@ function dunCheck(){
  dunView(`<p><b>機關喀啦一聲彈回原位。</b>剛才的答案是：${q.ex}</p><p>換一組數字再試一次。${DG.err>=DUN.miss?`錯了 ${DG.err} 次，${GAME.pet}把拆解步驟都打開了。`:''}</p>`);
  const c=$('#dunc');if(c&&!S.calm){c.classList.add('shake')}
 }
+/* ---------- 裝備強化：鍛造台（12-23b 試作）---------- */
+function forgeCost(k,lv){const m=FORGE.slots[k].mat;return lv<4?{gem:lv+2,[m]:1}:lv<7?{gem:2*(lv+2),[m]:2}:{gem:3*(lv+2),[m]:2,rift:1}}
+// 鍛造的操作題：熔煉配比、淬火溫度用數線（量杯、溫度計），刻印符文用字母拼字
+function forgeQ(op,g){
+ if(op==='rune'){const q=opSpell(g);q.q=`在墜飾上刻下「${q.zh}」的英文，刻對了符文才會亮起來。`;return q}
+ const N=(o)=>Object.assign({t:'l',major:5},o);
+ if(op==='mix'){
+  if(g<=3){const k=R(2,5),c=R(2,Math.floor(30/k));return N({uid:'m3mul',n:30,lab:i=>String(i),unitTxt:'份',a:c*k,q:`熔爐的配方是 1 份銅配 ${k} 份鐵。你倒了 ${c} 份銅，要倒幾份鐵？把量杯的刻度拖到答案。`,sig:'fm3'+k+'.'+c,h1:'1 份銅配幾份鐵，就是每一份銅都要配那麼多。',h2:`例：1 份銅配 3 份鐵，2 份銅就配 2 × 3 = 6 份鐵。`,h3:`${c} × ${k} = ？`,ex:`${c} × ${k} = ${c*k} 份鐵`})}
+  if(g<=5){let q,p,m;do{q=P([3,4,5]);p=R(1,q-1);m=R(1,Math.floor(30/q))}while(G(p,q)>1||(q-p)*m<1);return N({uid:'m5frac',n:30,lab:i=>String(i),unitTxt:'份',a:p*m,q:`這把劍的合金裡，鐵要佔全部的 <span class="fr"><b>${p}</b><i>${q}</i></span>，其餘是銅。你倒了 ${(q-p)*m} 份銅，要倒幾份鐵？把量杯的刻度拖到答案。`,sig:'fm5'+p+'/'+q+'.'+m,h1:`鐵佔 <span class="fr"><b>${p}</b><i>${q}</i></span>，銅就佔 <span class="fr"><b>${q-p}</b><i>${q}</i></span>。`,h2:`銅 ${(q-p)*m} 份是 ${q-p} 小份，一小份是 ${m} 份。`,h3:`鐵是 ${p} 小份：${p} × ${m} = ${p*m} 份。`,ex:`全部是 ${q} 小份，每小份 ${m} 份；鐵 ${p} 小份 = ${p*m} 份`})}
+  let a,b,m;do{a=R(2,5);b=R(1,7);m=R(1,6)}while(a===b||G(a,b)>1||b*m>30||a*m>30);return N({uid:'m7ratio',n:30,lab:i=>String(i),unitTxt:'份',a:b*m,q:`合金的配方是 銅 : 鐵 = ${a} : ${b}。你倒了 ${a*m} 份銅，要倒幾份鐵？把量杯的刻度拖到答案。`,sig:'fm7'+a+'.'+b+'.'+m,h1:`列比例式 ${a} : ${b} = ${a*m} : x。`,h2:`${a} 放大幾倍變成 ${a*m}？`,h3:`${a*m} ÷ ${a} = ${m}，x = ${b} × ${m}。`,ex:`${a} : ${b} = ${a*m} : ${b*m}，要倒 ${b*m} 份鐵`});
+ }
+ if(g<=3){const k=R(3,9),b=R(2,9);return N({uid:'m3div',n:12,major:4,lab:i=>i+' 塊',a:b,q:`淬火爐每加一塊火炭，溫度就升高 ${k} 度。要升高 ${k*b} 度，要加幾塊火炭？把刻度拖到答案。`,sig:'ft3'+k+'.'+b,h1:'一塊升幾度、一共要升幾度，用除法算要幾塊。',h2:`例：每塊升 4 度，要升 12 度，12 ÷ 4 = 3 塊。`,h3:`${k*b} ÷ ${k} = ？`,ex:`${k*b} ÷ ${k} = ${b} 塊`})}
+ if(g<=5){const x=2*R(4,10);return N({uid:'m5dec',n:30,lab:i=>i+'°',a:x*1.5,q:`淬火水要調到現在溫度的 1.5 倍。水現在 ${x}°C，要調到幾度？把溫度計拖到答案。`,sig:'ft5'+x,h1:'乘以 1.5 就是「原來的 1 倍再加一半」。',h2:`${x} 的一半是 ${x/2}。`,h3:`${x} + ${x/2} = ${x*1.5}`,ex:`${x} × 1.5 = ${x*1.5}°C`})}
+ let a,b;do{a=R(-8,10);b=R(2,12)}while(a-b<-15||a-b>15);return N({uid:'m7int',n:30,lab:i=>sg(i-15)+'°',a:a-b+15,q:`冷卻槽現在是 ${sg(a)}°C，淬火前要再降 ${b} 度，降完是幾°C？把溫度計拖到答案。`,sig:'ft7'+a+'.'+b,h1:'降溫就是減，可以變成負數。',h2:`${sg(a)} − ${b} = ？`,h3:`從 ${sg(a)} 往下數 ${b} 格。`,ex:`${sg(a)} − ${b} = ${sg(a-b)}°C`});
+}
+function forgeView(){
+ const g=S.gear;
+ shell(`<div class="sec"><div class="card2"><h3>鍛造台</h3><p class="note" style="margin:0">每次鍛造先付素材，再做一題鍛造的操作題。全部答對是完美鍛造，直接升一級；部分答對照比例加進度，全錯也有 ${Math.round(FORGE.floor*100)}% 保底。強化不會失敗，也不會掉級。</p></div>
+ ${Object.entries(FORGE.slots).map(([k,o])=>{const x=g[k]||{lv:0,p:0},max=x.lv>=FORGE.lvMax,c=forgeCost(k,x.lv);const eff=k==='w'?`攻擊 +${Math.round(x.lv*FORGE.atk*100+(x.pf||0)*FORGE.perfect*100)}%`:k==='a'?`血量上限 +${x.lv*FORGE.hp}`:`靈力上限 +${x.lv*FORGE.mp}`;
+  return `<div class="card2 fg"><div class="row">${img(o.ic,'bico')}<div class="grow"><b>${o.n} +${x.lv}</b><small style="display:block;color:var(--soft)">${eff}・鍛造步驟：${o.k}${x.pf?`・完美鍛造 ${x.pf} 次`:''}</small></div></div><div class="mbar" title="鍛造進度"><i style="width:${Math.round((x.p||0)*100)}%"></i></div><p class="note" style="margin:4px 0 8px">${max?'已經強化到最高。':`進度 ${Math.round((x.p||0)*100)}%・這次要 ${costTxt(c)}`}</p><button class="btn2" data-fg="${k}" ${max||!canPay(c)?'disabled':''}>${max?'已到最高':canPay(c)?'鍛造':'素材不夠'}</button></div>`}).join('')}
+ <div class="card2"><h3>素材</h3>${walletHtml()}<p class="note">素材靠打怪、謎匣和秘境拿，不能用現實金錢買。</p></div></div>`,'forge');
+ app.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>pzStart('forge',{slot:b.dataset.fg,wid:'gear'}));
+}
+function forgeDone(q){
+ const k=B.o.slot,o=FORGE.slots[k],x=S.gear[k]||(S.gear[k]={lv:0,p:0}),r=q&&q.r!=null?q.r:0,perfect=r===1,gain=perfect?1:Math.max(FORGE.floor,r);
+ x.p=(x.p||0)+gain;let up=0;while(x.p>=1-1e-9&&x.lv<FORGE.lvMax){x.p-=1;x.lv++;up++}if(x.lv>=FORGE.lvMax)x.p=0;x.p=Math.max(0,Math.round(x.p*100)/100);
+ if(perfect)x.pf=(x.pf||0)+1;save();
+ const more=x.lv<FORGE.lvMax&&canPay(forgeCost(k,x.lv));
+ pzRender(`${perfect?'完美鍛造！':`鍛造品質 ${Math.round(r*100)}%，進度加了 ${Math.round(gain*100)}%。`}${up?`「${o.n}」升到 +${x.lv}！`:`「${o.n}」目前 +${x.lv}，進度 ${Math.round(x.p*100)}%。`}${perfect&&k==='w'?'完美鍛造讓攻擊多 1%。':''}${x.lv>=FORGE.lvMax?'已經強化到最高了。':more?'':'素材用完了，打怪、開謎匣可以拿更多。'}`,more?'mid':'ok');
+}
+/* ---------- 怪物收服：契印（12-23b 試作）---------- */
+function capTgt(){const T=B&&B.tac;if(!CAP.on||!T||T.o.trial)return null;return tFoes().filter(u=>!u.f.boss&&!u.f.elite&&!u.f.trial&&!u.f.ward&&u.hp<=u.max*CAP.hp).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||null}
+const capOk=()=>(S.bag.seal||0)>0&&!!capTgt();
+function capStart(){
+ const T=B.tac,tgt=capTgt();if(!tgt||!(S.bag.seal>0))return;S.bag.seal--;save();
+ const kind=B.wid==='tide'?'spell':'line';let o,t=0;do{o=opQ(kind,B.g||S.grade)}while(B.seen.has(o.q.sig)&&t++<30);const q=o.q;B.seen.add(q.sig);q.uname=o.U.name;q.code=o.U.code||'';
+ T.tgt=tgt;T.focus=['me',tgt];T.sk=null;T.card=null;
+ ask(q,{tac:1,cap:1,tgt,unit:o.U,cname:'契印石'});tDuel(tgt);
+}
+function capEffect(ctx){
+ const q=B.q,t=ctx.tgt,hp=t.hp/t.max,r=q.r!=null?q.r:1,p=r===1&&hp<=CAP.sure?1:Math.max(0,Math.min(1,(1-hp)*r));
+ ctx.capP=p;ctx.capOk=Math.random()<p;
+ return ctx.capOk?`契印石發出光芒，收服了${esc(t.name)}！（成功率 ${Math.round(p*100)}%）`:`契印石的光閃了一下就碎了，${esc(t.name)}逃走了。（成功率 ${Math.round(p*100)}%）`;
+}
+function capResolve(ok){
+ const T=B.tac,ctx=B.ctx,t=ctx.tgt;B.q=null;let msg;
+ if(ok&&ctx.capOk){const pt=petAdd(t.f,B.wid);t.f.caught=1;t.hp=0;msg=`「${esc(t.name)}」成為你的契靈${S.pets.includes(pt)?'':'，身上的契靈滿了，牠先住進交界城的契靈園'}。到「背包」的契靈頁可以選牠上陣。`}
+ else{t.f.fled=1;t.hp=0;msg=`契印石沒有成功，${esc(t.name)}逃走了。沒有獎勵，也沒有扣任何東西。`}
+ T.turn=null;T.mode='menu';T.tgt=null;
+ if(!tFoes().length)return tacWin();
+ tacRender(msg);
+}
+function petAdd(f,wid){
+ const pt={id:'p'+Date.now().toString(36)+R(100,999),name:f.name,art:f.art,uid:f.weakUid||'',uname:f.weakName||'',wid,lv:f.lv,aff:0,evo:0};
+ if(S.pets.length<CAP.max)S.pets.push(pt);else S.park.push(pt);if(!S.petOn&&S.pets.includes(pt))S.petOn=pt.id;save();return pt;
+}
+const petCur=()=>CAP.on&&S.petOn?S.pets.find(p=>p.id===S.petOn)||null:null;
+const petDmg=pt=>Math.max(1,Math.round(MON.hit*(CAP.pow0+CAP.pow*mp(pt.uid)/100)*(pt.evo?CAP.evo:1)));
+// 不靠提示答對契靈單元的題目：親密度 +1；親密度滿而且單元精熟 100% 就覺醒
+function petAff(q){const pt=B&&B.tac&&B.tac.units.some(u=>u.pet)?petCur():null;if(!pt||q.uid!==pt.uid||q.hint)return;pt.aff=Math.min(CAP.aff,(pt.aff||0)+1);if(!pt.evo&&pt.aff>=CAP.aff&&mp(pt.uid)>=100){pt.evo=1;setTimeout(()=>toast('契靈覺醒！',`${pt.name}的力量變強了`),500)}save()}
+function petView(){
+ const row=(p,park)=>`<div class="p">${img(p.art,'pti')}<span class="grow"><b>${p.evo?'覺醒的':''}${esc(p.name)}</b>${S.petOn===p.id?' <span class="lvt">上陣中</span>':''}<small>Lv ${p.lv}・單元「${esc(p.uname||'—')}」精熟度 ${mp(p.uid)}%・親密度 ${p.aff||0}/${CAP.aff}・出手約 ${petDmg(p)} 點</small></span>${park?`<button class="btn2 alt" data-pb="${p.id}" ${S.pets.length>=CAP.max?'disabled':''}>帶回身上</button>`:`<button class="btn2 ${S.petOn===p.id?'alt':''}" data-po="${p.id}">${S.petOn===p.id?'休息':'上陣'}</button><button class="btn2 alt" data-pk="${p.id}">放進契靈園</button>`}</div>`;
+ shell(`<div class="sec"><div class="card2"><h3>契靈 ${S.pets.length}/${CAP.max}</h3><p class="note" style="margin:0 0 8px">戰鬥中一般怪的血量剩 ${Math.round(CAP.hp*100)}% 以下時，從「道具」用契印石收服。選一隻上陣，牠會自己出手，不用答題；你在牠那個單元的精熟度越高，牠越強。帶著牠不靠提示答對那個單元的題目會加親密度，親密度滿 ${CAP.aff} 而且單元精熟 100% 會覺醒。契印石 × ${S.bag.seal||0}。</p>${S.pets.length?`<div class="plist">${S.pets.map(p=>row(p)).join('')}</div>`:'<p class="note">還沒有契靈。</p>'}</div>
+ <div class="card2"><h3>交界城契靈園 ${S.park.length}</h3>${S.park.length?`<div class="plist">${S.park.map(p=>row(p,1)).join('')}</div>`:'<p class="note" style="margin:0">身上滿 6 隻以後，新收服的契靈會住在這裡。契靈不能交易。</p>'}</div></div>`,'pets');
+ app.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{S.petOn=S.petOn===b.dataset.po?'':b.dataset.po;save();petView()});
+ app.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const i=S.pets.findIndex(p=>p.id===b.dataset.pk);if(i<0)return;const [p]=S.pets.splice(i,1);S.park.push(p);if(S.petOn===p.id)S.petOn='';save();petView()});
+ app.querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>{if(S.pets.length>=CAP.max)return;const i=S.park.findIndex(p=>p.id===b.dataset.pb);if(i<0)return;S.pets.push(S.park.splice(i,1)[0]);save();petView()});
+}
 function makeParties(){
  const pool=SH(BOTS);return [2,3,1].map((n,i)=>pool.slice(i*3,i*3+n));
 }
@@ -1843,6 +1926,7 @@ function judge(v,timeout){
  if(!ctx.ward){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(full)st.c++;if(full&&!q.hint)st.clean++;
   const m=S.mast[q.uid]||(S.mast[q.uid]={streak:0,c:0,t:0});m.t++;if(full){if(crackOf(m))setTimeout(()=>toast('裂痕修好了',`「${q.uname}」的星星亮回來了`),700);m.last=Date.now();m.c++;if(!q.hint)m.streak++}else m.streak=0;
   if(full){const k2=q.uid.slice(0,2);S.week.c[k2]=(S.week.c[k2]||0)+1;S.day.c++;driveOk(q)}save();
+  if(full&&B.tac)petAff(q);
   B.total++;if(full)B.correct++;if(q.hint)B.hints++;
   if(!full&&q.bi!=null&&ctx.unit&&ctx.unit.back){ctx.unit.back(q.bi);B.seen.delete(q.sig)}}
  const p=$('#panel');if(!p)return;
@@ -1852,16 +1936,17 @@ function judge(v,timeout){
  const ansTxt=q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
  if(ctx.tac&&ctx.tgt&&ctx.tgt.side==='foe')tDuelPlay(ok,ctx);
- const miss=ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
+ const miss=ctx.cap?'契印石沒有發光。':ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':B.kind==='forge'?`這次鍛造還是有 ${Math.round(FORGE.floor*100)}% 保底進度。`:'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
  if(ctx.pz&&B.kind==='chest'){const pa=$('.pzart.chest');if(pa){pa.classList.remove('shake','glint');void pa.offsetWidth;pa.classList.add(ok?'glint':'shake')}}
  const div=document.createElement('div');div.className='fb '+(ok?'ok':'no');
- div.innerHTML=`<h3>${q.r!=null&&!timeout?(q.r===1?(fast?'全部答對！暴擊，快答加成':'全部答對！暴擊'):q.r>0?`差一點！威力 ${Math.round(q.r*100)}%`:'差一點！'):ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${full?'':`<p>正確答案：<b>${ansTxt}</b>${q.t==='l'?'（綠色的位置）':''}</p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
+ div.innerHTML=`<h3>${q.r!=null&&!timeout?(q.r===1?(ctx.forge?'全部答對！完美鍛造':ctx.cap?'全部答對！契印全力':fast?'全部答對！暴擊，快答加成':'全部答對！暴擊'):q.r>0?`差一點！${ctx.forge?'鍛造品質':ctx.cap?'契印力':'威力'} ${Math.round(q.r*100)}%`:'差一點！'):ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${full?'':`<p>正確答案：<b>${ansTxt}</b>${q.t==='l'?'（綠色的位置）':''}</p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
  const qs=$('#qs'),qa=p.querySelector('.qa');(qs||p).appendChild(div);p.classList.add('done');
  const gw=document.createElement('div');gw.className='qgo';gw.innerHTML='<button class="big" id="go">繼續</button>';if(qa)qa.insertBefore(gw,qa.querySelector('.qmore').nextSibling);else div.appendChild(gw);
  $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+(div.getBoundingClientRect().top-qs.getBoundingClientRect().top)/UZ-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
  $('#go').onclick=()=>B.mode==='wb'?wbResolve(ok,fast):B.mode==='pz'?pzResolve(ok):tacResolve(ok,fast);
 }
 function effectText(ctx,fast){
+ if(ctx.pz&&B.kind==='forge')return '';
  if(ctx.pz)return B.kind==='chest'?'謎匣喀的一聲打開了。':B.kind==='cup'?'強化的光注入卡牌。':'你的解法傳給了同伴。';
  if(ctx.tac)return tacEffect(ctx,fast);
  if(ctx.wb){ctx.dmg=Math.round(1500*(1+.2*Math.min(B.combo,4))*(fast?1.25:1));return `命中世界頭目，造成 ${fmtN(ctx.dmg)} 點傷害`}
@@ -2024,7 +2109,7 @@ const FOBJ={
   // 東方城鎮：建築用斜角素材（ISOART），腳下對齊格子。門口只能朝畫面左下（+y）或右下（+x），flip:1 左右翻面；
   // 建築都放在路的左上側，門口朝向道路或廣場
   {n:'c_pagoda',b:[15,14,3,3],act:'guild'},
-  {n:'c_hall',b:[20,13,3,3],act:'talk',say:'工坊主：「機巧界的路還在修，國中以後才會開放。先去齒輪界和潮港界練練手吧。」'},
+  {n:'c_hall',b:[20,13,3,3],act:'forge',say:'工坊主：「機巧界的路還在修，國中以後才會開放。先去齒輪界和潮港界練練手吧。」'},
   {n:'c_shop',flip:1,b:[10,18,3,3],act:'shop'},
   {n:'b_board',x:19.9,by:19,w:2,b:[20,19,2,1],act:'wb'},
   {n:'b_well',x:10.9,by:22,w:1.2,b:[11,22,1,1],act:'talk',id:'well',say:'井邊的告示寫著：「在野外受了傷，回到交界城就會恢復。戰鬥中站到戰場最左邊那排石板撤退格才能逃跑。」'},
@@ -2621,6 +2706,7 @@ function doAct(o){
  if(o.act==='wb'){wbTick();const wb=WBOSS[S.wb.i];return dlg(`世界頭目佈告欄：「${esc(wb[0])}」正在攻擊${GAME.city}，還剩 ${fmtN(S.wb.hp)} 點血量。全服一起打，答對一題就打它一下。`,[['前往討伐',wbStart],['先不要']])}
  if(o.act==='village')return dlg(`往西是${esc(NOVICE.name)}，一、二年級的新手區（${esc(NOVICE.subj)}），原型還沒開放。`);
  if(o.act==='talk'){if(o.id)qProg('visit',o.id);return dlg(o.say)}
+ if(o.act==='forge'){if(!FORGE.on)return dlg(o.say);return dlg(o.say+'<br>工坊門口有一座鍛造台，可以用素材強化裝備。',[['使用鍛造台',()=>{F.back=1;show('forge')}],['離開']])}
  if(o.act==='master')return masterTalk(o.sid);
  if(o.act==='quest')return dlg(`<b>冒險公會接待</b>：「歡迎！這裡可以接委託，做完會自動領獎。一次最多接 3 個。」`,[['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
  if(o.act==='sign')return dlg(`告示牌：「草叢裡的${esc(w.foe)}看得到也躲得開，碰到才會開打。打贏 ${FIELD.wins} 場，北邊的結界就會打開，守關頭目在最裡面。往南走出去就回${GAME.city}。」`);
@@ -2837,10 +2923,10 @@ const QUESTS=[
  {id:'boss',k:'boss',n:1,txt:'打倒任一界的守關頭目',rw:{pot:50,gem:8,exp:80}}
 ];
 const AT=()=>S.attr||(S.attr={str:10,agi:10,con:10,wis:10});
-const mpMax=()=>20+(S.lv-1)*2+(AT().wis-10)*3;
+const mpMax=()=>20+(S.lv-1)*2+(AT().wis-10)*3+gearLv('c')*FORGE.mp;
 const heroSpd=()=>10+(AT().agi-10)*.5;
 const heroMv=()=>2+(AT().agi>=16?1:0);
-const atkMul=()=>1+(AT().str-10)*.05;
+const atkMul=()=>(1+(AT().str-10)*.05)*(1+gearLv('w')*FORGE.atk+(FORGE.on&&S.gear&&S.gear.w&&S.gear.w.pf||0)*FORGE.perfect);
 const learnMul=()=>Math.max(.6,1-(AT().wis-10)*.04);
 const SKS=sid=>SCHOOLS[sid].skills;
 const skKey=(sid,i)=>sid+':'+i;
@@ -2860,6 +2946,7 @@ function startTac(list,o){
  const ST=TAC.start;T.focus=['me'];
  T.units.push({id:'me',side:'me',x:ST.me[0],y:ST.me[1],hp:Math.max(1,B.php),max:hpMax(),spd:heroSpd(),mv:heroMv(),g:45,name:S.name,def:0,shield:0});
  B.team.forEach((m,i)=>{if(m.hp<=0)m.hp=Math.round(m.max*.5);T.units.push({id:'a'+i,side:'ally',x:ST.ally[i][0],y:ST.ally[i][1],hp:m.hp,max:m.max,spd:9+R(0,2),mv:2,g:R(0,30),name:m.b.name,m,shield:0})});
+ {const pt=petCur(),i=B.team.length;if(pt&&!o.trial&&i<ST.ally.length){const mx=Math.round(hpMax()*.6);T.units.push({id:'pet',side:'ally',pet:pt,x:ST.ally[i][0],y:ST.ally[i][1],hp:mx,max:mx,spd:9,mv:2,g:R(0,30),name:(pt.evo?'覺醒的':'')+pt.name,m:{b:{name:pt.name,g:S.grade,role:'契靈',acc:1,col:'#6a9a3a'},hp:mx,max:mx,t:0,c:0,dmg:0,heal:0},shield:0})}}
  list.forEach((f,i)=>T.units.push({id:'f'+i,side:'foe',x:ST.foe[i][0],y:ST.foe[i][1],hp:f.hp!=null?f.hp:f.max,max:f.max,spd:f.spd,mv:2,g:R(0,25),name:f.name,f,shield:0}));
  B.mode='tac';B.tac=T;B.q=null;cardInit(T);
  const f0=list[0],intro=o.trial?`${esc(f0.name)}要看看你的本事：答對 ${f0.max} 題就算通過入門試煉。`:
@@ -2917,7 +3004,7 @@ function tReach(u,steps){
  while(q.length){const c=q.shift();if(c.d>=steps)continue;for(const [x,y] of hnb(c.x,c.y)){const id=x+','+y;if(out.has(id)||!tFree(x,y))continue;const n={x,y,d:c.d+1,p:c};out.set(id,n);q.push(n)}}
  return out;
 }
-function tWho(u){return u.side==='ally'?`${esc(u.name)}（電腦控制）`:esc(u.name)}
+function tWho(u){return u.pet?`契靈${esc(u.name)}`:u.side==='ally'?`${esc(u.name)}（電腦控制）`:esc(u.name)}
 // 戰鬥紀錄漸淡（12-20e）：最新一條 o[0]，越舊越淡（o[1]、o[2]）；有新紀錄時，舊的那幾條從原本的亮度花 ms 毫秒慢慢淡到新的亮度（減少動態時直接變淡，不跑動畫）
 const TLOGF={o:[1,.55,.25],ms:600};
 function tacLog(t){const T=B.tac;T.log.push(t);T.logN=(T.logN||0)+1;if(T.log.length>3)T.log.shift()}
@@ -2944,7 +3031,7 @@ function ordGv(u){const T=B&&B.tac;return T&&(T.turn===u||T.acting===u)?100:Math
 function ordList(){const T=B.tac;return T.units.filter(u=>u.hp>0).map((u,i)=>({u,i})).sort((a,b)=>ordGv(b.u)-ordGv(a.u)||a.i-b.i).map(x=>x.u)}
 function ordCard(u,usrc){const T=B.tac;return `<div class="to ${u.side}${T.turn===u||T.acting===u?' now':''}" data-ou="${u.id}"><img src="${usrc(u)}" alt="" aria-hidden="true" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="tot"><b>${u.side==='me'?'你':esc(u.name)}</b>${u.f?(u.f.elite||u.f.trial?` 護甲 ${u.hp}/${u.max}`:` ${Math.max(0,u.hp)}/${u.max}`):` ${u.hp}/${u.max}`}<span class="gb"><i data-gu="${u.id}" style="width:${ordGv(u)}%"></i></span></span></div>`}
 function ordHTML(usrc){const al=ordList();return al.slice(0,ORD.n).map(u=>ordCard(u,usrc)).join('')+(al.length>ORD.n?`<div class="tmore">還有 ${al.length-ORD.n} 位</div>`:'')}
-const ordSrc=u=>u.side==='me'?heroSrc(S.grade,'r'):u.side==='ally'?heroSrc(u.m.b.g,'r'):tFoeSrc(u);
+const ordSrc=u=>u.side==='me'?heroSrc(S.grade,'r'):u.side==='ally'?(u.pet?A(u.pet.art):heroSrc(u.m.b.g,'r')):tFoeSrc(u);
 function ordSort(){
  const od=$('.tbat .tord');if(!od)return;const want=ordList().slice(0,ORD.n),els=[...od.querySelectorAll('.to[data-ou]')],ids=els.map(e=>e.dataset.ou);
  if(want.length!==els.length||want.some(u=>!ids.includes(String(u.id)))){od.innerHTML=ordHTML(ordSrc);return}
@@ -2972,6 +3059,11 @@ function aiAct(u){
  let tgt=enemies.filter(e=>dist(e,u)===1).sort((a,b)=>a.hp-b.hp)[0];
  if(!tgt){stepToward(u,enemies);tgt=enemies.filter(e=>dist(e,u)===1).sort((a,b)=>a.hp-b.hp)[0]}
  if(!tgt){tacLog(`${tWho(u)}往前移動。`);return tacRender()}
+ if(u.pet){
+  if(tgt.f.elite){tgt.g=Math.max(0,tgt.g-30);tacLog(`${tWho(u)}撲上去牽制${esc(tgt.name)}，牠的行動條倒退了。`);return tacRender()}
+  const d=petDmg(u.pet);tgt.hp-=d;u.m.dmg+=d;tacLog(`${tWho(u)}出手，對${esc(tgt.name)}造成 ${d} 點傷害（你在「${esc(u.pet.uname)}」的精熟度 ${mp(u.pet.uid)}%）。`);
+  tacRender();tPop(tgt,'−'+d,POPC.hit);if(!tFoes().length)tacWin();return;
+ }
  if(foeSide){
   let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
   tacLog(`${esc(u.name)}攻擊${tgt.side==='me'?'你':tWho(tgt)}${d?`，造成 ${d} 點傷害`:'，被護盾擋下了'}${tgt.def?'（防禦減半）':''}。${tgt.hp<=0&&tgt.side==='ally'?esc(tgt.name)+'倒下了，戰鬥結束後會醒來。':''}`);
@@ -2993,7 +3085,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-23a';
+const BUILD='12-23b';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3175,7 +3267,7 @@ function tacRender(msg){
  const turn=T.turn===me&&!T.over;
  const reach=turn&&T.mode==='move'?tReach(me,me.mv):null;
  const tg=turn&&T.mode==='target'?tgOf(T):[];
- const usrc=u=>u.side==='me'?heroSrc(S.grade,'r'):u.side==='ally'?heroSrc(u.m.b.g,'r'):tFoeSrc(u);
+ const usrc=u=>u.side==='me'?heroSrc(S.grade,'r'):u.side==='ally'?(u.pet?A(u.pet.art):heroSrc(u.m.b.g,'r')):tFoeSrc(u);
  const ust=u=>{const p=TP.pt(u.x,u.y),cw=TP.w,U=TCAM.unit,sh=cw*(u.side==='foe'?(u.f.boss?U.boss:U.foe):U.me);return `left:${p.x.toFixed(1)}px;top:${(p.y+cw*TCAM.feet).toFixed(1)}px;z-index:${20+Math.round(p.y)};--sh:${sh.toFixed(1)}px;--cw:${cw.toFixed(1)}px`};
  const units=T.units.map(u=>`<div data-u="${u.id}" class="tu ${u.side} ${u.hp<=0?'down':''} ${T.turn===u?'now':''} ${u.f&&u.f.elite?'elg':''}" style="${ust(u)}"><img src="${usrc(u)}" alt="" aria-hidden="true" draggable="false" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="th${u.side==='me'?' vst':''}">${u.side==='me'?vBars():u.f&&(u.f.elite||u.f.trial)?`<i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(u.hp,u.max)}</span><span class="tn">${u.side==='me'?'你':esc(u.name)}${u.side==='ally'?'<em>電腦控制</em>':''}${u.def?'<em>防禦</em>':''}${u.shield?`<em>盾 ${u.shield}</em>`:''}${u.f&&u.f.ward?'<em>結界</em>':''}</span></div>`).join('');
  const order=ordHTML(usrc);
@@ -3204,7 +3296,8 @@ function tacRender(msg){
   p.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const c=cardOf(b.dataset.card);if(!c||T.ce<c.c)return;T.sk=null;if(c.t==='hit'){T.card=c;T.mode='target';tAim();return tacRender()}tacAsk(me,null,c)});$('#tback').onclick=()=>{T.mode='menu';T.card=null;tacRender()};return}
  if(T.mode==='skill'){const ss=mySkills();p.innerHTML=st+(ss.length?`<div class="tsk">${ss.map(s=>`<button class="card ${s.t==='heal'?'heal':s.t==='guard'?'def':'atk'}" data-s="${s.i}" ${B.mp<s.mp?'disabled':''}><em>${SKT[s.t]}・射程 ${s.r||'自己'}</em><b>${s.n} <small>${s.lv} 級</small></b><span>靈力 ${s.mp}｜${esc(skUnit(s.sid,s.i).name)}</span></button>`).join('')}</div>`:`<p class="tmsg">${S.school?'還沒學會招式。':'你還沒有拜師。到交界城找師父拜師，就能學招式。'}</p>`)+`<button class="ghost" id="tback">返回</button>`;
   p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=mySkills().find(x=>x.i===+b.dataset.s);T.sk=s;T.card=null;T.atk=0;if(s.t==='guard')return tacAsk(me,s);T.mode='target';tAim();tacRender()});$('#tback').onclick=()=>{T.mode='menu';tacRender()};return}
- if(T.mode==='item'){const bg=S.bag;p.innerHTML=st+`<div class="tsk"><button class="card heal" data-it="potion" ${(bg.potion||0)&&me.hp<me.max?'':'disabled'}><em>道具</em><b>療傷藥 × ${bg.potion||0}</b><span>回復 35 點血量</span></button><button class="card def" data-it="ether" ${(bg.ether||0)&&B.mp<mpMax()?'':'disabled'}><em>道具</em><b>回氣丹 × ${bg.ether||0}</b><span>回復 12 點靈力</span></button></div><button class="ghost" id="tback">返回</button>`;
+ if(T.mode==='item'){const bg=S.bag;p.innerHTML=st+`<div class="tsk"><button class="card heal" data-it="potion" ${(bg.potion||0)&&me.hp<me.max?'':'disabled'}><em>道具</em><b>療傷藥 × ${bg.potion||0}</b><span>回復 35 點血量</span></button><button class="card def" data-it="ether" ${(bg.ether||0)&&B.mp<mpMax()?'':'disabled'}><em>道具</em><b>回氣丹 × ${bg.ether||0}</b><span>回復 12 點靈力</span></button>${CAP.on?(()=>{const ct=capTgt();return `<button class="card atk" data-cap="1" ${capOk()?'':'disabled'}><em>道具</em><b>契印石 × ${bg.seal||0}</b><span>${ct?`收服${esc(ct.name)}（血量剩 ${Math.round(ct.hp/ct.max*100)}%）`:`一般怪血量剩 ${Math.round(CAP.hp*100)}% 以下才能收服`}</span></button>`})():''}</div><button class="ghost" id="tback">返回</button>`;
+  const cb=p.querySelector('[data-cap]');if(cb)cb.onclick=()=>capStart();
   p.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const k=b.dataset.it;S.bag[k]--;save();if(k==='potion'){me.hp=Math.min(me.max,me.hp+35);tacLog('你喝下療傷藥，回復 35 點血量。')}else{B.mp=Math.min(mpMax(),B.mp+12);tacLog('你吞下回氣丹，回復 12 點靈力。')}tEnd()});$('#tback').onclick=()=>{T.mode='menu';tacRender()};return}
  const onEsc=me.x===0;
  // 行動指令：點自己（發亮的主角）就在左側排成六角形蜂巢半圓，再點一次或點別的地方收起來
@@ -3385,6 +3478,7 @@ function tacAsk(tgt,sk,card){
  ask(q,ctx);if(tgt.side==='foe')tDuel(tgt);
 }
 function tacEffect(ctx,fast){
+ if(ctx.cap)return capEffect(ctx);
  const q=B.q,t=ctx.tgt,sk=ctx.sk,lvm=sk?1+.15*(sk.lv-1):1,fm=fast?1.25:1;
  if(ctx.ward)return `宿敵結界破裂！造成 ${ctx.dmg=Math.round(MON.hit*1.5*fm)} 點傷害`;
  if(ctx.elq){const b=ctx.card&&ctx.card.brk||1;return `命中！${esc(t.name)}的護甲少了${b>1?' '+b+' 格':'一格'}`}
@@ -3399,6 +3493,7 @@ function tacEffect(ctx,fast){
  return `${ctx.cname}${om>1?'暴擊':'命中'}${esc(t.name)}，造成 ${ctx.dmg} 點傷害${sk&&sk.t==='area'?'，旁邊的敵人也被波及':''}${weak>1?'（打中弱點！）':''}${hi>1?'（高地加成）':''}${bo>1?`（星軌 ×${bo}）`:''}${om<1?`（威力 ${Math.round(om*100)}%）`:''}`;
 }
 function tacResolve(ok,fast){
+ if(B.ctx&&B.ctx.cap)return capResolve(ok);
  const T=B.tac,q=B.q,ctx=B.ctx,t=ctx.tgt,sk=ctx.sk,me=tHero();B.q=null;
  const msgs=[],pops=[];let hit=0;
  if(ok){
@@ -3437,7 +3532,7 @@ function skillUsed(sk,msgs){
 function tSync(){const T=B.tac,me=tHero();B.php=Math.max(0,me.hp);T.units.filter(u=>u.side==='ally').forEach(u=>u.m.hp=u.hp)}
 function tacWin(){
  const T=B.tac;if(T.over)return;T.over=1;clearTimers();tSync();
- const foes=T.units.filter(u=>u.side==='foe').map(u=>u.f),w=W(B.wid),team=B.team.length,lines=[];
+ const foes=T.units.filter(u=>u.side==='foe'&&!u.f.fled).map(u=>u.f),w=W(B.wid),team=B.team.length,lines=[];
  let xp=0,gem=0,mt=0,pot=0,up=0;
  if(T.o.trial){
   const sid=T.o.trial;S.school=sid;const k=skKey(sid,0);if(!S.sk[k])S.sk[k]={lv:1,xp:0};S.contrib=S.contrib||{};S.contrib[sid]=S.contrib[sid]||0;save();
@@ -3466,7 +3561,7 @@ function tacWin(){
  save();achCheck();
  const left=F?FIELD.wins-F.wins:0;
  tacRender();
- $('#panel').innerHTML=`<div class="say">${petArt('win',40)}<p>${foes.map(f=>'「'+esc(f.name)+'」').join('和')}被打回裂縫了！獲得 ${xp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。${lines.join('')}${up?`<b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b>`:''}${boss||elite?'':left===0?'<b>北邊的結界打開了！</b>':left>0?`再打贏 ${left} 場，北邊的結界就會打開。`:''}</p></div>${cardPickHTML(1)}<button class="big" id="nx">${boss?'守住這一層，看結算':'回到地圖'}</button>`;
+ $('#panel').innerHTML=`<div class="say">${petArt('win',40)}<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}獲得 ${xp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。${lines.join('')}${up?`<b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b>`:''}${boss||elite?'':left===0?'<b>北邊的結界打開了！</b>':left>0?`再打贏 ${left} 場，北邊的結界就會打開。`:''}</p></div>${cardPickHTML(1)}<button class="big" id="nx">${boss?'守住這一層，看結算':'回到地圖'}</button>`;
  if(up)toast('升級！Lv '+S.lv,`拿到 ${3*up} 點屬性點`);
  cardPickMount($('#panel'),null,1);$('#panel').classList.toggle('kp',!!$('#kpick'));
  $('#nx').onclick=()=>{B.mode='run';B.tac=null;boss?result(true):backToField(left===0&&!elite?`北邊的結界打開了，守關頭目「${esc(W(B.wid).foes[3][0])}」在最裡面。`:'')};
@@ -3741,10 +3836,11 @@ function char(){
 }
 function bag(){
  const owned=SHOP.filter(it=>S.own.includes(it.id)&&it.type!=='use');
- shell(`<div class="sec">${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
+shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化與契靈</h3><div class="row">${FORGE.on?'<button class="btn2" id="gofg">鍛造台</button>':''}${CAP.on?`<button class="btn2" id="gopt">契靈 ${S.pets.length}/${CAP.max}</button>`:''}</div><p class="note" style="margin:6px 0 0">鍛造台也在交界城工坊主那裡。</p></div>`:''}${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
  <div class="card2"><h3>素材</h3>${walletHtml()}</div>
  <div class="card2"><h3>裝備與收藏</h3>${owned.length?`<div class="plist">${owned.map(it=>{const eq=equipped(it);return `<div class="p"><span class="ib2">${img(it.id==='t_elite'?'i_rift':ART.shop[it.type])}</span><span class="grow"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></span>${it.type==='card'?'<span class="bot">已合成</span>':`<button class="btn2 ${eq?'alt':''}" data-e="${it.id}">${eq?'卸下':'裝備'}</button>`}</div>`}).join('')}</div>`:`<p class="note" style="margin:0">還沒有東西。可以到${GAME.city}的交易所用${GAME.gem}交換披風、稱號和嗶嗶外觀。</p>`}</div></div>`,'bag');
  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const it=SHOP.find(x=>x.id===b.dataset.e);equip(it,!equipped(it));save();bag()});
+ if($('#gofg'))$('#gofg').onclick=()=>show('forge');if($('#gopt'))$('#gopt').onclick=()=>show('pets');
 }
 function settings(){
  const seg2=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
@@ -3870,24 +3966,28 @@ function pzStart(kind,o){
  clearTimers();if(F)stopMove();
  const wid=o.wid,key=ukey(W(wid),S.grade);if(kind==='help')for(const u of UNITS[key])if(u.back)used[u.id]=[];
  B={mode:'pz',kind,o,wid,key,g:S.grade,prev:B,stats:{},seen:new Set(),total:0,correct:0,hints:0,q:null,team:[],tries:0};
+ if(kind==='forge'){const fo=FORGE.slots[o.slot],x=S.gear[o.slot]||{lv:0};return pzRender(`鍛造「${fo.n}」+${x.lv} → +${x.lv+1}：這次要 ${costTxt(forgeCost(o.slot,x.lv))}。按下鍛造會先付素材，再做一題「${fo.k}」。全部答對是完美鍛造，直接升一級；部分答對照比例加進度。`)}
  if(kind==='cup'){const c=cardOf(o.id),lv=cardLv(o.id);return pzRender(`強化「${esc(c.n)}」：答對 ${CARD.up.q} 題「${esc(cardUnit(c).name)}」，卡牌就升到 ${lv+1} 級，花 ${CARD.up.dust[lv]} 卡塵（你有 ${S.dust}）。答錯不扣卡塵，答對的題數也會留著。`)}
  pzRender(kind==='chest'?`草叢裡有一個被紫色封印鎖住的謎匣，鎖頭上刻著${esc(W(wid).name)}的題目。答對封印就會解開，裡面裝什麼要打開才知道。答錯匣子也還在，可以換一題再試。`:`${esc(o.bot.name)}（電腦控制）卡在「${esc(o.u.name)}」，想找人一起解一題。你答對，就等於把解法傳給同伴。`);
 }
 function pzRender(msg,done){
- const ch=B.kind==='chest',cup=B.kind==='cup',bot=B.o.bot,back=ch?'回到地圖':cup?'回到卡牌':'回大廳',more=done==='no'||done==='mid';
- const art=ch?`<div class="pzart chest ${done==='ok'?'open':done==='no'?'shake':''}">${chestArt(done)}</div>`:cup?`<div class="pzart kup ${done==='ok'?'open':''}">${cardHTML(B.o.id)}</div>`:`<div class="pzart ${done==='ok'?'open':''}"><img src="${heroSrc(bot.g,'f')}" alt="" aria-hidden="true" draggable="false"></div>`;
- app.innerHTML=`<div class="top"><button class="back" id="quit">${back}</button><div class="where"><b>${ch?'謎匣':cup?'卡牌強化':'同伴求援'}</b>${ch?esc(W(B.wid).name):cup?esc(cDef(B.o.id).n):esc(bot.name)+'（電腦控制）'}</div><div>Lv ${S.lv}</div></div>
+ const ch=B.kind==='chest',cup=B.kind==='cup',fg=B.kind==='forge',bot=B.o.bot,back=ch?'回到地圖':cup?'回到卡牌':fg?'回到鍛造台':'回大廳',more=done==='no'||done==='mid';
+ const art=fg?`<div class="pzart fgart ${done==='ok'||done==='mid'?'open':''}">${img(FORGE.slots[B.o.slot].ic,'')}</div>`:ch?`<div class="pzart chest ${done==='ok'?'open':done==='no'?'shake':''}">${chestArt(done)}</div>`:cup?`<div class="pzart kup ${done==='ok'?'open':''}">${cardHTML(B.o.id)}</div>`:`<div class="pzart ${done==='ok'?'open':''}"><img src="${heroSrc(bot.g,'f')}" alt="" aria-hidden="true" draggable="false"></div>`;
+ app.innerHTML=`<div class="top"><button class="back" id="quit">${back}</button><div class="where"><b>${ch?'謎匣':cup?'卡牌強化':fg?'鍛造台':'同伴求援'}</b>${ch?esc(W(B.wid).name):cup?esc(cDef(B.o.id).n):fg?esc(FORGE.slots[B.o.slot].n):esc(bot.name)+'（電腦控制）'}</div><div>Lv ${S.lv}</div></div>
  <div class="stage" id="stage">${sceneSVG(B.wid)}${art}</div>
- <div class="panel" id="panel"><div class="say">${petArt(done==='ok'?'win':done==='no'?'wrong':'talk',40)}<p>${msg}</p></div>${done?`${more?`<button class="big${ch?' pzgo':''}" id="pa">${ch?LOCKSVG:''}${done==='mid'?'再答一題':'換一題再試'}</button>`:''}<button class="${more?'ghost':'big'}" id="pback">${back}</button>`:`<button class="big${ch?' pzgo':''}" id="pa">${ch?LOCKSVG+'解開謎匣':cup?'開始強化試煉':'一起解這一題'}</button>`}</div>`;
+ <div class="panel" id="panel"><div class="say">${petArt(done==='ok'?'win':done==='no'?'wrong':'talk',40)}<p>${msg}</p></div>${done?`${more?`<button class="big${ch?' pzgo':''}" id="pa">${ch?LOCKSVG:''}${done==='mid'?(fg?'再鍛造一次':'再答一題'):'換一題再試'}</button>`:''}<button class="${more?'ghost':'big'}" id="pback">${back}</button>`:`<button class="big${ch?' pzgo':''}" id="pa">${ch?LOCKSVG+'解開謎匣':cup?'開始強化試煉':fg?'鍛造':'一起解這一題'}</button>`}</div>`;
  app.classList.remove('asking');
  $('#quit').onclick=pzQuit;const pa=$('#pa');if(pa)pa.onclick=pzAsk;const pb=$('#pback');if(pb)pb.onclick=pzQuit;
 }
 function pzAsk(){
+ if(B.kind==='forge'){const k=B.o.slot,x=S.gear[k]||(S.gear[k]={lv:0,p:0}),c=forgeCost(k,x.lv);if(x.lv>=FORGE.lvMax)return pzRender('已經強化到最高了。','ok');if(!canPay(c))return pzRender(`素材不夠：要 ${costTxt(c)}。打怪、開謎匣可以拿更多。`,'ok');pay(c);save();
+  const fo=FORGE.slots[k],q=forgeQ(fo.op,S.grade),U=uById(q.uid)||{id:q.uid,name:fo.k};q.uname=U.name;q.code=U.code||'';return ask(q,{pz:1,forge:1,unit:U,pzn:'鍛造・'+fo.k})}
  const U=B.kind==='help'?B.o.u:B.kind==='cup'?cardUnit(cDef(B.o.id)):pickU(B.key);let q,t=0;do{q=U.gen()}while(B.seen.has(q.sig)&&t++<30);B.seen.add(q.sig);
  q.uid=U.id;q.uname=U.name;q.code=U.code;q.h1=q.h1||U.h1;q.h2=q.h2||U.h2;
  ask(q,{pz:1,unit:U,pzn:B.kind==='chest'?'謎匣':'同伴求援'});
 }
 function pzResolve(ok){
+ if(B.kind==='forge'){const q=B.q;B.q=null;return forgeDone(q)}
  B.q=null;B.tries++;const ch=B.kind==='chest';B.loot=null;
  if(B.kind==='cup'){const c=cardOf(B.o.id),need=CARD.up.q;if(!ok)return pzRender(`這題沒答對。卡塵沒有扣，已經答對的 ${B.cupOk||0} 題也還算數。`,'no');B.cupOk=(B.cupOk||0)+1;if(B.cupOk<need)return pzRender(`答對了！再答對 ${need-B.cupOk} 題，「${esc(c.n)}」就升到 ${c.lv+1} 級。`,'mid');return pzRender(cardUp(B.o.id),'ok')}
  if(!ok)return pzRender(ch?'鎖頭喀喀晃了兩下，封印沒有解開。謎匣還在原地，沒有消失，可以換一題再試，也可以先回地圖。':'這題沒解出來也沒關係，同伴說可以再一起想一題。','no');
@@ -3895,7 +3995,7 @@ function pzResolve(ok){
  const b=B.o.bot;S.aid=(S.aid||0)+DRIVE.help.pts;S.aidN=(S.aidN||0)+1;S.helpK=B.o.k;FEED.push(`<b>${esc(b.name)}</b> <span class="bot">電腦控制</span>：謝謝 ${esc(S.name)}！我懂「${esc(B.o.u.name)}」了！`);save();achCheck();
  pzRender(`${esc(b.name)}（電腦控制）看懂了，跟你說謝謝。你得到 ${DRIVE.help.pts} 點援助點，目前一共 ${S.aid} 點。援助點會顯示在大廳和角色頁，代表你幫過多少同伴。`,'ok');
 }
-function pzQuit(){const k=B&&B.kind;B=B&&B.prev;if(k==='help')return show('guild');if(k==='cup')return show('cards');show('map')}
+function pzQuit(){const k=B&&B.kind;B=B&&B.prev;if(k==='forge')return show('forge');if(k==='help')return show('guild');if(k==='cup')return show('cards');show('map')}
 // 集會所大廳的四張卡：界核修補、裂隙潮、同伴求援、界燈
 function driveCards(){
  const l=lampS(),hr=helpReq(),sg=surgeOn();
@@ -3931,11 +4031,11 @@ function report(){
 }
 
 /* ---------- boot ---------- */
-function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 window.__g={ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
- BUILD,OPQ,TELE,DUN,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
+ BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
 </script>

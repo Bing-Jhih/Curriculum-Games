@@ -2308,7 +2308,72 @@ g.DRIVE.chest.on=false;
 })();
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq'];
+
+// ===== forge =====（12-23b）裝備強化（鍛造台）、怪物收服（契印、契靈上陣）
+SECTIONS['forge']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+(async()=>{
+ await sleep(300);g.closeDlg();
+ ok(g.BUILD>='12-23b','build 12-23b or later');
+ ok(g.S.bag.seal===g.CAP.gift,'first play gives '+g.CAP.gift+' 契印石');
+ // 鍛造的題目
+ for(const gr of [3,5,7])for(const op of ['mix','temp','rune']){let bad=0;for(let i=0;i<200;i++){const q=g.forgeQ(op,gr);if(op==='rune'){if(q.t!=='s'||!q.q.includes(q.zh))bad++}else if(!(q.t==='l'&&Number.isInteger(q.a)&&q.a>=0&&q.a<=q.n&&g.uById(q.uid)))bad++}ok(!bad,'forge '+op+' grade '+gr+': valid operation question');}
+ {let bad=0;for(let i=0;i<200;i++){const q=g.forgeQ('mix',7);const m=q.q.match(/(\d+) : (\d+)。你倒了 (\d+) 份銅/);if((+m[3])*(+m[2])/(+m[1])!==q.a)bad++}ok(!bad,'grade 7 ratio: iron = copper × b ÷ a from the question text');}
+ {let bad=0;for(let i=0;i<200;i++){const q=g.forgeQ('temp',7);const m=q.q.replace(/−/g,'-').match(/是 (-?\d+)°C，淬火前要再降 (\d+) 度/);if(+m[1]-(+m[2])+15!==q.a)bad++}ok(!bad,'grade 7 temperature: a − b from the question text');}
+ // 工坊主
+ g.doAct(g.FOBJ.town.find(o=>o.act==='forge'));const fb=$$('.dlg button').find(b=>b.textContent==='使用鍛造台');ok(!!fb,'工坊主 offers the forge');click(fb);
+ ok($$('[data-fg]').length===3&&$$('[data-fg]').every(b=>b.disabled),'forge lists 3 items; without materials the buttons are off');
+ g.S.gem=200;g.S.mat.gear=20;g.S.mat.tide=20;g.S.mat.rift=3;g.show('forge');ok($$('[data-fg]').every(b=>!b.disabled),'with materials all 3 can be forged');
+ const atk0=g.atkMul(),hp0=g.hpMax(),mp0=g.mpMax();
+ click($('[data-fg="w"]'));ok(/鍛造/.test($('#pa').textContent),'forge screen with a 鍛造 button');const gem0=g.S.gem,mt0=g.S.mat.gear;
+ click($('#pa'));let q=g.B.q;ok(q&&q.t==='l'&&g.S.gem===gem0-2&&g.S.mat.gear===mt0-1,'forging pays 2 gems + 1 gear material, then asks the 熔煉配比 question');
+ q.inp=q.a;g.renderQ();click($('#ok'));ok(/完美鍛造/.test($('.fb h3').textContent),'exact answer: 完美鍛造');click($('#go'));
+ ok(g.S.gear.w.lv===1&&g.S.gear.w.pf===1&&Math.abs(g.atkMul()-atk0*(1+g.FORGE.atk+g.FORGE.perfect))<1e-9,'sword +1, attack up '+(g.FORGE.atk*100)+'% + perfect 1%');
+ // 差兩格：進度 50%
+ click($('#pa'));q=g.B.q;q.inp=q.a>=2?q.a-2:q.a+2;g.renderQ();click($('#ok'));ok(/鍛造品質 50%/.test($('.fb h3').textContent),'two ticks off: quality 50%');click($('#go'));ok(g.S.gear.w.lv===1&&Math.abs(g.S.gear.w.p-.5)<1e-9,'progress 50%, still +1');
+ // 全錯：保底 10%
+ click($('#pa'));q=g.B.q;q.inp=q.a>=5?q.a-5:q.a+5;g.renderQ();click($('#ok'));click($('#go'));ok(Math.abs(g.S.gear.w.p-.6)<1e-9,'a miss still gives the '+g.FORGE.floor*100+'% floor (now 60%)');
+ // 護甲、墜飾
+ click($('#pback'));ok(!!$('[data-fg="a"]'),'back to the forge');click($('[data-fg="a"]'));click($('#pa'));q=g.B.q;q.inp=q.a;g.renderQ();click($('#ok'));click($('#go'));ok(g.hpMax()===hp0+g.FORGE.hp,'armor +1: hp +'+g.FORGE.hp);
+ click($('#pback'));click($('[data-fg="c"]'));click($('#pa'));q=g.B.q;ok(q.t==='s'&&/墜飾/.test(q.q),'pendant uses the 刻印符文 spelling');g.judge(q.a.split(''));click($('#go'));ok(g.mpMax()===mp0+g.FORGE.mp,'pendant +1: mp +'+g.FORGE.mp);
+ // 上限
+ g.S.gear.c.lv=g.FORGE.lvMax;g.show('forge');ok($('[data-fg="c"]').disabled&&/最高/.test($('[data-fg="c"]').textContent),'max level stops forging');
+ ok(JSON.stringify(g.forgeCost('w',8))===JSON.stringify({gem:30,gear:2,rift:1}),'+9 needs a 裂晶');
+ // 收服
+ g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.petOn='';
+ const fight=async()=>{g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);g.TAC.fill=6;for(let i=0;i<200&&!(g.B.tac.turn&&g.B.tac.turn.side==='me');i++)await sleep(20)};
+ await fight();let foe=g.tFoes()[0];
+ g.B.tac.mode='item';g.tacRender();ok($('[data-cap]')&&$('[data-cap]').disabled,'契印石 is off while the foe is healthy');
+ foe.hp=Math.floor(foe.max*.08);g.tacRender();ok(!$('[data-cap]').disabled&&/收服/.test($('[data-cap]').textContent),'契印石 is on when the foe is at 25% or less');
+ const seal0=g.S.bag.seal;click($('[data-cap]'));q=g.B.q;ok(q&&(q.t==='l'||q.t==='s')&&g.S.bag.seal===seal0-1,'using 契印石 spends one and asks an operation question');
+ q.inp=q.a;g.renderQ();click($('#ok'));ok(/收服了/.test($('.fb').textContent),'full answer at 8% hp: always succeeds');click($('#go'));
+ ok(g.S.pets.length===1&&g.S.pets[0].name===foe.name&&g.S.petOn===g.S.pets[0].id,'monster becomes a 契靈 and is set to fight');
+ await sleep(50);ok(!!$('#nx')&&/收服/.test($('#panel').textContent),'battle ends with the capture: '+$('#panel').textContent.slice(0,40));click($('#nx'));
+ // 契靈上陣
+ await fight();const pu=g.B.tac.units.find(u=>u.pet);ok(!!pu&&pu.side==='ally'&&pu.name===g.S.pets[0].name,'the 契靈 joins the next battle as an ally');
+ const pt=g.S.pets[0];g.S.mast[pt.uid]={streak:0,c:0,t:0};const d0=g.petDmg(pt);g.S.mast[pt.uid]={streak:8,c:8,t:8};const d1=g.petDmg(pt);ok(d1>d0&&d1===Math.round(g.MON.hit*(g.CAP.pow0+g.CAP.pow)),'契靈 damage grows with mastery ('+d0+' → '+d1+')');
+ foe=g.tFoes()[0];foe.hp=foe.max=999;pu.x=foe.x-1;pu.y=foe.y;const h0=foe.hp;g.aiAct(pu);ok(foe.hp===h0-d1&&/契靈/.test(g.B.tac.log.join('')),'契靈 attacks on its own, no question');
+ // 親密度與覺醒
+ pt.aff=g.CAP.aff-1;g.petAff({uid:pt.uid,hint:0});ok(pt.aff===g.CAP.aff&&pt.evo===1,'affinity full + mastery 100% awakens the 契靈');
+ // 失敗：逃走
+ foe=g.tFoes()[0];foe.hp=Math.floor(foe.max*.2);g.S.bag.seal=1;g.B.tac.turn={side:'me'};g.capStart();q=g.B.q;if(q.t==='s'){g.judge(q.a.split('').map(()=>'#'))}else{q.inp=q.a>=4?q.a-4:q.a+4;g.renderQ();click($('#ok'))}
+ click($('#go'));ok(g.S.pets.length===1&&!!foe.f.fled,'zero marks: the 契印石 breaks and the monster runs away');
+ // 契靈頁
+ g.B=null;g.show('pets');ok($$('[data-po]').length===1&&/上陣中/.test($('#view').textContent),'契靈 page lists the 契靈 as fighting');click($('[data-pk]'));ok(g.S.park.length===1&&!g.S.petOn,'moving to 契靈園 takes it off the team');click($('[data-pb]'));ok(g.S.pets.length===1,'bring it back');
+ g.show('bag');ok(!!$('#gofg')&&!!$('#gopt'),'bag links to the forge and 契靈 pages');
+ ok(!errs.length,'no errors '+errs.join(' | '));
+ console.log(out.join('\n'));console.log(fails?fails+' FAIL':'forge ok');process.exit(fails?1:0);
+})();
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
