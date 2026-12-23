@@ -590,7 +590,7 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 .tduel .dfig img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;transform-origin:50% 100%;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
 .tduel .dfig::after{content:'';position:absolute;left:50%;bottom:-5%;width:60%;height:9%;margin-left:-30%;border-radius:50%;background:rgba(0,0,0,.3);z-index:-1}
 .tduel .dtag{position:absolute;top:50%;transform:translateY(-50%);width:44%;padding:2px 6px 3px;border-radius:9px;background:rgba(11,24,30,.72);color:#fff;font-size:11px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tduel .dme .dtag{left:0}.tduel .dfoe .dtag{right:0}
-.tduel .dtag .bar{margin-top:2px;height:5px}.tduel .dtag .pp{color:#ffd45c;font-style:normal;letter-spacing:1px}
+.tduel .dtag .bar{margin-top:2px;height:5px}.tduel.ok .dfoe .dtag .bar i{transition-delay:.28s}.tduel .dtag .pp{color:#ffd45c;font-style:normal;letter-spacing:1px}
 .tduel .dvs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);z-index:3;font:italic 900 clamp(22px,7vw,36px)/1 system-ui,sans-serif;color:#ffd45c;-webkit-text-stroke:3px #1b1420;paint-order:stroke fill;letter-spacing:-.04em}
 .tduel .dpop{position:absolute;z-index:4;top:14%;transform:translate(-50%,0);font:900 clamp(22px,7vw,34px)/1 system-ui,sans-serif;-webkit-text-stroke:4px #1b1420;paint-order:stroke fill;white-space:nowrap;pointer-events:none}
 .tduel .dpop.hit{left:64%;color:#ffe14d}.tduel .dpop.miss{left:64%;color:#fff}
@@ -1935,7 +1935,10 @@ function judge(v,timeout){
  if(q.t==='l'){const ol=$('#ol');if(ol&&q.r!==1){const k=document.createElement('div');k.className='olok';k.style.left=(q.a/q.n*100).toFixed(3)+'%';ol.appendChild(k)}}
  const ansTxt=q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
+ if(ok&&ctx.tac&&!ctx.cap)tacHit(ctx);
+ if(ok&&ctx.wb)wbHit(ctx);
  if(ctx.tac&&ctx.tgt&&ctx.tgt.side==='foe')tDuelPlay(ok,ctx);
+ if(ok&&ctx.tac)tHpSync(ctx.tgt);
  const miss=ctx.cap?'契印石沒有發光。':ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':B.kind==='forge'?`這次鍛造還是有 ${Math.round(FORGE.floor*100)}% 保底進度。`:'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
  if(ctx.pz&&B.kind==='chest'){const pa=$('.pzart.chest');if(pa){pa.classList.remove('shake','glint');void pa.offsetWidth;pa.classList.add(ok?'glint':'shake')}}
  const div=document.createElement('div');div.className='fb '+(ok?'ok':'no');
@@ -1997,7 +2000,7 @@ function wbRender(msg){
  const b=WBOSS[S.wb.i];
  app.innerHTML=`<div class="top"><button class="back" id="quit">撤退</button><div class="where"><b>世界頭目討伐</b>第 ${Math.min(B.qn+1,B.qmax)} / ${B.qmax} 題</div><div>Lv ${S.lv}</div></div>
  <div class="stage" id="stage">${sceneSVG('boss')}<div class="combo">連擊光 <b>${B.combo}</b></div>
-  <div class="foe" id="foe"><div class="hp"><b>${esc(b[0])}</b> ${fmtN(S.wb.hp)}${hpBar(S.wb.hp,WBMAX)}<div class="tags"><span class="tag">全服一起扣血</span></div></div>${b[5]?img(b[5]+'_'+(B.pose==='cast'?1:B.qn>=B.qmax-2?2:0),'sp mon boss wbs'):monSVG(b[1],b[2],b[3],b[4],true)}</div>
+  <div class="foe" id="foe"><div class="hp"><b>${esc(b[0])}</b> <span id="wbhp">${fmtN(S.wb.hp)}</span>${hpBar(S.wb.hp,WBMAX)}<div class="tags"><span class="tag">全服一起扣血</span></div></div>${b[5]?img(b[5]+'_'+(B.pose==='cast'?1:B.qn>=B.qmax-2?2:0),'sp mon boss wbs'):monSVG(b[1],b[2],b[3],b[4],true)}</div>
   <div class="kite">${petArt(B.pet||'idle')}</div><div class="me" id="me">${heroArt(B.pose||'r')}<div class="hp"><b id="pn"></b><div class="tags"><span class="tag">本次傷害 ${fmtN(B.dmg)}</span></div></div></div></div>
  <div class="panel" id="panel"><div class="say">${petArt('talk',40)}<p>${msg}</p></div><button class="big" id="wa">出招</button></div>`;
  $('#pn').textContent=S.name;app.classList.remove('asking');
@@ -2010,11 +2013,16 @@ function wbAsk(){
  q.uid=U.id;q.uname=U.name;q.code=U.code;q.h1=q.h1||U.h1;q.h2=q.h2||U.h2;
  ask(q,{wb:1,unit:U});
 }
+// 答對當下就扣世界頭目的血並更新血條，一題只扣一次（12-23d）
+function wbHit(ctx){
+ if(ctx.hitDone)return;ctx.hitDone=1;S.wb.hp-=ctx.dmg;B.dmg+=ctx.dmg;S.wbMine+=ctx.dmg;
+ const h=Math.max(0,S.wb.hp),t=$('#wbhp'),b=$('#foe .bar i');if(t)t.textContent=fmtN(h);if(b)b.style.width=h/WBMAX*100+'%';
+}
 function wbResolve(ok,fast){
  const ctx=B.ctx;B.q=null;B.pose=ok?'cast':'r';B.pet=ok?'idle':'wrong';
  const o=R(2500,6000);S.wb.hp-=o;B.others+=o;
  let msg='';
- if(ok){B.combo++;B.best=Math.max(B.best,B.combo);S.wb.hp-=ctx.dmg;B.dmg+=ctx.dmg;S.wbMine+=ctx.dmg;const xp=ctx.q&&ctx.q.hint?4:6;B.exp+=6;const up=gainExp(6);if(up)toast('升級！Lv '+S.lv);msg=`你造成 ${fmtN(ctx.dmg)} 點傷害。`}
+ if(ok){B.combo++;B.best=Math.max(B.best,B.combo);wbHit(ctx);const xp=ctx.q&&ctx.q.hint?4:6;B.exp+=6;const up=gainExp(6);if(up)toast('升級！Lv '+S.lv);msg=`你造成 ${fmtN(ctx.dmg)} 點傷害。`}
  else{B.combo=0;msg='這一擊沒打中。'}
  msg+=`同一時間，其他越界者合計打掉了 ${fmtN(o)} 點。`;
  B.qn++;
@@ -3085,7 +3093,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-23c';
+const BUILD='12-23d';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3492,18 +3500,32 @@ function tacEffect(ctx,fast){
  ctx.dmg=Math.max(1,Math.round(MON.hit*atkMul()*(sk?sk.pow:1)*lvm*fm*weak*hi*bo*om));
  return `${ctx.cname}${om>1?'暴擊':'命中'}${esc(t.name)}，造成 ${ctx.dmg} 點傷害${sk&&sk.t==='area'?'，旁邊的敵人也被波及':''}${weak>1?'（打中弱點！）':''}${hi>1?'（高地加成）':''}${bo>1?`（星軌 ×${bo}）`:''}${om<1?`（威力 ${Math.round(om*100)}%）`:''}`;
 }
+// 答對的效果（扣血、破甲、補血、護盾、卡牌）在判題當下就套用，不等按「繼續」；一次出手只套用一次，結果記在 ctx.fx 給 tacResolve 接著用（12-23d）
+function tacHit(ctx){
+ if(ctx.fx)return ctx.fx;
+ const t=ctx.tgt,sk=ctx.sk,me=tHero(),msgs=[],pops=[];let hit=0;
+ if(ctx.ward){t.hp-=ctx.dmg;hit=ctx.dmg;t.f.ward=0;t.f.wardDone=1;msgs.push('宿敵結界被打破了！')}
+ else if(ctx.elq){const b=ctx.card&&ctx.card.brk||1;t.hp=Math.max(0,t.hp-b);hit=b}
+ else if(ctx.card)hit=cardApply(ctx,msgs,pops);
+ else if(sk&&sk.t==='guard'){for(const u of tAllies())if(dist(u,me)<=1){u.shield=(u.shield||0)+ctx.val;pops.push([u,'盾 +'+ctx.val,POPC.block])}}
+ else if(sk&&sk.t==='heal'){t.hp=Math.min(t.max,t.hp+ctx.val);pops.push([t,'+'+ctx.val,POPC.heal])}
+ else{t.hp-=ctx.dmg;hit=ctx.dmg;if(sk&&sk.t==='area')for(const u of tFoes())if(u!==t&&dist(u,t)===1&&!u.f.elite){const d2=Math.round(ctx.dmg*.7);u.hp-=d2;pops.push([u,'−'+d2,POPC.hit])}}
+ return ctx.fx={msgs,pops,hit};
+}
+// 血條就地更新（不整個重畫）：六邊形地圖上每個角色、上方的血量靈力條、對峙畫面兩邊的名牌
+function tHpSync(tgt){
+ const T=B&&B.tac;if(!T)return;
+ const put=(box,u)=>{if(!box)return;const i=box.querySelector('.bar i'),pp=box.querySelector('.pp');if(pp)pp.textContent='◆'.repeat(Math.max(0,u.hp));else if(i)i.style.width=Math.max(0,Math.min(1,u.hp/u.max))*100+'%'};
+ for(const u of T.units){const th=$(`.tu[data-u="${u.id}"] .th`);if(!th)continue;if(u.side==='me')th.innerHTML=vBars();else put(th,u)}
+ const hd=$('#thud');if(hd)hd.innerHTML=vBars();
+ put($('#tduel .dme .dtag'),tHero());if(tgt)put($('#tduel .dfoe .dtag'),tgt);
+}
 function tacResolve(ok,fast){
  if(B.ctx&&B.ctx.cap)return capResolve(ok);
  const T=B.tac,q=B.q,ctx=B.ctx,t=ctx.tgt,sk=ctx.sk,me=tHero();B.q=null;
- const msgs=[],pops=[];let hit=0;
+ const {msgs,pops,hit}=ok?tacHit(ctx):{msgs:[],pops:[],hit:0};
  if(ok){
   const xp=Math.round((ctx.ward?12:(q.hint?5:8))*coreMul(B.wid));B.exp+=xp;const up=gainExp(xp);if(up){B.lvUp+=up;me.max=hpMax();me.hp+=8*up;setTimeout(()=>toast('升級！Lv '+S.lv,`拿到 ${3*up} 點屬性點`),300)}
-  if(ctx.ward){t.hp-=ctx.dmg;hit=ctx.dmg;t.f.ward=0;t.f.wardDone=1;msgs.push('宿敵結界被打破了！')}
-  else if(ctx.elq){const b=ctx.card&&ctx.card.brk||1;t.hp=Math.max(0,t.hp-b);hit=b}
-  else if(ctx.card)hit=cardApply(ctx,msgs,pops);
-  else if(sk&&sk.t==='guard'){for(const u of tAllies())if(dist(u,me)<=1){u.shield=(u.shield||0)+ctx.val;pops.push([u,'盾 +'+ctx.val,POPC.block])}}
-  else if(sk&&sk.t==='heal'){t.hp=Math.min(t.max,t.hp+ctx.val);pops.push([t,'+'+ctx.val,POPC.heal])}
-  else{t.hp-=ctx.dmg;hit=ctx.dmg;if(sk&&sk.t==='area')for(const u of tFoes())if(u!==t&&dist(u,t)===1&&!u.f.elite){const d2=Math.round(ctx.dmg*.7);u.hp-=d2;pops.push([u,'−'+d2,POPC.hit])}}
   if(sk)skillUsed(sk,msgs);
   if(sk&&sk.rn==='leech'&&hit&&me.hp>0){me.hp=Math.min(me.max,me.hp+4);msgs.push('回生符紋發光，你回復 4 點血量。')}
   if(q&&q.r!=null&&q.r<1)T.combo=0;else T.combo=(T.combo||0)+1;

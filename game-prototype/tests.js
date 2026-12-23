@@ -2,7 +2,7 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）
+// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -2373,7 +2373,79 @@ g.DRIVE.chest.on=false;
 })();
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge'];
+SECTIONS['hpsync']=function(){
+// 12-23d：怪物被打中的當下（還沒按「繼續」）血量就要扣、血條就要跟著動；按「繼續」不能再扣一次
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;
+const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
+ if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
+ else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
+const pc=el=>el?parseFloat(el.style.width):NaN,near=(a,b)=>Math.abs(a-b)<.2;
+const mapBar=u=>pc($(`.tu[data-u="${u.id}"] .th .bar i`)),duelBar=()=>pc($('#tduel .dfoe .bar i'));
+const pct=u=>Math.max(0,u.hp/u.max*100);
+(async()=>{
+ await sleep(300);g.closeDlg();
+ g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.enterWorld('gear');await sleep(50);g.closeDlg();
+ g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
+ for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);ok(!!$('#tgrid'),'battle started');
+ const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];
+ // 旁邊再放一隻怪和一位隊友，測範圍傷害和隊友出手
+ const nb=g.hnb(foe.x,foe.y).map(c=>Array.isArray(c)?{x:c[0],y:c[1]}:c).filter(c=>g.tTile(c.x,c.y)&&!T.units.some(u=>u.x===c.x&&u.y===c.y));
+ const foe2=Object.assign({},foe,{id:'fx',f:Object.assign({},foe.f),x:nb[0].x,y:nb[0].y,_sp:null});T.units.push(foe2);
+ const ally={id:'ax',side:'ally',x:nb[1].x,y:nb[1].y,hp:50,max:50,spd:9,mv:2,g:0,name:'隊友',shield:0,m:{b:{name:'隊友',role:'攻擊手',g:3,acc:1},hp:50,max:50,t:0,c:0,dmg:0,heal:0}};
+ const ready=()=>{for(const f of [foe,foe2]){f.hp=f.max=400}g.B.mp=99;T.ce=5;T.boost=0;T.over=0;T.turn=me;g.tacRender()};
+ const strike=(name,sk,card,both)=>{
+  ready();g.tacAsk(foe,sk,card);ok(near(duelBar(),100)&&near(mapBar(foe),100),name+'：作答前血條是滿的');
+  const h0=foe.hp,k0=foe2.hp;answer(true);const dmg=g.B.ctx.dmg,h1=foe.hp,k1=foe2.hp;
+  ok(!!$('#go')&&dmg>0&&h0-h1===dmg,name+`：答對當下就扣 ${dmg}（${h0} → ${h1}），還沒按繼續`);
+  ok(near(duelBar(),pct(foe))&&duelBar()<100,name+`：對峙畫面血條當下變成 ${duelBar().toFixed(1)}%`);
+  ok(near(mapBar(foe),pct(foe)),name+`：地圖血條當下變成 ${mapBar(foe).toFixed(1)}%`);
+  if(both)ok(k1<k0&&near(mapBar(foe2),pct(foe2))&&mapBar(foe2)<100,name+`：旁邊的怪也當下扣 ${k0-k1}`);
+  click($('#go'));ok(foe.hp===h1&&foe2.hp===k1&&near(mapBar(foe),pct(foe)),name+'：按繼續不會再扣一次')};
+ const skill=(sid,i)=>{g.S.school=sid;g.S.sk={[sid+':'+i]:{lv:1,xp:0}};return g.mySkills().find(x=>x.i===i)};
+ strike('普通攻擊',null);
+ strike('穿點劍',skill('gear',0));
+ strike('字刃',skill('tide',0));
+ strike('星衡破（範圍）',skill('gear',4),null,1);
+ strike('長句浪（範圍）',skill('tide',4),null,1);
+ strike('攻擊卡 刻度斬',null,g.cardOf('g_tick'));
+ strike('攻擊卡 連環齒輪',null,g.cardOf('g_gear'));
+ strike('攻擊卡 長浪拍擊（波及）',null,g.cardOf('t_wave'),1);
+ // 沒有對峙畫面的卡：界核共鳴打全體、同伴呼聲叫隊友
+ const all=(name,id,all2)=>{ready();g.tacAsk(me,null,g.cardOf(id));answer(true);const a=foe.hp,b=foe2.hp;
+  ok(!!$('#go')&&a+b<800&&(!all2||(a<400&&b<400))&&near(mapBar(foe),pct(foe))&&near(mapBar(foe2),pct(foe2)),name+`：答對當下就扣（${a}、${b}），地圖血條同步`);
+  click($('#go'));ok(foe.hp===a&&foe2.hp===b,name+'：按繼續不會再扣一次')};
+ all('界核共鳴','x_core',1);all('同伴呼聲（單人）','t_call');
+ T.units.push(ally);all('同伴呼聲（有隊友）','t_call');
+ // 隊友、契靈自己出手
+ ready();T.turn=null;g.aiAct(ally);{const f=[foe,foe2].find(x=>x.hp<400);ok(!!f&&near(mapBar(f),pct(f))&&!!$('.pop'),'隊友出手：傷害數字和血條同時出現')}
+ ready();T.turn=null;ally.pet={id:'p0',name:'契靈',art:foe.f.art,uid:'m3dec',uname:'小數',wid:'gear',lv:1,aff:0,evo:0};g.aiAct(ally);{const f=[foe,foe2].find(x=>x.hp<400);ok(!!f&&near(mapBar(f),pct(f)),'契靈出手：血條同時更新')}
+ // 答錯不扣
+ ready();g.tacAsk(foe,null);answer(false);ok(foe.hp===400&&near(duelBar(),100),'答錯：血量不變');click($('#go'));ok(foe.hp===400,'答錯按繼續：血量不變');
+ // 精英護甲格
+ ready();foe.f.elite=1;foe.f.e={a:'gear',b:'tide'};foe.hp=foe.max=6;g.tacAsk(foe,null);const p0=$('#tduel .dfoe .pp').textContent.length;answer(true);
+ ok(p0===6&&foe.hp===5&&$('#tduel .dfoe .pp').textContent.length===5,'區域精英：破甲當下護甲就少一格');click($('#go'));ok(foe.hp===5,'區域精英：按繼續不會再少');
+ foe.f.elite=0;
+ // 最後一擊：當下歸零，按繼續才結算勝利
+ T.units.splice(T.units.indexOf(foe2),1);ready();foe.hp=1;g.tacRender();g.tacAsk(foe,null);answer(true);ok(foe.hp<=0&&duelBar()===0&&!$('#nx'),'最後一擊：血條當下歸零，還沒跳結算');click($('#go'));ok(!!$('#nx'),'按繼續才進勝利結算');
+ // 世界頭目
+ g.wbStart();const W0=1500000;g.S.wb.hp=900000;g.S.wbMine=0;g.wbAsk();answer(true);const wd=g.B.ctx.dmg,wn=g.S.wb.hp;
+ ok(wd>0&&wn===900000-wd&&near(pc($('#foe .bar i')),wn/W0*100)&&$('#foe .hp').textContent.includes(Math.round(wn).toLocaleString('en-US')),'世界頭目：答對當下就扣 '+wd+'，數字和血條同步');
+ click($('#go'));ok(g.S.wbMine===wd&&g.B.dmg===wd&&g.S.wb.hp===wn-g.B.others,'世界頭目：按繼續只再扣其他人的傷害');
+ ok(!errs.length,'no page errors '+errs.join(' | '));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
