@@ -2,7 +2,7 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）
+// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、atkfx（攻擊特效在答對當下出現、走路動作細化）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -2445,7 +2445,77 @@ const pct=u=>Math.max(0,u.hp/u.max*100);
 })().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync'];
+// ===== atkfx =====（12-23e）攻擊特效在答對當下出現、走路動作細化
+SECTIONS['atkfx']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const clearFx=()=>$$('.afx').forEach(e=>e.parentNode.removeChild(e));
+g.DRIVE.chest.on=false;
+const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
+ if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
+ else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
+(async()=>{
+ await sleep(300);g.closeDlg();
+ // 走路：每一步換腳時壓低／拉長、側面前傾、背面左右換重心、腳邊揚塵、停下時一沉
+ g.enterWorld('gear');await sleep(50);g.closeDlg();
+ const hero=$('#hero'),img=hero.querySelector('img');
+ img.setAttribute('src','assets/x_r.png');
+ const seen=new Set();let dusts=0;
+ for(let k=0;k<12;k++){g.gait(img,k*g.STEP*.25,true,hero);seen.add(img.style.scale+'|'+img.style.rotate);dusts=Math.max(dusts,hero.querySelectorAll('.dust').length)}
+ ok(hero.classList.contains('walking'),'走路中：人物標成走路狀態');
+ ok(seen.size>=3,`走路中：每一步身體高低、壓扁拉長都在變（${seen.size} 種姿勢）`);
+ ok(!img.style.rotate,'照 12-13 的決定：走路不左右搖晃');
+ ok(dusts>0,'腳落地時腳邊揚起塵土');
+ ok(!!hero.style.getPropertyValue('--shs'),'影子跟著身體高低縮放');
+ img.setAttribute('src','assets/x_b.png');[...hero.querySelectorAll('.dust')].forEach(e=>e.parentNode.removeChild(e));const dxs=new Set();for(let k=0;k<6;k++){g.gait(img,(k+.5)*g.STEP,true,hero);const q=[...hero.querySelectorAll('.dust')].pop();if(q)dxs.add(q.style.getPropertyValue('--dx'))}
+ ok(dxs.size===2,'背面只有一張圖：塵土左右腳輪流揚起，看得出換腳');
+ g.gait(img,0,false,hero);ok(!hero.classList.contains('walking')&&hero.classList.contains('settle')&&!img.style.rotate&&!img.style.scale,'停下：身體回正並往下一沉');
+ d.documentElement.classList.add('calm');g.gait(img,0,true,hero);for(let k=1;k<6;k++)g.gait(img,k*g.STEP,true,hero);
+ const dc=hero.querySelectorAll('.dust').length;g.gait(img,0,false,hero);await sleep(400);ok(!hero.classList.contains('settle'),'減少動態：停下不做一沉');d.documentElement.classList.remove('calm');
+ // 戰鬥：答對當下就有特效
+ g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
+ for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);ok(!!$('#tgrid'),'battle started');
+ const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];
+ const nb=g.hnb(foe.x,foe.y).map(c=>Array.isArray(c)?{x:c[0],y:c[1]}:c).filter(c=>g.tTile(c.x,c.y)&&!T.units.some(u=>u.x===c.x&&u.y===c.y));
+ const foe2=Object.assign({},foe,{id:'fx',f:Object.assign({},foe.f),x:nb[0].x,y:nb[0].y,_sp:null});T.units.push(foe2);
+ const ready=()=>{for(const f of [foe,foe2]){f.hp=f.max=400}g.B.mp=99;T.ce=5;T.boost=0;T.over=0;T.turn=me;g.tacRender();clearFx()};
+ const skill=(sid,i)=>{g.S.school=sid;g.S.sk={[sid+':'+i]:{lv:1,xp:0}};return g.mySkills().find(x=>x.i===i)};
+ const strike=(name,wid,sk,kind,n)=>{ready();g.B.wid=wid;g.tacAsk(foe,sk);ok(!$('.afx'),name+'：作答前沒有特效');const h0=foe.hp;answer(true);
+  const dx=$('#tduel .afx'),gx=$$('#tgrid .afx');
+  ok(foe.hp<h0&&!!dx&&dx.classList.contains('k-'+kind)&&dx.classList.contains('w-'+wid),name+`：答對當下（扣血同時）對峙畫面出現 ${kind} 特效＋${wid==='tide'?'水花':'電火花'}`);
+  ok(gx.length===(n||1)&&!!gx[0]&&gx[0].classList.contains('k-'+kind),name+`：六邊形地圖上被打的敵人也有特效（${gx.length} 個）`);
+  ok(!!dx&&dx.querySelectorAll('.pt').length>=g.ATKFX.n,name+'：有元素粒子');
+  click($('#go'))};
+ strike('普通攻擊（齒輪界）','gear',null,'slash');
+ strike('穿點劍','gear',skill('gear',0),'thrust');
+ strike('飛輪擲','gear',skill('gear',1),'wheel');
+ strike('字刃','tide',skill('tide',0),'slash');
+ strike('迴音箭','tide',skill('tide',1),'arrow');
+ strike('星衡破（範圍）','gear',skill('gear',4),'ring',2);
+ strike('長句浪（範圍）','tide',skill('tide',4),'ring',2);
+ // 暴擊：多一圈粒子、「暴擊！」字
+ ready();g.B.wid='gear';g.tacAsk(foe,null);g.B.q.r=1;g.atkFx($('#tduel'),'64%','50%',120,g.B.ctx,0);
+ {const x=$('#tduel .afx.crit');ok(!!x&&!!x.querySelector('.ck')&&x.querySelectorAll('.pt').length===g.ATKFX.critN,'暴擊：粒子變多、出現「暴擊！」')}
+ g.B.q.r=null;answer(true);click($('#go'));
+ // 答錯沒有特效；補血、護盾不出攻擊特效
+ ready();g.tacAsk(foe,null);answer(false);ok(!$('.afx'),'答錯：沒有攻擊特效');click($('#go'));
+ ok(g.atkKind({sk:{t:'heal'}})===null&&g.atkKind({sk:{t:'guard'}})===null,'補血、護盾不出攻擊特效');
+ // 減少動態：照樣扣血、不出特效
+ d.documentElement.classList.add('calm');ready();g.tacAsk(foe,null);answer(true);ok(!$('.afx')&&foe.hp<400,'減少動態：照樣扣血、不出特效');click($('#go'));d.documentElement.classList.remove('calm');
+ // 世界頭目
+ g.wbStart();g.S.wb.hp=900000;g.wbAsk();answer(true);ok(!!$('#foe .afx'),'世界頭目：答對當下頭目身上出現特效');
+ ok(!errs.length,'no page errors '+errs.join(' | '));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
+};
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});

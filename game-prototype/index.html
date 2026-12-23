@@ -612,6 +612,42 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 @keyframes dLunge{0%{transform:none}35%{transform:translateX(var(--dash,95%))}50%{transform:translateX(calc(var(--dash,95%) * 1.1)) rotate(8deg)}75%{transform:rotate(-10deg)}100%{transform:none}}
 @keyframes dDodge{0%{transform:none}30%{transform:translate(30%,-34%)}60%{transform:translate(20%,-10%)}100%{transform:none}}
 @keyframes dPop{from{transform:translate(-50%,14px) scale(.5);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+/* 攻擊特效（12-23e）：答對當下在被打的敵人身上出現；斬擊、突刺、飛輪、箭、範圍波，加上所屬世界的元素（齒輪界＝電火花，潮港界＝水花） */
+.afx{position:absolute;z-index:6;width:0;height:0;pointer-events:none;--c:#ffe14d;--c2:#fff6c2}
+.afx.w-tide{--c:#5cc8ff;--c2:#e6f7ff}
+.afx i{position:absolute;left:0;top:0;display:block}
+.afx .sl{width:var(--s);height:var(--s);margin:calc(var(--s)*-.5) 0 0 calc(var(--s)*-.5);border-radius:50%;border-top:calc(var(--s)*.07) solid var(--c2);border-right:calc(var(--s)*.03) solid var(--c);filter:drop-shadow(0 0 6px var(--c));opacity:0;animation:afSl .32s var(--d,0s) ease-out both}
+.afx .sl.b{--r:150deg;animation-delay:calc(var(--d,0s) + .09s)}
+@keyframes afSl{0%{opacity:0;transform:rotate(calc(var(--r,-35deg) - 70deg)) scale(.7)}30%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--r,-35deg) + 40deg)) scale(1.08)}}
+.afx .th{width:calc(var(--s)*1.5);height:calc(var(--s)*.07);margin:calc(var(--s)*-.035) 0 0 calc(var(--s)*-1.4);border-radius:50%;background:linear-gradient(90deg,transparent,var(--c) 60%,#fff);filter:drop-shadow(0 0 5px var(--c));transform-origin:100% 50%;opacity:0;animation:afTh .26s var(--d,0s) cubic-bezier(.2,.9,.3,1) both}
+@keyframes afTh{0%{opacity:0;transform:translateX(-60%) scaleX(.3)}40%{opacity:1}100%{opacity:0;transform:translateX(10%) scaleX(1)}}
+.afx .wh{width:calc(var(--s)*.42);height:calc(var(--s)*.42);margin:calc(var(--s)*-.21) 0 0 calc(var(--s)*-.21);border-radius:50%;background:conic-gradient(var(--c) 0 12%,transparent 12% 25%,var(--c) 25% 37%,transparent 37% 50%,var(--c) 50% 62%,transparent 62% 75%,var(--c) 75% 87%,transparent 87%);box-shadow:0 0 0 calc(var(--s)*.03) var(--c2) inset,0 0 8px var(--c);opacity:0;animation:afWh .34s var(--d,0s) cubic-bezier(.4,0,.8,.6) both}
+@keyframes afWh{0%{opacity:1;transform:translateX(calc(var(--s)*-2.2)) rotate(0)}90%{opacity:1}100%{opacity:0;transform:rotate(900deg)}}
+.afx .ar{width:calc(var(--s)*.9);height:calc(var(--s)*.035);margin:calc(var(--s)*-.0175) 0 0 calc(var(--s)*-.9);background:linear-gradient(90deg,transparent,var(--c2) 30%,var(--c));clip-path:polygon(0 30%,88% 30%,88% 0,100% 50%,88% 100%,88% 70%,0 70%);filter:drop-shadow(0 0 4px var(--c));opacity:0;animation:afAr .28s var(--d,0s) cubic-bezier(.5,0,.9,.5) both}
+@keyframes afAr{0%{opacity:1;transform:translateX(calc(var(--s)*-2.4))}90%{opacity:1}100%{opacity:0;transform:none}}
+.afx .rg{width:var(--s);height:var(--s);margin:calc(var(--s)*-.5) 0 0 calc(var(--s)*-.5);border-radius:50%;border:calc(var(--s)*.05) solid var(--c2);box-shadow:0 0 10px var(--c),0 0 10px var(--c) inset;opacity:0;animation:afRg .5s var(--d,0s) ease-out both}
+.afx .rg.b{animation-delay:calc(var(--d,0s) + .12s);border-width:calc(var(--s)*.025)}
+@keyframes afRg{0%{opacity:1;transform:scale(.15,.08)}100%{opacity:0;transform:scale(1.6,.95)}}
+.afx .im{width:calc(var(--s)*.6);height:calc(var(--s)*.6);margin:calc(var(--s)*-.3) 0 0 calc(var(--s)*-.3);border-radius:50%;background:radial-gradient(circle,#fff 0,var(--c2) 25%,var(--c) 45%,transparent 70%);opacity:0;animation:afIm .3s calc(var(--d,0s) + var(--t,.12s)) ease-out both}
+@keyframes afIm{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.5)}}
+/* 電火花：折線光條往外射、很快熄掉 */
+.afx.w-gear .pt{width:calc(var(--s)*.34);height:calc(var(--s)*.06);margin-top:calc(var(--s)*-.03);background:var(--c2);clip-path:polygon(0 40%,35% 0,55% 70%,100% 30%,100% 60%,55% 100%,35% 30%,0 70%);filter:drop-shadow(0 0 3px var(--c));transform-origin:0 50%;opacity:0;animation:afSp .26s calc(var(--d,0s) + var(--t,.12s)) ease-out both}
+@keyframes afSp{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scaleX(.3)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(calc(var(--s)*.55)) scaleX(1)}}
+/* 水花：水珠往上噴，受重力往下掉 */
+.afx.w-tide .pt{width:calc(var(--s)*.08);height:calc(var(--s)*.11);margin:calc(var(--s)*-.055) 0 0 calc(var(--s)*-.04);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c2) 30%,var(--c) 75%);opacity:0;animation:afDx .5s calc(var(--d,0s) + var(--t,.12s)) cubic-bezier(.2,.6,.4,1) both,afDy .5s calc(var(--d,0s) + var(--t,.12s)) cubic-bezier(.3,-.9,.8,.6) both}
+@keyframes afDx{0%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:calc(var(--s)*var(--vx)) 0}}
+@keyframes afDy{0%{transform:translateY(0)}100%{transform:translateY(calc(var(--s)*.35))}}
+.afx.crit .im{width:calc(var(--s)*1.1);height:calc(var(--s)*1.1);margin:calc(var(--s)*-.55) 0 0 calc(var(--s)*-.55)}
+.afx .ck{left:calc(var(--s)*-.5);top:calc(var(--s)*-.95);font:900 calc(var(--s)*.22)/1 sans-serif;color:#fff;-webkit-text-stroke:3px #c0182a;paint-order:stroke fill;white-space:nowrap;opacity:0;animation:afCk .6s calc(var(--d,0s) + .15s) cubic-bezier(.2,1.6,.4,1) both}
+@keyframes afCk{0%{opacity:0;transform:scale(2.2) rotate(-10deg)}30%{opacity:1;transform:scale(1) rotate(-6deg)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px) rotate(-6deg)}}
+.tduel.shk{animation:afShk .28s .26s linear}
+@keyframes afShk{20%{translate:-5px 2px}40%{translate:4px -3px}60%{translate:-3px 1px}80%{translate:2px 0}}
+/* 走路細化（12-23e）：腳落地時腳邊揚起小塵土 */
+.ac .dust{position:absolute;left:calc(var(--t)*var(--dx,0));top:calc(var(--t)*-.04);width:calc(var(--t)*.16);height:calc(var(--t)*.07);margin-left:calc(var(--t)*-.08);border-radius:50%;background:radial-gradient(closest-side,rgba(210,195,160,.75),rgba(210,195,160,0));pointer-events:none;animation:dust .45s ease-out forwards}
+@keyframes dust{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:translate(calc(var(--t)*var(--dv,0)),calc(var(--t)*-.05)) scale(1.5)}}
+.ac.settle img{animation:settle .3s ease-out}
+@keyframes settle{0%{scale:1.03 .95}55%{scale:.99 1.02}100%{scale:1 1}}
+.ac::before{scale:var(--shs,1)}
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 @keyframes pzpop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 .dtx{margin:0;font-size:14px}
@@ -1935,8 +1971,8 @@ function judge(v,timeout){
  if(q.t==='l'){const ol=$('#ol');if(ol&&q.r!==1){const k=document.createElement('div');k.className='olok';k.style.left=(q.a/q.n*100).toFixed(3)+'%';ol.appendChild(k)}}
  const ansTxt=q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
- if(ok&&ctx.tac&&!ctx.cap)tacHit(ctx);
- if(ok&&ctx.wb)wbHit(ctx);
+ if(ok&&ctx.tac&&!ctx.cap){tacHit(ctx);tAtkFx(ctx)}
+ if(ok&&ctx.wb){wbHit(ctx);const fo=$('#foe');if(fo){fo.style.position=fo.style.position||'relative';atkFx(fo,'50%','45%',Math.max(90,Math.min(200,(fo.offsetWidth||240)*.6)),ctx,0)}}
  if(ctx.tac&&ctx.tgt&&ctx.tgt.side==='foe')tDuelPlay(ok,ctx);
  if(ok&&ctx.tac)tHpSync(ctx.tgt);
  const miss=ctx.cap?'契印石沒有發光。':ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':B.kind==='forge'?`這次鍛造還是有 ${Math.round(FORGE.floor*100)}% 保底進度。`:'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
@@ -2320,10 +2356,24 @@ const heroPose=()=>F.dir==='f'?(F.walk?'f2':'f'):F.dir;
 const STEP=.5;   // 走一步的距離（格），每步換一次腳、身體輕輕上下一次（不左右搖）
 const moving=()=>!!F.mv&&Date.now()-F.mv<90;
 // 走路的上下晃動和左右擺動：用走過的距離算，速度快步伐就快，停下就回正
+// 12-23e 細化：一步分成「落地壓低、蹬地拉長、騰空最高」；腳落地時那一隻腳邊揚起小塵土（左右腳輪流），影子跟著身體高低縮放；停下時身體往下一沉再回正
+// 照 12-13 的決定，走路不左右搖晃，所以不做傾斜
 function gait(img,d,on,el){
- if(!on){img.style.translate='';img.style.rotate='';if(el)el.classList.remove('walking');return}
- const ph=Math.PI*d/STEP;img.style.translate=`0 ${(-Math.abs(Math.sin(ph))*TS*.035).toFixed(1)}px`;img.style.rotate='';if(el)el.classList.add('walking');
+ const wasOn=el&&el.classList.contains('walking');
+ if(!on){img.style.translate='';img.style.rotate='';img.style.scale='';if(el){el.classList.remove('walking');el.style.removeProperty('--shs');if(wasOn&&!calmOn())settle(el)}return}
+ const ph=Math.PI*d/STEP,s=Math.sin(ph),up=Math.abs(s),n=Math.floor(d/STEP),odd=n%2?1:-1,dir=gaitDir(img);
+ const sq=up<GAIT.land?(1-up/GAIT.land)*GAIT.squash:0,st=up>GAIT.land?(up-GAIT.land)/(1-GAIT.land)*GAIT.stretch:0;
+ img.style.translate=`0 ${(-up*TS*GAIT.bob).toFixed(1)}px`;
+ img.style.scale=`${(1+sq-st*.5).toFixed(3)} ${(1-sq+st).toFixed(3)}`;
+ img.style.rotate='';
+ if(el){el.classList.add('walking');el.classList.remove('settle');el.style.setProperty('--shs',(1-up*GAIT.shadow).toFixed(3));
+  if(el._step!==n){if(el._step!=null&&!calmOn())dust(el,odd,dir);el._step=n}}
 }
+const GAIT={bob:.045,land:.25,squash:.05,stretch:.03,shadow:.22};   // 走路動作的幅度：跳多高、落地壓多扁、蹬地拉多長、影子縮多少
+const calmOn=()=>document.documentElement.classList.contains('calm');
+function gaitDir(img){const m=(img.getAttribute('src')||'').match(/_(b|f2?|l|r)\.png$/);return m?m[1][0]:'f'}
+function dust(el,odd,dir){const p=document.createElement('i');p.className='dust';p.style.setProperty('--dx',dir==='f'||dir==='b'?odd*.08:0);p.style.setProperty('--dv',dir==='l'?.12:dir==='r'?-.12:0);el.appendChild(p);setTimeout(()=>p.remove(),460)}
+function settle(el){el.classList.remove('settle');void el.offsetWidth;el.classList.add('settle');clearTimeout(el._se);el._se=setTimeout(()=>el.classList.remove('settle'),320)}
 function stepAnim(el,x,y){const k=x+','+y;if(el.dataset.at&&el.dataset.at!==k){el.classList.remove('step');void el.offsetWidth;el.classList.add('step');clearTimeout(el._st);el._st=setTimeout(()=>el.classList.remove('step'),620)}el.dataset.at=k}
 function placeAc(el,x,y){const p=isoPos(x,y);el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.zIndex=zOf(x,y)+3}
 // 主角被前面的建築或樹擋住時，那一個變半透明（只看斜角素材）
@@ -3093,7 +3143,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-23d';
+const BUILD='12-23e';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3451,6 +3501,32 @@ function tDuel(tgt){
 }
 function tDuelFit(){const d=$('#tduel'),p=$('#panel');if(!d||!p)return;const h=p.offsetHeight;if(h)d.style.bottom=h+'px';const th=$('.tbat .thead');d.style.top=(th&&th.offsetHeight||0)+'px'}
 // 播答題結果：ok 攻擊成功、否則攻擊失敗
+// 攻擊特效（12-23e）：依出招種類決定樣子，依世界決定元素；答對當下（扣血那一刻）出現在被打的敵人身上
+function atkKind(ctx){
+ if(ctx.ward)return 'ring';if(ctx.elq)return 'thrust';
+ const sk=ctx.sk;if(!sk)return 'slash';
+ if(sk.t==='area')return 'ring';if(sk.t!=='hit')return null;
+ return sk.r>1?(B.wid==='tide'?'arrow':'wheel'):(B.wid==='tide'?'slash':'thrust');
+}
+function atkFx(host,x,y,size,ctx,delay){
+ if(!host||calmOn())return;const k=atkKind(ctx);if(!k)return;
+ const crit=!!(B.q&&B.q.r===1)||!!(ctx.q&&ctx.q.r===1),el=document.createElement('div');
+ el.className=`afx k-${k} w-${B.wid==='tide'?'tide':'gear'}${crit?' crit':''}`;el.setAttribute('aria-hidden','true');
+ el.style.cssText=`left:${x};top:${y};--s:${size}px;--d:${delay||0}s`;
+ const main={slash:'<i class="sl"></i><i class="sl b"></i>',thrust:'<i class="th"></i>',wheel:'<i class="wh"></i>',arrow:'<i class="ar"></i>',ring:'<i class="rg"></i><i class="rg b"></i>'}[k];
+ const t={slash:.1,thrust:.14,wheel:.3,arrow:.24,ring:.05}[k];el.style.setProperty('--t',t+'s');
+ let pts='';const n=crit?ATKFX.critN:ATKFX.n;for(let i=0;i<n;i++){const a=Math.round(360*i/n+R(-12,12));pts+=`<i class="pt" style="--a:${a}deg;--vx:${(Math.cos(a*Math.PI/180)*.6).toFixed(2)};animation-duration:${(.4+Math.random()*.2).toFixed(2)}s"></i>`}
+ el.innerHTML=main+'<i class="im"></i>'+pts+(crit?'<i class="ck">暴擊！</i>':'');
+ host.appendChild(el);setTimeout(()=>el.remove(),ATKFX.ms+(delay||0)*1000);
+}
+const ATKFX={n:8,critN:14,ms:900};   // 元素粒子數量（一般、暴擊）、特效留在畫面上多久（毫秒）
+// 六邊形地圖上被打的敵人（範圍招打到的旁邊敵人也各一個小特效）
+function tAtkFx(ctx){
+ const g=$('#tgrid'),t=ctx.tgt;if(!g||!TP||!t||t.side!=='foe')return;
+ const at=(u,sz)=>{const q=TP.pt(u.x,u.y);atkFx(g,q.x+'px',(q.y-TP.w*.55)+'px',sz,ctx,0)};
+ at(t,TP.w*1.6);
+ if(ctx.sk&&ctx.sk.t==='area')for(const u of tFoes())if(u!==t&&dist(u,t)===1&&!u.f.elite)at(u,TP.w*1.1);
+}
 function tDuelPlay(ok,ctx){
  const d=$('#tduel');if(!d)return;const me=tHero(),t=ctx.tgt;
  d.classList.remove('in','ok','miss');void d.offsetWidth;d.classList.add(ok?'ok':'miss');
@@ -3459,6 +3535,7 @@ function tDuelPlay(ok,ctx){
  const pp=document.createElement('div');pp.className='dpop '+(ok?'hit':'miss');pp.setAttribute('aria-hidden','true');
  pp.innerHTML=ok?(ctx.elq?'破甲！':ctx.dmg?'−'+ctx.dmg:'命中！')+`<small>${ctx.elq?'護甲少一格':'命中'}</small>`:'落空<small>被閃開了</small>';
  d.appendChild(pp);setTimeout(tDuelFit,0);
+ if(ok){const w=d.offsetWidth||360;atkFx(d,'64%','50%',Math.max(90,Math.min(220,w*.32)),ctx,.24);if(!calmOn()&&B.q&&B.q.r===1){d.classList.remove('shk');void d.offsetWidth;d.classList.add('shk')}}
 }
 /* ----- 出題 ----- */
 function tacAsk(tgt,sk,card){
@@ -4056,7 +4133,7 @@ function report(){
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
