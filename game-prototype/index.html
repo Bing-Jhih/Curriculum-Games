@@ -346,23 +346,42 @@ img{max-width:none}
 .ob.fb{animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,93,79,.8))}
 .ac{position:absolute;width:0;height:0;pointer-events:none}
 .ac.bt,.ac.mon{transition:left .6s linear,top .6s linear}
-.ac::before{content:"";position:absolute;left:calc(var(--t)*-.3);width:calc(var(--t)*.6);top:calc(var(--t)*-.13);height:calc(var(--t)*.26);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.18) 70%,transparent);transition:transform .1s}
+.ac::before{content:"";position:absolute;left:calc(var(--t)*-.22);width:calc(var(--t)*.44);top:calc(var(--t)*-.1);height:calc(var(--t)*.2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.18) 70%,transparent);transition:transform .1s}
 .ac.walking::before{transform:scale(.88)}
-.ac img{position:absolute;left:0;bottom:calc(var(--t)*-.06);height:calc(var(--t)*1.45);width:auto;transform:translateX(-50%);transform-origin:50% 100%;image-rendering:pixelated}
+.ac img{position:absolute;left:0;bottom:calc(var(--t)*-.05);height:calc(var(--t)*var(--ah,1));width:auto;transform:translateX(-50%);transform-origin:50% 100%;image-rendering:pixelated}
 .ac.step img{animation:hop .6s linear}
 .ac.mon:not(.step) img{animation:idle 1.8s ease-in-out infinite}
 @keyframes hop{0%,50%,100%{translate:0 0}25%,75%{translate:0 calc(var(--t)*-.035)}}
 @keyframes idle{50%{scale:1 .96}}
 .fp{position:absolute;pointer-events:none;border-radius:6px;background:radial-gradient(closest-side,rgba(0,0,0,.36),rgba(0,0,0,.2) 75%,rgba(0,0,0,0))}
 .gate{transform-origin:0 100%}
-.ac.mon img{height:calc(var(--t)*1.15)}
-.ac .nt{position:absolute;left:0;bottom:calc(var(--t)*1.5);transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.3;color:#fff;background:rgba(11,52,64,.78);border-radius:6px;padding:0 4px}
+.ac.mon img{height:calc(var(--t)*var(--am,.8))}
+.ac .nt{position:absolute;left:0;bottom:calc(var(--t)*(var(--ah,1) + .06));transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.3;color:#fff;background:rgba(11,52,64,.78);border-radius:6px;padding:0 4px}
 .ac .nt em{font-style:normal;margin-left:3px;color:var(--lamp)}
 .ac.fol .nt{display:none}
 .ac .nt.off{visibility:hidden}
 .mkk{position:absolute;width:var(--t);height:var(--t);pointer-events:none;border-radius:50%;background:radial-gradient(circle,#f6e9ff 0,#b56cff 38%,rgba(160,92,240,0) 70%);animation:mkp 1.3s ease-in-out infinite}
 @keyframes mkp{50%{transform:scale(1.25);opacity:.7}}
 .tapm{position:absolute;width:calc(var(--t)*.9);height:calc(var(--t)*.45);margin:calc(var(--t)*-.225) 0 0 calc(var(--t)*-.45);border:3px solid rgba(255,207,61,.9);border-radius:50%;pointer-events:none;z-index:2;animation:mkp 1s ease-in-out infinite}
+.tapm.no{border-color:rgba(240,80,70,.95);animation:tno .6s ease-out forwards}
+@keyframes tno{0%{transform:scale(.6);opacity:1}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}100%{transform:none;opacity:0}}
+.pdot{position:absolute;width:calc(var(--t)*.2);height:calc(var(--t)*.1);margin:calc(var(--t)*-.05) 0 0 calc(var(--t)*-.1);border-radius:50%;background:rgba(255,232,150,.92);box-shadow:0 0 6px rgba(255,214,90,.9);pointer-events:none;z-index:2;animation:pdi .3s ease-out backwards}
+@keyframes pdi{from{opacity:0;transform:scale(.3)}}
+/* 地圖機關（12-22a）：畫在地面層裡（跟地面一起斜角投影），轉盤用 rotate、滑筏改 left/top */
+.mech{position:absolute;box-sizing:border-box}
+.mech.mp{pointer-events:auto;touch-action:none;z-index:3;cursor:grab}
+.mech.mp::before{content:'';position:absolute;left:1%;right:1%;top:15%;bottom:15%;border-radius:5px;background:repeating-linear-gradient(90deg,#c39a52 0 calc(var(--t)*.29),#8f6a31 0 calc(var(--t)*.33));box-shadow:0 0 0 2px #5a4019,4px 4px 0 2px rgba(36,22,6,.5)}
+.fv.tide .mech.mp::before{top:8%;bottom:8%;background:repeating-linear-gradient(90deg,#b49470 0 calc(var(--t)*.27),#7f6446 0 calc(var(--t)*.31));box-shadow:0 0 0 2px #4a3824,4px 4px 0 2px rgba(10,40,60,.45),inset 0 calc(var(--t)*.2) 0 -1px rgba(255,255,255,.08)}
+.mech.mp.lnk::before{animation:mlk .9s ease-out}
+@keyframes mlk{0%,100%{filter:none}35%{filter:brightness(1.5) drop-shadow(0 0 8px #ffd84a)}}
+.mech .hub{position:absolute;border-radius:50%;background:radial-gradient(circle closest-side,#ffe39a 0 12%,#6e521d 13% 18%,#d2aa55 19% 64%,#7a5a22 65% 72%,transparent 73%),repeating-conic-gradient(#9a7631 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(circle closest-side,#000 96%,transparent 100%);mask:radial-gradient(circle closest-side,#000 96%,transparent 100%);filter:drop-shadow(2px 2px 0 rgba(36,22,6,.45))}
+.mech.mk{pointer-events:auto;touch-action:none;z-index:2;cursor:pointer;border-radius:50%;background:radial-gradient(circle closest-side,#fff2c4 0 10%,transparent 11%),radial-gradient(circle closest-side,#ead59a 0 66%,transparent 67%),repeating-conic-gradient(from -3deg,#5a3d12 0 6deg,transparent 6deg 30deg),radial-gradient(circle closest-side,#c9a75c 0 88%,#6e5220 89% 100%,transparent 100%);-webkit-mask:radial-gradient(circle closest-side,#000 97%,transparent 100%);mask:radial-gradient(circle closest-side,#000 97%,transparent 100%)}
+.fv.tide .mech.mk{background:radial-gradient(circle closest-side,#fff 0 10%,transparent 11%),radial-gradient(circle closest-side,#d6edf0 0 66%,transparent 67%),repeating-conic-gradient(from -3deg,#1d4f62 0 6deg,transparent 6deg 30deg),radial-gradient(circle closest-side,#7fb3c0 0 88%,#2e5b6a 89% 100%,transparent 100%)}
+.mech.mk .mkr{position:absolute;left:30%;right:30%;top:46%;height:8%;transform-origin:50% 50%;background:linear-gradient(90deg,transparent 0 50%,#b8321e 50%);clip-path:polygon(50% 20%,82% 20%,82% 0,100% 50%,82% 100%,82% 80%,50% 80%)}
+.mech.mk.slide .mkr{left:22%;right:22%;background:#245e74;clip-path:polygon(0 50%,16% 0,16% 25%,84% 25%,84% 0,100% 50%,84% 100%,84% 75%,16% 75%,16% 100%)}
+.mkl{position:absolute;transform:translate(-50%,-100%);font-size:11px;line-height:1.2;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);opacity:.78;transition:opacity .2s}
+.mkl.on{opacity:1;color:#ffe08a}
+html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none}
 .hud{position:absolute;left:8px;top:8px;z-index:5000;background:rgba(11,52,64,.86);color:#fff;border-radius:12px;padding:6px 10px 7px;font-size:13px;line-height:1.3;width:min(190px,52%)}
 .hud b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .hpl{font-size:12px;margin-top:2px}
@@ -510,13 +529,13 @@ img{max-width:none}
 .tsk .card small{font-weight:400;font-size:12px;color:var(--soft)}
 .tst{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-bottom:6px}.tst b{color:var(--ink)}
 .tmsg{font-size:14px;margin:0 0 8px}
-.ac.mon img{height:calc(var(--t)*1.15)}
+.ac.mon img{height:calc(var(--t)*var(--am,.8))}
 .ac.elg img{filter:drop-shadow(0 0 5px #e04cff) drop-shadow(0 0 10px #8a4fd6)}
 .ac.npc .nt{background:rgba(110,58,20,.86)}
 .attr{padding:6px 0;border-bottom:1px solid var(--line)}.attr small{display:block;font-size:12px;color:var(--soft)}.attr .btn2{min-width:44px}
 .skrow small{display:block;font-size:12px;color:var(--soft);margin-top:2px}
-.ac.chest img{position:absolute;left:0;bottom:calc(var(--t)*-.12);width:calc(var(--t)*.95);height:auto;transform:translateX(-50%);animation:idle 1.8s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(217,184,255,.9))}
-.ac.chest .nt{bottom:calc(var(--t)*.9)}
+.ac.chest img{position:absolute;left:0;bottom:calc(var(--t)*-.1);width:calc(var(--t)*.72);height:auto;transform:translateX(-50%);animation:idle 1.8s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(217,184,255,.9))}
+.ac.chest .nt{bottom:calc(var(--t)*.72)}
 #hero.lamp img{filter:drop-shadow(0 0 4px #ffd45c) drop-shadow(0 0 2px #fff3c4)}
 .pzart{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(34%,150px)}
 .pzart svg,.pzart img{display:block;width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
@@ -579,6 +598,7 @@ img{max-width:none}
 .tduel .dburst{position:absolute;z-index:3;left:64%;top:55%;width:22%;aspect-ratio:1;margin:-11% 0 0 -11%;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffe14d 28%,rgba(255,120,40,.6) 48%,transparent 66%);opacity:0;pointer-events:none}
 .tduel.ok .dfoe img{filter:drop-shadow(0 4px 0 rgba(0,0,0,.25)) sepia(.4) saturate(2) hue-rotate(-30deg) brightness(.95)}
 .tduel.miss .dme img{transform:rotate(-6deg)}
+.tduel .dfig canvas.rig{position:absolute;bottom:0;display:block;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;transform-origin:50% 100%;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}.tduel.miss .dme canvas.rig{transform:rotate(-6deg)}
 .tduel.in .dme{animation:dInL .45s cubic-bezier(.2,1.3,.4,1) both}.tduel.in .dfoe{animation:dInR .45s cubic-bezier(.2,1.3,.4,1) both}.tduel.in .dvs{animation:dVs .5s .2s cubic-bezier(.2,1.6,.4,1) both}
 .tduel.ok .dme .dfig{animation:dAtk .7s ease-in-out}.tduel.ok .dfoe .dfig{animation:dHurt .55s .28s ease-out}.tduel.ok .dburst{animation:dBurst .45s .26s ease-out}.tduel.ok .dvs,.tduel.miss .dvs{opacity:0}
 .tduel.miss .dme .dfig{animation:dLunge .8s ease-in-out}.tduel.miss .dfoe .dfig{animation:dDodge .6s .2s ease-out}
@@ -680,6 +700,39 @@ html,body{height:100vh;height:100dvh}
  .dlg:not(.note){max-width:560px;margin:0 auto}
  .menu .sheet{max-height:94%}
 }
+/* 招式操作題、傳送陣、秘境（12-23a） */
+.opl{position:relative;height:62px;margin:8px 16px 0;touch-action:none;cursor:pointer;outline:none}
+.opl:focus-visible{box-shadow:0 0 0 3px var(--sea2);border-radius:8px}
+.opl .olbar{position:absolute;left:0;right:0;top:26px;height:4px;background:#2a1d12;border-radius:2px}
+.opl .olt{position:absolute;top:21px;width:2px;height:14px;margin-left:-1px;background:#7a6650;font-style:normal}
+.opl .olt.mj{top:16px;height:24px;width:3px;margin-left:-1.5px;background:#2a1d12}
+.opl .olt b{position:absolute;top:27px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;color:#2a1d12;font-weight:800}
+.opl .olm,.opl .olok{position:absolute;top:6px;height:34px;width:4px;margin-left:-2px;background:#d94a2b;border-radius:2px;pointer-events:none}
+.opl .olm::before{content:'';position:absolute;left:-7px;top:-6px;width:18px;height:18px;border-radius:50%;background:#d94a2b;box-shadow:0 0 0 3px #fff}
+.opl .olok{background:#2e9b5a}
+.opl .olok::before{content:'';position:absolute;left:-5px;top:-4px;width:14px;height:14px;border-radius:50%;background:#2e9b5a;box-shadow:0 0 0 2px #fff}
+.olb{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0}
+.olb button{min-width:52px;min-height:40px;border-radius:9px;background:#fff;border:2px solid var(--line);font-size:18px;font-weight:800}
+.olv{min-width:120px;text-align:center;font-size:20px;font-weight:800}
+.ops .slots{display:flex;justify-content:center;gap:6px;margin:2px 0 8px;flex-wrap:wrap}
+.ops .slot{width:40px;height:46px;border-radius:9px;border:2px dashed var(--sea2);background:#fff;font:800 22px system-ui,sans-serif;color:var(--ink,#2a1d12)}
+.ops .slot.on{border-style:solid;background:#e3eef0}
+.ops .words{justify-content:center}
+.ops .w{min-width:42px;font-weight:800;font-size:20px}
+.panel.qp.done .ops .words,.panel.qp.done .olb button{display:none}
+.panel.qp.done .opl,.panel.qp.done .ops{pointer-events:none}
+.tele .q{font-size:16px;font-weight:700;margin:8px 0}
+.tele .chs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tele .ch{min-height:42px}
+.tele .ch.ok{background:#d8f0dc;border-color:#2e9b5a}.tele .ch.no{background:#f8dcd6;border-color:#d94a2b}
+.tele .tfb{margin-top:8px;font-size:14px}.tele .tfb p{margin:4px 0}
+.dun .dq{font-size:16px;font-weight:700;margin:8px 0}
+.dial{display:block;width:min(240px,70vw);height:auto;margin:6px auto;touch-action:none;cursor:pointer}
+.dial .br{transition:transform .5s}.dun.okb .dial .bl{transform:translateX(18px)}.dun.okb .dial .bR{transform:translateX(-18px)}
+.dun .dfb{font-size:14px}.dun .dfb p{margin:4px 0}
+.dun.shake .dial{animation:dshake .35s}
+@keyframes dshake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+html.calm .dun.shake .dial{animation:none}
 </style>
 </head>
 <body>
@@ -825,7 +878,7 @@ const MAPS={
   '#;;,,,,,,,,,,,;,,,,,,,,,,,,,,,,,,;;#',
   '#;;;;,;~~~~~;;;;;,,,;;;;;;;;;;,;;;;#',
   '#;;;;,~~~~~~~;;;;,,,;;;;;;;;;;,;;;;#',
-  '#;;;;,~~~~~~~;;;;,,,;;;;~~~~~;,;;;;#',
+  '#;;;;,..~~~.~;;;;,,,;;;;~~~~~;,;;;;#',
   '#;;;;,~~~~~~~;;;;,,,;;;~~~~~~~,;;;;#',
   '#;;;;,;~~~~~;;;;;;;,,,;~~~~~~~,;;;;#',
   '#;;;;,;;;;;;;;...;;,,,;~~~~~~~,;;;;#',
@@ -872,11 +925,11 @@ const MAPS={
   '#;;....;;;;;;;;;;;;,,,;;;;;;....;;;#',
   '#;;;;,;;;;;;;;;;;;;;;,,,;;;;....;;;#',
   '#;;;;,;;;;;;;;;;;;;;;;;,,,;;;;,;;;;#',
-  '#;;,,,,~~~~~,,,,,,,,,,,,,,,,,,,,,;;#',
+  '#;;,,,,--~~~,,,,,,,,,,,,,,,,,,,,,;;#',
   '#;;;;,~~~~~~~;;;;;;;;;;~,~~~;;,;;;;#',
   '#;;;;~~~~~~~~~;;;;;;;;~~,~~~~;,;;;;#',
   '#;;;;~~~~~~~~~;;;;;;;~~~,~~~~~,;;;;#',
-  '#;;~;~~~~~~~~~;;;;;;;~~~,~~~~~,;;;;#',
+  '#;;~;~~~~~.~~~;;;;;;;~~~,~~~~~,;;;;#',
   '#;~~~,~~~~~~~;;;;;;;;~~~~~,~~~,;;;;#',
   '#;~~~,;~~~~~;;...;;;;;~~~~,~~;,;;;;#',
   '#;~~~,;;;;;;;;...;;;;;;~~~,~;;,;;;;#',
@@ -935,6 +988,17 @@ const TACS={
  ranks:[[0,'記名弟子'],[30,'入室弟子'],[80,'親傳弟子']],   // 流派貢獻到多少換輩分
  sq:{n:6,contrib:15,pot:30}                               // 流派任務：用本門招式命中 6 次，換 15 貢獻、30 潛能
 };
+// 招式操作題（12-23a）：招式不出選擇題，改成在操作盤上直接操作，答對的比例決定威力，全對是暴擊
+// on 關掉就照舊出題；sk 哪些招式用哪種操作（line 數線落點、spell 字母拼字）；crit 全對倍率
+// line：每差一格威力少 step，差 miss 格以上落空；spell：照拼對位置的字母比例打折，另外多放 extra 個干擾字母
+// 普通攻擊、攻擊卡、精英、試煉照舊用答題面板
+const OPQ={on:1,crit:1.5,sk:{'gear:0':'line','tide:0':'spell'},line:{step:.25,miss:4},spell:{extra:2}};
+// 傳送陣（12-23a）：從交界城城門傳到各界據點，每格（出征大地圖上的六角格）耗 k 點靈力，直接從這一趟的靈力扣
+// 傳送前可以順手答一題：答對這次免費，每天前 bonusN 次答對再送 gem 界晶；也可以不答直接傳
+const TELE={on:1,k:1,bonusN:5,gem:1};
+// 機關秘境（12-23a 試作）：齒輪界的「發條迴廊」第一層，n 個鐘面轉盤橋，轉對刻度橋才接上
+// 答錯機關彈回、換一組數字，同一個機關錯 miss 次嗶嗶自動給拆解步驟；每天前 day 次通關給 gem 界晶，經驗值每次都有
+const DUN={on:1,wid:'gear',name:'發條迴廊',n:2,miss:3,day:3,gem:3,exp:15};
 // 八大驅動力（遊戲化）的數字：每一項都綁著答題，沒有付費抽卡、沒有重罰
 const DRIVE={
  core:{per:.25,sim:60,steps:[25,50,75,100],exp:.05},   // 界核修補：你每答對一題補 0.25%，全服（模擬）一週最多補 60%；每過一段（25/50/75/100%），在這一界拿的經驗值 +5%
@@ -1185,6 +1249,42 @@ const LIT={
 
 /* ---------- units, cards ---------- */
 const UNITS={m3:M3,m5:M5,m7:M7,e3:E3,e5:E5,e7:E7};
+/* ---------- 招式操作題（12-23a）---------- */
+const uById=id=>{for(const k in UNITS)for(const u of UNITS[k])if(u.id===id)return u;return null};
+// 穿點劍：數線落點。t:'l'，刻度 0..n，每 major 格標數字，lab(i) 是第 i 格代表的數，a 是正確的刻度
+function opLine(g){
+ const F=(x,y)=>`<span class="fr"><b>${x}</b><i>${y}</i></span>`;
+ if(g<=3){
+  if(Math.random()<.5){let a,b;do{a=R(3,17);b=R(3,15)}while(a%10===0||b%10===0||a+b>30||(a+b)%10===0);const x=(a/10).toFixed(1),y=(b/10).toFixed(1),s=a+b;
+   const [t,u]=P([[`媽媽在市場買了 ${x} 公斤的香蕉和 ${y} 公斤的芭樂，一共幾公斤？把秤上的指針拖到答案。`,'公斤'],[`你先倒了 ${x} 公升的水進水桶，又倒了 ${y} 公升，水桶裡一共幾公升？在刻度上指出來。`,'公升'],[`包禮物先剪了 ${x} 公尺的緞帶，又剪了 ${y} 公尺，一共剪了幾公尺？在尺上指出來。`,'公尺']]);
+   return {t:'l',uid:'m3dec',q:t,n:30,major:10,lab:i=>(i/10).toFixed(1).replace(/\.0$/,''),unitTxt:u,a:s,sig:'ol3d'+a+'+'+b,h1:'每一小格是 0.1，每 10 小格是 1。',h2:'例：0.7 + 0.5 = 1.2，從 0 往右數 12 小格。',h3:`${a} 小格再往右 ${b} 小格，一共 ${s} 小格。`,ex:`${x} + ${y} = ${(s/10).toFixed(1)} ${u}`}}
+  const d=R(5,10),a=R(1,d-3),b=R(1,d-1-a);
+  const t=P([`一個披薩切成 ${d} 片一樣大，哥哥吃了 ${F(a,d)} 個，妹妹吃了 ${F(b,d)} 個，兩人一共吃了多少個？把指針拖到答案。`,`一條吐司切成 ${d} 片，早上吃了 ${F(a,d)} 條，下午又吃了 ${F(b,d)} 條，一共吃了多少條？在線上指出來。`]);
+  return {t:'l',uid:'m3frac',q:t,n:d,major:d,lab:i=>i===0?'0':i===d?'1':F(i,d),a:a+b,sig:'ol3f'+a+'+'+b+'/'+d,h1:`0 到 1 平分成 ${d} 格，每一格是 ${F(1,d)}。`,h2:`例：${F(2,7)} + ${F(3,7)} = ${F(5,7)}，從 0 往右數 5 格。`,h3:`分子 ${a} + ${b} = ${a+b}，往右數 ${a+b} 格。`,ex:`${F(a,d)} + ${F(b,d)} = ${F(a+b,d)}`};
+ }
+ if(g<=5){
+  let d1,d2,l,a,b;do{d1=P([2,3,4,6]);d2=P([2,3,4,6,12]);l=L(d1,d2);a=R(1,d1-1);b=R(1,d2-1)}while(d1===d2||l>12||G(a,d1)>1||G(b,d2)>1||a*l/d1+b*l/d2>=2*l);
+  const s=a*l/d1+b*l/d2,A=F(a,d1),Bf=F(b,d2);
+  const t=P([`做鬆餅先加了 ${A} 杯牛奶，又加了 ${Bf} 杯，一共加了多少杯？量杯上每一小格是 ${F(1,l)} 杯，把指針拖到答案。`,`你從家走了 ${A} 公里到便利商店，再走 ${Bf} 公里到公園，一共走了多少公里？路線圖上每一小格是 ${F(1,l)} 公里，在線上指出來。`]);
+  return {t:'l',uid:'m5frac',q:t,n:2*l,major:l,lab:i=>i%l===0?String(i/l):fr(i,l),a:s,sig:'ol5'+a+'/'+d1+'+'+b+'/'+d2,h1:`先通分成分母 ${l}，每一小格就是 ${F(1,l)}。`,h2:`例：${F(1,2)} + ${F(1,3)} = ${F(3,6)} + ${F(2,6)} = ${F(5,6)}，往右數 5 小格。`,h3:`${A} = ${F(a*l/d1,l)}，${Bf} = ${F(b*l/d2,l)}，一共 ${s} 小格。`,ex:`${A} + ${Bf} = ${F(a*l/d1,l)} + ${F(b*l/d2,l)} = ${F(s,l)}${G(s,l)>1?' = '+fr(s,l):''}`};
+ }
+ let a,b,c;do{a=nz(-8,8);b=nz(-9,9);c=a+b}while(c<-10||c>10||c===0);
+ const t=P([`合歡山清晨的氣溫是 ${sg(a)}°C，到中午變化了 ${sg(b)}°C（正數是上升、負數是下降），中午是幾°C？把溫度計的指針拖到答案。`,`以捷運站為 0，往東是正、往西是負。你從 ${sg(a)} 公里的地方，再走 ${sg(b)} 公里（正數往東、負數往西），會停在哪裡？在數線上指出來。`]);
+ return {t:'l',uid:'m7int',q:t,n:20,major:5,lab:i=>sg(i-10),a:c+10,sig:'ol7'+a+'.'+b,h1:'正數往右走、負數往左走。',h2:'例：−3 + 5：從 −3 往右走 5 格，停在 2。',h3:`從 ${sg(a)} 開始，往${b>0?'右':'左'}走 ${Math.abs(b)} 格。`,ex:`${sg(a)} + ${pn(b)} = ${sg(c)}`};
+}
+// 字刃：字母拼字。t:'s'，a 是單字，w 是字母塊（含干擾字母）
+const OPW={
+ 3:[['cat','貓'],['dog','狗'],['pig','豬'],['egg','蛋'],['cup','杯子'],['pen','原子筆'],['bag','書包'],['hat','帽子'],['box','盒子'],['bus','公車'],['sun','太陽'],['bed','床'],['red','紅色'],['six','六'],['ten','十'],['map','地圖']],
+ 5:[['book','書'],['milk','牛奶'],['cake','蛋糕'],['fish','魚'],['kite','風箏'],['desk','書桌'],['bread','麵包'],['juice','果汁'],['apple','蘋果'],['water','水'],['chair','椅子'],['tiger','老虎'],['happy','快樂的'],['shirt','襯衫'],['train','火車']],
+ 7:[['library','圖書館'],['birthday','生日'],['umbrella','雨傘'],['breakfast','早餐'],['homework','作業'],['kitchen','廚房'],['holiday','假日'],['weekend','週末'],['hospital','醫院'],['festival','節日'],['bicycle','腳踏車'],['sandwich','三明治']]};
+function opSpell(g){
+ const gg=g<=3?3:g<=5?5:7,[wd,zh]=P(OPW[gg]),uid={3:'e3word',5:'e5word',7:'e7word'}[gg];
+ const ab='abcdefghiklmnoprstuwy',xs=[];while(xs.length<OPQ.spell.extra){const c=P(ab.split(''));if(!wd.includes(c)&&!xs.includes(c))xs.push(c)}
+ const w=SH([...wd.split(''),...xs]).map((x,i)=>({i,x}));
+ const t=P([`把字母塊排成「${zh}」的英文，咒語才發得出來。`,`文具店的價目表要寫上「${zh}」的英文，用字母塊拼出來。`,`外國朋友問你「${zh}」的英文怎麼說，用字母塊拼出來給他看。`]);
+ return {t:'s',uid,q:t,a:wd,w,sig:'sp'+wd,h1:'先唸唸看這個字，照聲音一個一個找字母。',h2:`這個字有 ${wd.length} 個字母。`,h3:`開頭是 ${wd.slice(0,2)} …`,ex:`「${zh}」是 <span class="en">${wd}</span>`};
+}
+function opQ(kind,g){const q=kind==='line'?opLine(g):opSpell(g),U=uById(q.uid)||{id:q.uid,name:kind==='line'?'數線':'單字'};q.op=kind;return {q,U}}
 const CARDS={
  m3:[['乘法連擊','atk',0],['除法飛輪','atk',1],['小數護盾','def',2],['分數補給','heal',3],['量尺加持','buff',4]],
  m5:[['倍數連擊','atk',0],['分數斬','atk',1],['面積盾','def',2],['小數治癒','heal',3],['體積強化','buff',4]],
@@ -1366,7 +1466,7 @@ let tab='map',timers=[];
 const every=(fn,ms)=>timers.push(setInterval(fn,ms));
 function clearTimers(){timers.forEach(clearInterval);timers=[]}
 // 畫面標題：集會所的分頁、系統選單的分頁
-const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
+const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],dun:['秘境','發條迴廊'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
 const GTABS=['guild','party','squad','shop','rank'];
 function shell(html,key){
  app.classList.remove('asking');
@@ -1554,6 +1654,96 @@ function goTab(){
  app.querySelectorAll('.wmap [data-w]').forEach(b=>{b.addEventListener('click',()=>go(b));b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(b)}})});
  wmDrag($('#wmap'));wmCenter();
 }
+/* ---------- 傳送陣（12-23a）---------- */
+const teleD=id=>hexD(WMAP.seeds.city,WMAP.seeds[id]);
+const teleCost=id=>teleD(id)*TELE.k;
+function teleDay(){if(!S.tele||S.tele.k!==dayNow())S.tele={k:dayNow(),n:0};return S.tele}
+// 出一題算靈力或距離的題目；題目簡單，有兩層提示。o 是拿來比較的另一個據點
+function teleQ(id){
+ const g=S.grade,w=W(id),o=id==='gear'?'tide':'gear',wo=W(o),d=teleD(id),d2=teleD(o),k=TELE.k,c=d*k,mx=mpMax();
+ const F=(x,y)=>`<span class="fr"><b>${x}</b><i>${y}</i></span>`,sx=x=>WMAP.seeds[x][0]<WMAP.seeds.city[0]?-1:1;
+ if(g<=3){const t=R(0,2);
+  if(t===0)return choice({q:`你的靈力是 ${mx} 點，傳到${esc(w.name)}據點要用掉 ${c} 點，傳過去以後還剩幾點？`,h1:'用減法：原來的靈力 − 用掉的靈力。',h2:`${mx} − ${c} = ？`,ex:`${mx} − ${c} = ${mx-c} 點`,sig:'tl3a'+id},String(mx-c),[String(mx+c),String(mx-c+1),String(mx-c-1),String(c)]);
+  if(t===1)return choice({q:`傳到${esc(w.name)}據點一趟要 ${c} 點靈力。如果去了再傳回城裡，來回一共要幾點？`,h1:'來回就是兩趟，一樣多的兩趟可以用乘法。',h2:`${c} × 2 = ？`,ex:`${c} × 2 = ${c*2} 點`,sig:'tl3b'+id},String(c*2),[String(c+2),String(c),String(c*2+1),String(c*3)]);
+  return choice({q:`從城裡到${esc(w.name)}據點 ${d} 格、到${esc(wo.name)}據點 ${d2} 格，每格耗 ${k} 點靈力。哪一邊比較遠？遠的那一邊多耗幾點？`,h1:'先比格數，再用減法算差多少格。',h2:`${Math.max(d,d2)} − ${Math.min(d,d2)} = ${Math.abs(d-d2)} 格，每格 ${k} 點。`,ex:`${d>d2?esc(w.name):esc(wo.name)}比較遠，多 ${Math.abs(d-d2)} 格，多耗 ${Math.abs(d-d2)*k} 點靈力。`,sig:'tl3c'+id},`${d>d2?w.name:wo.name}，多 ${Math.abs(d-d2)*k} 點`,[`${d>d2?wo.name:w.name}，多 ${Math.abs(d-d2)*k} 點`,`${d>d2?w.name:wo.name}，多 ${d+d2} 點`,`${d>d2?wo.name:w.name}，多 ${d+d2} 點`])}
+ if(g<=5){
+  if(Math.random()<.5)return choice({q:`你的靈力上限是 ${mx} 點，傳到${esc(w.name)}據點要用掉 ${c} 點。用掉的靈力是上限的幾分之幾？`,h1:'用掉的 ÷ 全部，寫成分數，分子是用掉的，分母是全部。',h2:`寫成 ${F(c,mx)}，能約分就約分。`,ex:`${F(c,mx)}${G(c,mx)>1?' = '+fr(c,mx):''}`,sig:'tl5a'+id+mx},fr(c,mx),[fr(mx,c),fr(c+1,mx),fr(Math.max(1,mx-c),mx),fr(c,mx+c)]);
+  return choice({q:`出征大地圖上每一格代表 1.5 公里。到${esc(w.name)}據點 ${d} 格、到${esc(wo.name)}據點 ${d2} 格，兩個據點離城的距離差幾公里？`,h1:'先算差幾格，再乘以每格的公里數。',h2:`${Math.max(d,d2)} − ${Math.min(d,d2)} = ${Math.abs(d-d2)} 格，再乘以 1.5。`,ex:`${Math.abs(d-d2)} × 1.5 = ${fmt(Math.abs(d-d2)*1.5)} 公里`,sig:'tl5b'+id},fmt(Math.abs(d-d2)*1.5)+' 公里',[fmt((d+d2)*1.5)+' 公里',fmt(Math.abs(d-d2)+1.5)+' 公里',fmt(Math.abs(d-d2)*1.5+1.5)+' 公里'])}
+ const p=sx(id)*d,p2=sx(o)*d2;
+ if(Math.random()<.5)return choice({q:`以交界城為 0，往東是正、往西是負：${esc(w.name)}據點在 ${sg(p)}，${esc(wo.name)}據點在 ${sg(p2)}。兩個據點相距幾格？`,h1:'數線上兩點的距離 = |大的數 − 小的數|。',h2:`${sg(Math.max(p,p2))} − ${pn(Math.min(p,p2))} = ？`,ex:`|${sg(p)} − ${pn(p2)}| = ${Math.abs(p-p2)} 格`,sig:'tl7a'+id},String(Math.abs(p-p2)),[String(Math.abs(p+p2)),String(Math.abs(p-p2)+1),sg(p-p2===Math.abs(p-p2)?-(p-p2):p-p2)]);
+ return choice({q:`以交界城為 0，往東是正、往西是負：${esc(w.name)}據點在 ${sg(p)}。如果從那裡傳回交界城，位置的變化是多少？（往東是正、往西是負）`,h1:'變化量 = 後來的位置 − 原來的位置。',h2:`0 − ${pn(p)} = ？`,ex:`0 − ${pn(p)} = ${sg(-p)}`,sig:'tl7b'+id},sg(-p),[sg(p),sg(-p*2),sg(-p+(p>0?1:-1))]);
+}
+function teleBox(id){
+ const w=W(id),d=teleD(id),c=teleCost(id),left=Math.max(0,TELE.bonusN-teleDay().n),q=teleQ(id);teleBox.q=q;
+ return `<div class="tele" id="tele"><h3 style="margin:10px 0 4px">${GAME.city}傳送陣</h3><p class="note" style="margin:0">到${esc(w.name)}據點 ${d} 格，每格耗 ${TELE.k} 點靈力，這次要 ${c} 點。可以順手算一題：答對這次免費${left?`，再送 ${TELE.gem} ${GAME.gem}（今天還有 ${left} 次）`:''}；不想答就直接傳送。</p><div class="q">${q.q}</div><div class="chs">${q.ch.map((c,i)=>`<button class="ch" data-i="${i}">${c}</button>`).join('')}</div><div class="tools"><button id="thb">${petArt('hint',26)}提示 <span id="thn">0</span>/2</button></div><div class="tfb" id="tfb"></div></div>`;
+}
+function teleMount(id,onFree){
+ const q=teleBox.q,box=$('#tele');if(!q||!box)return;let h=0;
+ $('#thb').onclick=()=>{if(h>=2||q.done)return;h++;$('#thn').textContent=h;$('#tfb').innerHTML=[q.h1,q.h2].slice(0,h).map((x,i)=>`<p><b>${i?'做法':'第一步'}：</b>${x}</p>`).join('')};
+ box.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(q.done)return;q.done=1;const i=+b.dataset.i,ok=i===q.a;
+  box.querySelectorAll('.ch').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('ok');else if(j===i)x.classList.add('no')});$('#thb').disabled=true;
+  let msg;if(ok){const td=teleDay();let bonus='';if(td.n<TELE.bonusN){td.n++;S.gem+=TELE.gem;bonus=`，另外拿到 ${TELE.gem} ${GAME.gem}`}save();onFree();msg=`<p><b>答對了！這次傳送不耗靈力${bonus}。</b></p>`}
+  else msg=`<p><b>差一點！正確答案是 ${q.ch[q.a]}。</b></p><p>${q.ex}</p><p>傳送照原價，不扣其他東西。</p>`;
+  $('#tfb').innerHTML=msg});
+}
+/* ---------- 機關秘境：發條迴廊第一層（12-23a 試作）---------- */
+let DG=null;   // 這一趟：i 第幾座橋、err 這座橋錯幾次、q 目前題目
+function dunG(){return DG}
+function dunDay(){if(!S.dun||S.dun.k!==dayNow())S.dun={k:dayNow(),n:0};return S.dun}
+// 鐘面轉盤的題目：n 是一圈幾格、a 是正確的格、s 是指針一開始的格、lab(i) 是第 i 格的讀法
+function dunQ(g){
+ if(g<=3){const m0=5*R(0,11),x=5*R(2,9),h=R(1,11),a=((m0+x)/5)%12,mm=m0+x;
+  return {n:12,s:m0/5,a,clock:1,lab:i=>`分針指著 ${i||12}（${String(i*5).padStart(2,'0')} 分）`,q:`轉盤是一個時鐘。現在是 ${h} 點 ${String(m0).padStart(2,'0')} 分，再過 ${x} 分鐘，分針會指在哪裡？把分針轉過去，橋才會接上。`,h1:'分針每走一大格是 5 分鐘。',h2:`先算 ${m0} + ${x} = ${mm} 分${mm>=60?'，超過 60 分就減掉 60':''}。`,h3:`${mm>=60?`${mm} − 60 = ${mm-60} 分，`:''}${(mm%60)} 分 ÷ 5 = ${a}，分針指著 ${a||12}。`,ex:`${m0} + ${x} = ${mm} 分${mm>=60?`，也就是下一個小時的 ${mm-60} 分`:''}，分針指著 ${a||12}。`}}
+ if(g<=5){if(Math.random()<.55){const [u,dd]=P([[1,4],[3,4],[1,3],[2,3],[1,6],[5,6],[3,8],[5,8],[5,12],[7,12],[1,2]]),a=24*u/dd;
+   return {n:24,s:0,a,lab:i=>`${i*15}°`,q:`轉盤的指針從正上方（0°）出發，順時針轉 <span class="fr"><b>${u}</b><i>${dd}</i></span> 圈，會停在幾度？把指針轉過去。`,h1:'一圈是 360°。',h2:`360 × <span class="fr"><b>${u}</b><i>${dd}</i></span> = ？`,h3:`360 ÷ ${dd} = ${360/dd}，再乘以 ${u}，是 ${a*15}°。`,ex:`360° × <span class="fr"><b>${u}</b><i>${dd}</i></span> = ${a*15}°`}}
+  const x=R(1,22),y=R(1,23-x);return {n:24,s:0,a:x+y,lab:i=>`${i*15}°`,q:`轉盤的指針從正上方（0°）出發，先順時針轉 ${x*15}°，再順時針轉 ${y*15}°，會停在幾度？把指針轉過去。`,h1:'兩次都是順時針，角度要加起來。',h2:`${x*15} + ${y*15} = ？`,h3:`${x*15} + ${y*15} = ${(x+y)*15}°，每一格是 15°。`,ex:`${x*15}° + ${y*15}° = ${(x+y)*15}°`}}
+ let a,b;do{a=nz(-11,11)*30;b=nz(-11,11)*30}while(((a+b)%360+360)%360===0);const r=((a+b)%360+360)%360;
+ return {n:24,s:0,a:r/15,lab:i=>`${i*15}°`,q:`順時針轉是正、逆時針轉是負。指針從正上方（0°）出發，先轉 ${sg(a)}°，再轉 ${sg(b)}°，最後停在順時針幾度的位置？把指針轉過去。`,h1:'先把兩次轉動加起來，正負數相加。',h2:`${sg(a)} + ${pn(b)} = ${sg(a+b)}°`,h3:`${sg(a+b)}°${a+b<0?` 是逆時針，等於順時針 ${sg(a+b)} + 360 = ${(a+b)+360}°`:a+b>=360?`，超過一圈要減 360，是 ${a+b-360}°`:''}，所以是 ${r}°。`,ex:`${sg(a)} + ${pn(b)} = ${sg(a+b)}°，在轉盤上就是順時針 ${r}°。`};
+}
+function dunStart(){DG={i:0,err:0,q:dunQ(S.grade)};DG.q.inp=DG.q.s;DG.q.hint=0;dunView()}
+function dunSVG(q,okb){
+ const n=q.n,cx=100,cy=100,R0=70,ang=i=>(i/n)*Math.PI*2-Math.PI/2;let t='';
+ for(let i=0;i<n;i++){const a=ang(i),mj=q.clock||i%6===0,r1=mj?R0-12:R0-6,x1=cx+Math.cos(a)*R0,y1=cy+Math.sin(a)*R0,x2=cx+Math.cos(a)*r1,y2=cy+Math.sin(a)*r1;
+  t+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#3a2a1a" stroke-width="${mj?3:1.5}"/>`;
+  if(q.clock||i%6===0){const xl=cx+Math.cos(a)*(R0-24),yl=cy+Math.sin(a)*(R0-24);t+=`<text x="${xl.toFixed(1)}" y="${(yl+5).toFixed(1)}" text-anchor="middle" font-size="${q.clock?13:11}" font-weight="700" fill="#3a2a1a">${q.clock?(i||12):i*15+'°'}</text>`}}
+ const a=ang(q.inp),hx=cx+Math.cos(a)*(R0-18),hy=cy+Math.sin(a)*(R0-18);
+ return `<svg class="dial" id="dial" viewBox="-10 20 220 160" role="slider" tabindex="0" aria-label="鐘面轉盤，用左右鍵轉動" aria-valuemin="0" aria-valuemax="${n-1}" aria-valuenow="${q.inp}">
+ <rect class="br bl" x="-10" y="92" width="36" height="16" rx="3" fill="#8a5a33"/><rect class="br bR" x="174" y="92" width="36" height="16" rx="3" fill="#8a5a33"/>
+ <circle cx="${cx}" cy="${cy}" r="${R0+6}" fill="#c9a56a" stroke="#6b4a2a" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="${R0}" fill="#f6ead0"/>${t}
+ <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="${okb?'#2e9b5a':'#d94a2b'}" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="#3a2a1a"/></svg>`;
+}
+function dunView(msg,okb){
+ const q=DG.q,last=DG.i>=DUN.n;
+ if(last){
+  const dd=dunDay(),full=dd.n<DUN.day;dd.n++;if(full)S.gem+=DUN.gem;const up=gainExp(DUN.exp);save();
+  shell(`<div class="card2 dun"><h3>${esc(DUN.name)}・第一層通過！</h3><div class="say">${petArt('win',40)}<p>${DUN.n} 座轉盤橋都接上了。獲得 ${DUN.exp} 經驗值${full?`、${DUN.gem} ${GAME.gem}`:''}。${full?'':'（今天的完整獎勵用完了，之後只給經驗值）'}${up?`<b>升級到 Lv ${S.lv}！</b>`:''}</p></div><p class="note">試作只做到第一層，第二層天秤門、第三層齒輪傳動和守層者之後再做。</p><button class="big" id="dback">回到${esc(W(DUN.wid).name)}</button></div>`,'dun');
+  $('#dback').onclick=()=>{DG=null;worldScr(DUN.wid)};return;
+ }
+ const hs=[q.h1,q.h2,q.h3].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','算式','步驟'][i]}：</b>${h}</p>`).join('');
+ shell(`<div class="card2 dun${okb?' okb':''}" id="dunc"><h3>${esc(DUN.name)}・第一層　轉盤橋 ${DG.i+1}／${DUN.n}</h3><p class="note" style="margin:0">橋斷在轉盤兩邊，把指針轉到題目說的位置，再按「轉好了」。點刻度、拖指針或按旁邊的箭頭都可以轉。</p>
+ <div class="dq">${q.q}</div>${dunSVG(q,okb)}
+ <div class="olb"><button id="dl" aria-label="逆時針轉一格">↺</button><span class="olv" id="dv">${q.lab(q.inp)}</span><button id="dr" aria-label="順時針轉一格">↻</button></div>
+ <div class="tools"><button id="dh">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button><button class="go" id="dok">${okb?'走過橋':'轉好了'}</button></div>
+ <div class="dfb" id="dfb">${msg||''}${hs?`<div class="hint">${hs}</div>`:''}</div></div><button class="ghost" id="dx">離開秘境</button>`,'dun');
+ $('#dx').onclick=()=>{DG=null;worldScr(DUN.wid)};
+ if(okb){$('#dok').onclick=()=>{DG.i++;DG.err=0;if(DG.i<DUN.n){DG.q=dunQ(S.grade);DG.q.inp=DG.q.s;DG.q.hint=0}dunView()};['dl','dr','dh'].forEach(k=>$('#'+k).disabled=true);return}
+ const dial=$('#dial'),set=i=>{q.inp=((i%q.n)+q.n)%q.n;const d=$('#dial');if(d)d.outerHTML=dunSVG(q);$('#dv').textContent=q.lab(q.inp);bindDial()};
+ function bindDial(){const d=$('#dial');if(!d)return;
+  const at=e=>{const r=d.getBoundingClientRect(),vb=[-10,20,220,160],x=vb[0]+(e.clientX/UZ-r.left/UZ)/((r.width/UZ)||1)*vb[2]-100,y=vb[1]+(e.clientY/UZ-r.top/UZ)/((r.height/UZ)||1)*vb[3]-100;let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=Math.PI*2;return Math.round(a/(Math.PI*2)*q.n)%q.n};
+  d.onpointerdown=e=>{DG.drag=1;set(at(e))};d.onpointermove=e=>{if(DG&&DG.drag)set(at(e))};d.onpointerup=d.onpointercancel=()=>{if(DG)DG.drag=0};
+  d.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(q.inp+(e.key==='ArrowLeft'?-1:1));const d2=$('#dial');if(d2)d2.focus()}}}
+ bindDial();
+ $('#dl').onclick=()=>set(q.inp-1);$('#dr').onclick=()=>set(q.inp+1);
+ $('#dh').onclick=()=>{if(q.hint<3){q.hint++;dunView(msg)}};
+ $('#dok').onclick=()=>dunCheck();
+}
+function dunCheck(){
+ const q=DG.q;
+ if(q.inp===q.a)return dunView(`<p><b>喀！轉盤卡進刻度，橋接上了。</b></p><p>${q.ex}</p>`,1);
+ DG.err++;const nq=dunQ(S.grade);nq.inp=nq.s;nq.hint=DG.err>=DUN.miss?3:0;DG.q=nq;
+ dunView(`<p><b>機關喀啦一聲彈回原位。</b>剛才的答案是：${q.ex}</p><p>換一組數字再試一次。${DG.err>=DUN.miss?`錯了 ${DG.err} 次，${GAME.pet}把拆解步驟都打開了。`:''}</p>`);
+ const c=$('#dunc');if(c&&!S.calm){c.classList.add('shake')}
+}
 function makeParties(){
  const pool=SH(BOTS);return [2,3,1].map((n,i)=>pool.slice(i*3,i*3+n));
 }
@@ -1563,9 +1753,14 @@ function worldScr(id){
  <div class="sec"><div class="card2"><h3>走進${esc(w.name)}的野外</h3><p style="margin:0 0 10px;font-size:14px;color:var(--soft)">野外的怪都看得到（${lvRange(w)}），走過去碰到牠就開打。單元越後面，怪物等級越高、血越厚（大約要答對 ${needOf(MON.need,1)} 到 ${needOf(MON.need,10)} 題）。打贏 ${FIELD.wins} 場，北邊的結界就會打開，守關頭目大約要答對 ${needOf(MON.bossNeed,S.grade)} 題。戰鬥是六角陣戰：整張戰場一次看完，輪到你時可以移動、攻擊、用流派招式，站上高地出招更強。</p>
  ${PARTY.length?`<div class="plist" style="margin-bottom:8px">${PARTY.map(b=>`<div class="p">${av(b.name,b.col)}<span class="grow">${botLabel(b)}<small>${GSHORT[b.g]}・Lv ${b.lv}・${b.role}</small></span></div>`).join('')}</div>`:''}
  <p class="note" style="margin:0 0 10px">${PARTY.length?`隊伍 ${PARTY.length+1} 人，隊友會跟在你後面走，一起上陣。`:'現在是單人。'}要換隊伍，到集會所的「組隊」。</p>
- <button class="big" id="enter">進入${esc(w.name)}</button></div>
+ ${TELE.on?teleBox(id):''}
+ <button class="big" id="enter">${TELE.on?`直接傳送（耗 ${teleCost(id)} 點靈力）`:`進入${esc(w.name)}`}</button></div>
+ ${DUN.on&&id===DUN.wid?`<div class="card2"><h3>秘境：${esc(DUN.name)}（試作第一層）</h3><p style="margin:0 0 10px;font-size:14px;color:var(--soft)">迴廊裡的橋斷在鐘面轉盤兩邊，把轉盤轉到對的位置，橋就會接上。第一層有 ${DUN.n} 座轉盤橋，轉錯只會彈回、換一組數字再試。今天還有 ${Math.max(0,DUN.day-dunDay().n)} 次完整獎勵。</p><button class="big" id="dun">進入秘境</button></div>`:''}
  <button class="ghost" id="bk">回到世界列表</button></div>`,'go');
- $('#enter').onclick=()=>enterWorld(id);
+ let free=false;
+ $('#enter').onclick=()=>enterWorld(id,TELE.on?(free?0:teleCost(id)):undefined);
+ if(TELE.on)teleMount(id,()=>{free=true;$('#enter').textContent=`免費傳送進入${w.name}`});
+ if($('#dun'))$('#dun').onclick=()=>dunStart();
  $('#bk').onclick=()=>show('go');
 }
 
@@ -1601,8 +1796,11 @@ function renderQ(){
  const qtxt=`<div class="q">${q.q}</div>`;let body='';
  if(q.t==='c'){const one=q.ch.some(c=>plain(c).length>12);body+=`<div class="chs ${one?'one':''}">${q.ch.map((c,i)=>`<button class="ch ${q.gone&&q.gone.includes(i)?'gone':''}" data-i="${i}" ${q.gone&&q.gone.includes(i)?'disabled':''}>${c}</button>`).join('')}</div>`}
  if(q.t==='n')body+=`<div class="ans" aria-live="polite"><span id="iv">${esc(q.inp)||'&nbsp;'}</span><small>${q.unit||''}</small></div><div class="pad">${['7','8','9','⌫','4','5','6','−','1','2','3','/','0','.','清除','確定'].map(k=>`<button data-k="${k}" class="${k==='確定'?'go':''}" aria-label="${k==='⌫'?'刪除一格':k==='/'?'分數線':k}">${k}</button>`).join('')}</div>`;
+ if(q.t==='l'){if(typeof q.inp!=='number')q.inp=0;const n=q.n,pc=i=>(i/n*100).toFixed(3)+'%';let tk='';for(let i=0;i<=n;i++){const mj=i%q.major===0;tk+=`<i class="olt${mj?' mj':''}" style="left:${pc(i)}">${mj?`<b>${q.lab(i)}</b>`:''}</i>`}
+  body+=`<div class="opl" id="ol" role="slider" tabindex="0" aria-label="數線落點，用左右鍵移動" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${q.inp}"><div class="olbar"></div>${tk}<div class="olm" style="left:${pc(q.inp)}"></div></div><div class="olb"><button data-d="-1" aria-label="往左一格">◀</button><span class="olv" id="olv">${q.lab(q.inp)}${q.unitTxt?' '+q.unitTxt:''}</span><button data-d="1" aria-label="往右一格">▶</button></div>`}
+ if(q.t==='s')body+=`<div class="ops"><div class="slots">${[...q.a].map((_,j)=>{const w=q.pick[j];return `<button class="slot${w?' on':''}" data-p="${j}" ${w?'':'disabled'} aria-label="第 ${j+1} 格${w?'：'+esc(w.x):'，空的'}">${w?esc(w.x):''}</button>`}).join('')}</div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w en" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div></div>`;
  if(q.t==='o')body+=`<div class="line"><div class="words" id="ln">${q.pick.map((w,j)=>`<button class="w" data-p="${j}">${esc(w.x)}</button>`).join('')}</div></div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`;
- const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'?'<button id="ok" class="go">確定</button>':''}</div>`;
+ const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'||q.t==='l'||q.t==='s'?`<button id="ok" class="go">${q.t==='o'?'確定':'出招'}</button>`:''}</div>`;
  const hints=q.hint?`<div class="hint">${[q.h1,q.h2,q.h3||(q.t==='c'?GAME.pet+'幫你刪掉了兩個錯的選項。':q.t==='o'?`開頭是：${esc(q.a.slice(0,2).join(' '))} …`:'')].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','例題','步驟'][i]}：</b>${h}</p>`).join('')}<p style="color:#8a6d1c;font-size:13px">用了提示一樣能出招，但這題不算進精熟度。</p></div>`:'';
  const qs0=$('#qs'),sy=qs0?qs0.scrollTop:0,hUp=q._hs!=null&&q.hint>q._hs;q._hs=q.hint;
  p.innerHTML=head+`<div class="qs" id="qs">${qtxt}${hints}</div><div class="qa"><i class="qmore" aria-hidden="true">▼ 往下看完題目</i>${body}${tools}</div>`;p.classList.add('qp');p.classList.remove('done');
@@ -1610,6 +1808,16 @@ function renderQ(){
  const fight=!!(ctx.tac||ctx.elq||ctx.wb||ctx.ward);p.classList.toggle('fight',fight);p.classList.toggle('seal',seal);if(fight&&!q.slam){q.slam=1;p.classList.remove('slam');void p.offsetWidth;p.classList.add('slam')}if($('#tgrid'))setTimeout(tFit,0);if($('#tduel'))setTimeout(tDuelFit,0);
  if(q.t==='c')p.querySelectorAll('.ch').forEach(b=>b.onclick=()=>judge(+b.dataset.i));
  if(q.t==='n')p.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>key(b.dataset.k));
+ if(q.t==='l'){const ol=$('#ol'),pc=i=>(i/q.n*100).toFixed(3)+'%';
+  const upd=()=>{const m=ol.querySelector('.olm');if(m)m.style.left=pc(q.inp);ol.setAttribute('aria-valuenow',q.inp);const v=$('#olv');if(v)v.innerHTML=q.lab(q.inp)+(q.unitTxt?' '+q.unitTxt:'')};
+  const set=i=>{q.inp=Math.max(0,Math.min(q.n,i));upd()};
+  const at=e=>{const r=ol.getBoundingClientRect();return Math.round((e.clientX/UZ-r.left/UZ)/((r.width/UZ)||1)*q.n)};
+  ol.onpointerdown=e=>{if(q.done)return;ol._dr=1;try{ol.setPointerCapture(e.pointerId)}catch(_){}set(at(e))};
+  ol.onpointermove=e=>{if(ol._dr&&!q.done)set(at(e))};ol.onpointerup=ol.onpointercancel=()=>{ol._dr=0};
+  ol.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();set(q.inp+(e.key==='ArrowLeft'?-1:1))}if(e.key==='Enter'){e.preventDefault();judge(q.inp)}};
+  p.querySelectorAll('.olb [data-d]').forEach(b=>b.onclick=()=>set(q.inp+ +b.dataset.d));
+  $('#ok').onclick=()=>judge(q.inp)}
+ if(q.t==='s'){p.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(q.pick.length<q.a.length){q.pick.push(q.w.find(w=>w.i===+b.dataset.w));renderQ()}});p.querySelectorAll('.slot[data-p]').forEach(b=>b.onclick=()=>{const j=+b.dataset.p;if(q.pick[j]){q.pick.splice(j,1);renderQ()}});$('#ok').onclick=()=>{if(q.pick.length===q.a.length)judge(q.pick.map(w=>w.x))}}
  if(q.t==='o'){p.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick.push(q.w.find(w=>w.i===+b.dataset.w));renderQ()});p.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.pick.splice(+b.dataset.p,1);renderQ()});$('#ok').onclick=()=>{if(q.pick.length===q.w.length)judge(q.pick.map(w=>w.x))}}
  $('#hb').onclick=()=>{if(q.hint<3){q.hint++;if(q.hint===3&&q.t==='c'){q.gone=SH(q.ch.map((_,i)=>i).filter(i=>i!==q.a)).slice(0,2)}renderQ()}};
  if(canSpeak)$('#sp').onclick=()=>q.say?speak(q.say,'en-US'):speak(plain(q.q),'zh-TW');
@@ -1626,23 +1834,28 @@ function judge(v,timeout){
  else if(q.t==='c')ok=v===q.a;
  else if(q.t==='n')ok=Math.abs(parseNum(v)-q.a)<1e-6;
  else if(q.t==='o')ok=v.join(' ')===q.a.join(' ');
- const secs=(Date.now()-q.t0)/1000,fast=ok&&secs<=(q.t==='o'?15:10);
+ else if(q.t==='l'){const d=Math.abs(v-q.a);q.r=d===0?1:d>=OPQ.line.miss?0:Math.max(0,1-d*OPQ.line.step);ok=q.r>0}
+ else if(q.t==='s'){let m=0;for(let i=0;i<q.a.length;i++)if(v[i]===q.a[i])m++;q.r=m/q.a.length;ok=q.r>0}
+ // full：整題都對（算進精熟度、連對）；操作題部分對時 ok 是「有打中」，威力照比例（12-23a）
+ const full=q.r==null?ok:q.r===1;
+ const secs=(Date.now()-q.t0)/1000,fast=full&&secs<=(q.t==='o'||q.t==='s'?15:10);
  const ctx=B.ctx;
- if(!ctx.ward){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(ok)st.c++;if(ok&&!q.hint)st.clean++;
-  const m=S.mast[q.uid]||(S.mast[q.uid]={streak:0,c:0,t:0});m.t++;if(ok){if(crackOf(m))setTimeout(()=>toast('裂痕修好了',`「${q.uname}」的星星亮回來了`),700);m.last=Date.now();m.c++;if(!q.hint)m.streak++}else m.streak=0;
-  if(ok){const k2=q.uid.slice(0,2);S.week.c[k2]=(S.week.c[k2]||0)+1;S.day.c++;driveOk(q)}save();
-  B.total++;if(ok)B.correct++;if(q.hint)B.hints++;
-  if(!ok&&q.bi!=null&&ctx.unit&&ctx.unit.back){ctx.unit.back(q.bi);B.seen.delete(q.sig)}}
+ if(!ctx.ward){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(full)st.c++;if(full&&!q.hint)st.clean++;
+  const m=S.mast[q.uid]||(S.mast[q.uid]={streak:0,c:0,t:0});m.t++;if(full){if(crackOf(m))setTimeout(()=>toast('裂痕修好了',`「${q.uname}」的星星亮回來了`),700);m.last=Date.now();m.c++;if(!q.hint)m.streak++}else m.streak=0;
+  if(full){const k2=q.uid.slice(0,2);S.week.c[k2]=(S.week.c[k2]||0)+1;S.day.c++;driveOk(q)}save();
+  B.total++;if(full)B.correct++;if(q.hint)B.hints++;
+  if(!full&&q.bi!=null&&ctx.unit&&ctx.unit.back){ctx.unit.back(q.bi);B.seen.delete(q.sig)}}
  const p=$('#panel');if(!p)return;
  if(q.t==='c'){p.querySelectorAll('.ch').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('ok');else if(i===v)b.classList.add('no')})}
- p.querySelectorAll('.pad button,.w,#ok,#hb').forEach(b=>b.disabled=true);
- const ansTxt=q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
+ p.querySelectorAll('.pad button,.w,#ok,#hb,.olb button,.slot').forEach(b=>b.disabled=true);
+ if(q.t==='l'){const ol=$('#ol');if(ol&&q.r!==1){const k=document.createElement('div');k.className='olok';k.style.left=(q.a/q.n*100).toFixed(3)+'%';ol.appendChild(k)}}
+ const ansTxt=q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
  if(ctx.tac&&ctx.tgt&&ctx.tgt.side==='foe')tDuelPlay(ok,ctx);
  const miss=ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':'這題沒解出來。'):ctx.tac?'這一擊落空，敵人的行動條往前推了一些。':ctx.wb?'這一擊沒打中，其他越界者還在持續攻擊。':ctx.ward?'宿敵結界反撲了！':'技能沒有發動，'+B.foe.name+'趁機攻擊。';
  if(ctx.pz&&B.kind==='chest'){const pa=$('.pzart.chest');if(pa){pa.classList.remove('shake','glint');void pa.offsetWidth;pa.classList.add(ok?'glint':'shake')}}
  const div=document.createElement('div');div.className='fb '+(ok?'ok':'no');
- div.innerHTML=`<h3>${ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${ok?'':`<p>正確答案：<b>${ansTxt}</b></p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
+ div.innerHTML=`<h3>${q.r!=null&&!timeout?(q.r===1?(fast?'全部答對！暴擊，快答加成':'全部答對！暴擊'):q.r>0?`差一點！威力 ${Math.round(q.r*100)}%`:'差一點！'):ok?(fast?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${full?'':`<p>正確答案：<b>${ansTxt}</b>${q.t==='l'?'（綠色的位置）':''}</p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
  const qs=$('#qs'),qa=p.querySelector('.qa');(qs||p).appendChild(div);p.classList.add('done');
  const gw=document.createElement('div');gw.className='qgo';gw.innerHTML='<button class="big" id="go">繼續</button>';if(qa)qa.insertBefore(gw,qa.querySelector('.qmore').nextSibling);else div.appendChild(gw);
  $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+(div.getBoundingClientRect().top-qs.getBoundingClientRect().top)/UZ-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
@@ -1863,6 +2076,7 @@ const FOBJ={
   {n:'c_cherry',b:[28,36,1,1]}],
  gear:[
   {boss:1,x:17,by:2,w:2,b:[17,2,2,1],act:'boss'},
+  {n:'i_core',x:11.1,by:17,w:0.8,b:[11,17,1,1],act:'relic'},   // 界痕石：要轉動刻度轉盤（MECH）才走得到
   {n:'b_lamp',x:16.25,by:3,w:0.5,b:[16,3,1,1]},
   {n:'b_lamp',x:19.25,by:3,w:0.5,b:[19,3,1,1]},
   {n:'b_sign',x:15.05,by:44,w:0.9,b:[15,44,1,1],act:'sign'},
@@ -1906,6 +2120,7 @@ const FOBJ={
   {n:'b_lamp',x:21.25,by:42,w:0.5,b:[21,42,1,1]}],
  tide:[
   {boss:1,x:17,by:2,w:2,b:[17,2,2,1],act:'boss'},
+  {n:'i_core',x:10.1,by:18,w:0.8,b:[10,18,1,1],act:'relic'},   // 界痕石：要坐潮汐滑筏（MECH）才到得了
   {n:'b_lamp',x:16.25,by:3,w:0.5,b:[16,3,1,1]},
   {n:'b_lamp',x:19.25,by:3,w:0.5,b:[19,3,1,1]},
   {n:'b_sign',x:15.05,by:44,w:0.9,b:[15,44,1,1],act:'sign'},
@@ -1949,16 +2164,19 @@ const FOBJ={
 let F=null,PARTY=[],TS=40;
 // 2.5D 斜角視角：地面用斜角投影畫，角色和建築站在上面；位置用連續座標，格子中心是整數
 const ISO={a:Math.SQRT1_2,b:Math.SQRT1_2/2,spd:4.2,r:.3,wallH:.36};   // spd：每秒走幾格；r：角色碰撞半徑；wallH：牆的高度（格）
+// 人物比例（12-22a，參考天堂那種「人小、建築大」的比例）：行走地圖上的人物、怪物高幾格（格子大小 TS 不變，建築大小不變）。
+// 以前人物 1.45 格、怪物 1.15 格；現在人物 1 格，三層樓的塔（c_pagoda）約 6.2 個人高，一般店面約 4.5 個人高。
+const ACTS={h:1,mon:.8};
 let MID=0;
 function newF(map,x,y,dir){const d=DIR[dir||'f'];return {map,x,y,dir:dir||'f',face:{x:d[0],y:d[1]},walk:0,wd:0,wins:0,trail:[],path:[],goal:null,hold:null,keys:new Set(),jv:null,busy:false,last:0,lt:0,run:null,msg:'',bots:[],mons:[],respawnAt:0,calm:0,touch:null,L:{OX:0,OY:0}}}
-function enterWorld(wid){
+function enterWorld(wid,cost){
  clearTimers();
- B=newRun(wid,PARTY);
+ B=newRun(wid,PARTY);if(cost)B.mp=Math.max(0,B.mp-cost);
  F=newF(wid,SPOT.world.x,MAPS[wid].length-SPOT.world.fromBottom,'b');F.run=B;
  for(let i=0;i<FIELD.mons;i++)spawnMon();
  chestSpawn();
  const w=W(wid);
- F.msg=`你走進了${esc(w.name)}。草叢裡的${esc(w.foe)}都看得到，走過去碰到就開打。打贏 ${FIELD.wins} 場就能打開北邊的結界，往南走出去就回${GAME.city}。`;
+ F.msg=`你走進了${esc(w.name)}。草叢裡的${esc(w.foe)}都看得到，走過去碰到就開打。打贏 ${FIELD.wins} 場就能打開北邊的結界，往南走出去就回${GAME.city}。`+(MECH[wid]?`<br>這裡有${MECH[wid].map(m=>m.name).join('、')}：拖曳它，或點地上的刻度盤，就會轉動，把斷掉的路接起來。`:'')+(cost?`<br>傳送陣用掉 ${cost} 點靈力。`:cost===0?'<br>算對了傳送陣的題目，這次傳送不耗靈力。':'');
  show('map');
 }
 function backToField(msg){if(!F||F.map==='town'||!B){show('map');return}F.run=B;F.busy=false;F.msg=msg||'';show('map')}
@@ -1970,7 +2188,7 @@ const barrierOpen=()=>F.wins>=FIELD.wins;
 const isWild=(x,y)=>F.map!=='town'&&!!(TILE[tileAt(x,y)]||[])[2];
 const hx=()=>Math.round(F.x),hy=()=>Math.round(F.y);
 // solidT：地形、結界和建築擋路；solid 另外把其他玩家和怪物算進去（給怪物走路用）
-function solidT(x,y){const t=tileAt(x,y);if(t==='|')return !barrierOpen();return !!(TILE[t]||TILE['#'])[1]||!!objAt(x,y)}
+function solidT(x,y){const mk=F&&F.mo&&F.mo.get(x+','+y);if(mk)return mk===2;const t=tileAt(x,y);if(t==='|')return !barrierOpen();return !!(TILE[t]||TILE['#'])[1]||!!objAt(x,y)}
 function solid(x,y){return solidT(x,y)||!!botAt(x,y)||!!monAt(x,y)}
 function tileCls(c,x,y){if(c==='|')return barrierOpen()?'tbo':'tb';if(c==='~'){const u=tileAt(x,y-1)==='~',d=tileAt(x,y+1)==='~';return u&&d?'trn':u?'trb':d?'trt':'tr'}const t=TILE[c]||TILE['#'];return t[0]+(F.map!=='town'&&t[2]?' wild':'')}
 const BOTN=14,BOTWALK='.:=';// 交界城裡同時走動幾位模擬玩家、他們會走哪些地格（石板和沙路，不進草地）
@@ -2018,7 +2236,7 @@ function placeAc(el,x,y){const p=isoPos(x,y);el.style.left=p.x+'px';el.style.top
 // 主角被前面的建築或樹擋住時，那一個變半透明（只看斜角素材）
 function seeThru(){
  const h=$('#hero'),wd=$('#wd');if(!h||!wd)return;const hz=+h.style.zIndex,x=parseFloat(h.style.left),y=parseFloat(h.style.top),WH=+wd.dataset.h,
-  bx0=x-TS*.3,bx1=x+TS*.3,by0=y-TS*1.3,by1=y-TS*.2;
+  bx0=x-TS*.22,bx1=x+TS*.22,by0=y-TS*ACTS.h*.9,by1=y-TS*.15;
  wd.querySelectorAll('img.ob.iso').forEach(im=>{const l=parseFloat(im.style.left),w=parseFloat(im.style.width),b=parseFloat(im.style.bottom),ht=+im.dataset.h||0,t=WH-b-ht;
   im.classList.toggle('see',hz<+im.style.zIndex&&bx1>l+w*.12&&bx0<l+w*.88&&by1>t+ht*.05&&by0<WH-b-ht*.08)});
 }
@@ -2069,7 +2287,7 @@ function hud(){
  const he=$('#hero');if(he)he.classList.toggle('lamp',lampS().last===dayNow());
 }
 function bubble(t){const fv=$('#fv');if(!fv)return;const o=$('.bub');if(o)o.remove();const d=document.createElement('div');d.className='bub';d.textContent=t;fv.appendChild(d);setTimeout(()=>d.remove(),1700)}
-function stopMove(){if(!F)return;F.hold=null;F.path=[];F.goal=null;F.joy=0;F.jv=null;F.jp=null;{const j=$('#joy');if(j)j.classList.remove('on')}if(F.keys)F.keys.clear();const k=$('#joy i');if(k)k.style.transform='';const t=$('.tapm');if(t)t.remove()}
+function stopMove(){if(!F)return;F.hold=null;F.path=[];F.goal=null;F.joy=0;F.jv=null;F.jp=null;{const j=$('#joy');if(j)j.classList.remove('on')}if(F.keys)F.keys.clear();const k=$('#joy i');if(k)k.style.transform='';const t=$('.tapm');if(t)t.remove();clearDots()}
 function dlg(html,btns){
  const fv=$('#fv');if(!fv)return;stopMove();closeDlg();
  if(!btns)return note(html,fv);
@@ -2198,6 +2416,7 @@ function mapView(){
  F.L={OX:ISO.a*TS*H,OY:2.6*TS};
  if(id==='town'&&!F.bots.length)F.bots=townBots();
  F.busy=false;stopMove();F.lt=0;
+ mechInit();mechMap();
  syncElite();
  if(F.back){F.back=0;const fx=F.face.x,fy=F.face.y,r=Math.abs(fx)>Math.abs(fy)?[fx>0?-1:1,0]:[0,fy>0?-1:1],nx=hx()+r[0],ny=hy()+r[1];F.face={x:r[0],y:r[1]};F.dir=poseOf(r[0],r[1]);if(!solidT(nx,ny)&&!isWild(nx,ny)&&!botAt(nx,ny)){F.x=nx;F.y=ny}F.trail=[];F.touch='back';F.touchAt={x:F.x,y:F.y}}
  F.x=+F.x;F.y=+F.y;padTrail();
@@ -2235,15 +2454,15 @@ function mapView(){
  const ac=(cls,src,tag)=>`<div class="ac ${cls}"><img src="${src}" alt="" aria-hidden="true" draggable="false">${tag?`<span class="nt">${tag}</span>`:''}</div>`;
  const acts=ac('me" id="hero',heroSrc(S.grade,heroPose()))+PARTY.map(b=>ac('fol',heroSrc(b.g,'f'),`${esc(b.name)}<em>電腦控制</em>`)).join('')+F.bots.map(x=>ac('bt',heroSrc(x.b.g,x.d),`${esc(x.b.name)}<em>電腦控制</em>`)).join('');
  app.classList.remove('asking');
- app.innerHTML=`<div class="fv ${id}" id="fv" style="--t:${TS}px" aria-label="${id==='town'?esc(GAME.city):esc(w.name)}地圖（斜角視角）。方向鍵或 WASD 往任何方向走，Enter 調查，Esc 打開選單">
-  <div class="wd" id="wd" data-w="${WW.toFixed(0)}" data-h="${WH.toFixed(0)}" style="width:${WW.toFixed(0)}px;height:${WH.toFixed(0)}px"><div class="gnd" style="left:${F.L.OX.toFixed(1)}px;top:${F.L.OY.toFixed(1)}px">${groundHTML(M,id,gskip)}${fps}</div>${wallBlocks(M,gskip)}${ob}${mk}${acts}</div>
+ app.innerHTML=`<div class="fv ${id}" id="fv" style="--t:${TS}px;--ah:${ACTS.h};--am:${ACTS.mon}" aria-label="${id==='town'?esc(GAME.city):esc(w.name)}地圖（斜角視角）。點地面會自動走過去，按住拖動是搖桿，方向鍵或 WASD 往任何方向走，Enter 調查，Esc 打開選單">
+  <div class="wd" id="wd" data-w="${WW.toFixed(0)}" data-h="${WH.toFixed(0)}" style="width:${WW.toFixed(0)}px;height:${WH.toFixed(0)}px"><div class="gnd" style="left:${F.L.OX.toFixed(1)}px;top:${F.L.OY.toFixed(1)}px">${groundHTML(M,id,gskip)}${fps}${mechHTML()}</div>${wallBlocks(M,gskip)}${ob}${mk}${acts}</div>
   <div class="hud" id="hud"></div>
   <div class="mm">${minimap()}<button class="mbtn" id="menu">選單</button></div>
   <div class="banner" aria-hidden="true">${id==='town'?esc(GAME.city):esc(w.name)}</div>
   <div class="joy" id="joy" aria-hidden="true"><i></i></div>
   <button class="abtn" id="abtn">調查</button>
  </div>`;
- hud();drawActors();drawMons();cam();tags(1);paintGround();
+ hud();drawActors();drawMons();mechDrawAll();cam();tags(1);paintGround();
  $('#menu').onclick=e=>{e.stopPropagation();openMenu()};
  $('#abtn').onclick=e=>{e.stopPropagation();fieldAct()};
  $('#abtn').onpointerdown=e=>e.stopPropagation();$('#menu').onpointerdown=e=>e.stopPropagation();
@@ -2252,12 +2471,16 @@ function mapView(){
  const jm=(cx,cy)=>{if(F.busy)return;const j=F.jp;let dx=cx-j.sx,dy=cy-j.sy;const m=Math.hypot(dx,dy),lim=(joy.offsetWidth||150)*.3;if(m>lim){dx*=lim/m;dy*=lim/m}knob.style.transform=`translate(${dx}px,${dy}px)`;
   if(m<8){F.jv=null;return}F.path=[];F.goal=null;const t=$('.tapm');if(t)t.remove();F.jv={x:dx,y:dy,m:Math.max(.45,Math.min(1,m/lim))}};
  const jOff=()=>{F.joy=0;F.jv=null;F.hold=null;F.jp=null;knob.style.transform='';joy.classList.remove('on')};
- fv.onpointerdown=e=>{if(F.busy||e.target.closest('.hud,.mm,.abtn,.dlg,.ipr'))return;e.preventDefault();try{fv.setPointerCapture(e.pointerId)}catch(x){}F.jp={id:e.pointerId,sx:e.clientX/UZ,sy:e.clientY/UZ}};
+ fv.onpointerdown=e=>{if(F.busy||e.target.closest('.hud,.mm,.abtn,.dlg,.ipr'))return;e.preventDefault();try{fv.setPointerCapture(e.pointerId)}catch(x){}const me=e.target.closest&&e.target.closest('.mech');F.jp={id:e.pointerId,sx:e.clientX/UZ,sy:e.clientY/UZ,mech:me?me.dataset.m:null,part:me?me.dataset.part:null}};
+ // 按在機關上拖動：轉動（滑動）機關，不是搖桿；按在機關上只點一下：刻度盤轉一格、轉盤或滑筏本身就是點地面走過去
+ const wpt=e=>{const r=$('#wd').getBoundingClientRect();return isoInv(e.clientX/UZ-r.left/UZ,e.clientY/UZ-r.top/UZ)};
  fv.onpointermove=e=>{const j=F.jp;if(!j||j.id!==e.pointerId||F.busy)return;
+  const mm=j.mech&&F.mech&&F.mech[j.mech];
+  if(mm&&!F.joy){if(!j.md){if(Math.hypot(e.clientX/UZ-j.sx,e.clientY/UZ-j.sy)<JOYD)return;const r=$('#wd').getBoundingClientRect(),w0=isoInv(j.sx-r.left/UZ,j.sy-r.top/UZ);if(!mechDragStart(mm,j.part,w0.x,w0.y)){j.mech=null;return}j.md=1}const w=wpt(e);mechDragMove(mm,w.x,w.y);return}
   if(!F.joy){if(Math.hypot(e.clientX/UZ-j.sx,e.clientY/UZ-j.sy)<JOYD)return;const r=fv.getBoundingClientRect();joy.style.left=(j.sx-r.left/UZ)+'px';joy.style.top=(j.sy-r.top/UZ)+'px';joy.classList.add('on');F.joy=1}
   jm(e.clientX/UZ,e.clientY/UZ)};
- fv.onpointerup=e=>{const j=F.jp;if(!j||j.id!==e.pointerId)return;const was=F.joy;jOff();if(!was&&!F.busy){const r=$('#wd').getBoundingClientRect();tapAt(j.sx-r.left/UZ,j.sy-r.top/UZ)}};
- fv.onpointercancel=e=>{if(F.jp&&F.jp.id===e.pointerId)jOff()};
+ fv.onpointerup=e=>{const j=F.jp;if(!j||j.id!==e.pointerId)return;const mm=j.mech&&F.mech&&F.mech[j.mech];if(mm&&j.md){F.jp=null;return mechDragEnd(mm)}if(mm&&j.part==='dial'&&!F.joy){F.jp=null;return mechStep(mm)}const was=F.joy;jOff();if(!was&&!F.busy){const r=$('#wd').getBoundingClientRect();tapAt(j.sx-r.left/UZ,j.sy-r.top/UZ)}};
+ fv.onpointercancel=e=>{const j=F.jp;if(j&&j.id===e.pointerId){const mm=j.md&&F.mech&&F.mech[j.mech];if(mm){F.jp=null;mechDragEnd(mm)}else jOff()}};
  F.lt=Date.now();every(fieldTick,33);
  if(id==='town')every(wander,1400);else every(monTick,FX.mon);
  if(F.msg){const m=F.msg;F.msg='';if(uzNeedAsk()){S.uzAsked=1;save();dlg(`畫面看起來被手機放大了，按鈕會擠在一起。要把遊戲縮回正常比例（${Math.round(UZOOM.sug*100)}%）嗎？之後也可以在設定的「畫面比例」調整。`,[['縮回正常',()=>{S.uz=UZOOM.sug;save();uzApply();dispatchEvent(new Event('resize'));dlg(m)}],['維持現在',()=>dlg(m)]])}else dlg(m)}
@@ -2283,11 +2506,12 @@ function fieldTick(){
  let v=inputVec(),auto=false;
  if(v){if(F.path.length){F.path=[];F.goal=null;const t=$('.tapm');if(t)t.remove()}}
  else if(F.path.length){
-  while(F.path.length>1&&clearLine(F.x,F.y,F.path[1].x,F.path[1].y))F.path.shift();
+  while(F.path.length>1&&clearLine(F.x,F.y,F.path[1].x,F.path[1].y))pathShift();
   const wp=F.path[0],dx=wp.x-F.x,dy=wp.y-F.y,l=Math.hypot(dx,dy);
-  if(l<.05){F.x=wp.x;F.y=wp.y;F.path.shift();if(!F.path.length)return arrive()}
+  if(l<.05){F.x=wp.x;F.y=wp.y;pathShift();if(!F.path.length)return arrive()}
   else{v={x:dx/l,y:dy/l,m:Math.min(1,l/(ISO.spd*dt))};auto=true}
  }
+ if(F.dots&&!F.path.length)clearDots();
  if(F.touch&&F.touchAt&&Math.hypot(F.x-F.touchAt.x,F.y-F.touchAt.y)>.35)F.touch=null;
  if(v){
   const r=moveHero(v,dt);F.face={x:v.x,y:v.y};F.dir=poseOf(v.x,v.y);
@@ -2350,6 +2574,7 @@ function actTip(o){
  if(k==='quest')return ['要和冒險公會接待說話嗎？','說話'];
  if(k==='sign')return ['要看告示牌嗎？','查看'];
  if(k==='boss')return ['要上前面對守關頭目嗎？','上前'];
+ if(k==='relic')return ['要看看界痕石嗎？','查看'];
  if(k==='talk')return sayer?[`要和${esc(sayer)}說話嗎？`,'說話']:['要看看這裡嗎？','查看'];
  return ['要互動嗎？','好'];
 }
@@ -2359,6 +2584,7 @@ function promptCands(){
  if(F.chest&&F.map!=='town')add(Math.hypot(F.chest.x-F.x,F.chest.y-F.y),'chest',['要打開謎匣嗎？','打開'],openChest);
  for(const o of FOBJ[F.map]||[]){if(!o.act||!o.b)continue;const cx=Math.max(o.b[0]-.5,Math.min(F.x,o.b[0]+o.b[2]-.5)),cy=Math.max(o.b[1]-.5,Math.min(F.y,o.b[1]+o.b[3]-.5));add(Math.hypot(cx-F.x,cy-F.y)+.5,'o:'+o.b.join(','),actTip(o),()=>doAct(o))}
  if(!barrierOpen())for(let y=hy()-1;y<=hy()+1;y++)for(let x=hx()-1;x<=hx()+1;x++)if(tileAt(x,y)==='|')add(Math.hypot(x-F.x,y-F.y),'bar',['要查看擋路的結界嗎？','查看'],()=>bump(x,y));
+ if(F.mech)for(const id in F.mech){const m=F.mech[id],d=m.d,on=mechCells(m).some(([x,y])=>x===hx()&&y===hy()),dd=Math.hypot(d.dial[0]-F.x,d.dial[1]-F.y);if(on||dd<=MECHA.dialR)add(dd<=MECHA.dialR?dd:1.1,'mech:'+id,d.k==='turn'?[`要轉動${d.name}嗎？（現在 ${(((Math.round(m.a*90)%360)+360)%360)}°）`,'轉動']:[`要推動${d.name}嗎？`,'推動'],()=>mechStep(m))}
  if(F.map!=='town'&&hy()>=MAPS[F.map].length-1)add(0,'exit',[`要離開這裡，回${GAME.city}嗎？`,'回城'],leaveField);
  out.sort((a,b)=>a.d-b.d);return out;
 }
@@ -2398,6 +2624,7 @@ function doAct(o){
  if(o.act==='master')return masterTalk(o.sid);
  if(o.act==='quest')return dlg(`<b>冒險公會接待</b>：「歡迎！這裡可以接委託，做完會自動領獎。一次最多接 3 個。」`,[['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
  if(o.act==='sign')return dlg(`告示牌：「草叢裡的${esc(w.foe)}看得到也躲得開，碰到才會開打。打贏 ${FIELD.wins} 場，北邊的結界就會打開，守關頭目在最裡面。往南走出去就回${GAME.city}。」`);
+ if(o.act==='relic'){S.relic=S.relic||{};if(S.relic[F.map]===dayNow())return dlg('界痕石今天已經亮過了，明天再來看看。');S.relic[F.map]=dayNow();S.gem+=MECHA.relic.gem;const up=gainExp(MECHA.relic.exp);save();hud();return dlg(`界痕石亮了起來：獲得 ${MECHA.relic.gem} ${GAME.gem}、${MECHA.relic.exp} 經驗值。${up?'你升級了！':''}<br>每個界的界痕石每天可以拿一次。`)}
  if(o.act==='boss'){const f=w.foes[3];return dlg(`守關頭目「${esc(f[0])}」（Lv ${(B.g-1)*10+10}）擋在前面，大約要答對 ${needOf(MON.bossNeed,B.g)} 題才打得倒。`,[['開戰',()=>fight(mkFoe(true))],['先不要']])}
 }
 function botTalk(bt){
@@ -2410,14 +2637,14 @@ function botTalk(bt){
 /* ----- 點地面或點東西：算一條路走過去 ----- */
 function tapAt(mx,my){
  if(!F||F.busy)return false;
- const near=(x,y)=>{const p=isoPos(x,y);return Math.abs(mx-p.x)<TS*.5&&my<p.y+8&&my>p.y-TS*1.6};
+ const near=(x,y)=>{const p=isoPos(x,y);return Math.abs(mx-p.x)<TS*.45&&my<p.y+8&&my>p.y-TS*(ACTS.h+.25)};
  for(const m of F.mons||[])if(!(m.elite&&!eliteFresh())&&near(m.x,m.y))return goTo(m.x,m.y,{mon:m});
  for(const b of F.bots)if(near(b.x,b.y))return goTo(b.x,b.y,{bot:b});
  for(const o of FOBJ[F.map]||[])if(o.npc&&near(o.b[0],o.b[1]))return goTo(o.b[0],o.b[1],{o});
  const wd=$('#wd'),wr=wd&&wd.getBoundingClientRect();
  if(wr){const h=(F.hits||[]).map(h=>{const el=wd.querySelector(`.ob[data-oi="${h.i}"]`),r=el&&el.getBoundingClientRect();return r&&r.width?{o:h.o,x0:(r.left-wr.left)/UZ,x1:(r.right-wr.left)/UZ,y0:(r.top-wr.top)/UZ,y1:(r.bottom-wr.top)/UZ}:null}).filter(h=>h&&mx>=h.x0&&mx<=h.x1&&my>=h.y0&&my<=h.y1).sort((a,b)=>b.y1-a.y1)[0];
   if(h)return goTo(h.o.b[0],h.o.b[1],{o:h.o})}
- const w=isoInv(mx,my);return goTo(w.x,w.y);
+ const w=isoInv(mx,my),ok=goTo(w.x,w.y);if(!ok)tapNo(w.x,w.y);return ok;
 }
 function goTo(tx,ty,goal){
  const M=MAPS[F.map];if(!F||F.busy)return false;
@@ -2435,12 +2662,12 @@ function goTo(tx,ty,goal){
  if(!end)return false;
  const path=[];let k=end;while(k){const [x,y]=k.split(',').map(Number);path.unshift({x,y});k=prev[k]}
  if(!goal&&!solidT(gx,gy)&&Math.hypot(tx-gx,ty-gy)<.5)path[path.length-1]={x:tx,y:ty};
- F.path=path;F.goal=goal||null;F.stuck=0;
+ F.path=path;F.goal=goal||null;F.stuck=0;pathDots(path);
  const old=$('.tapm');if(old)old.remove();const wd=$('#wd');
  if(wd&&!goal){const p=isoPos(path[path.length-1].x,path[path.length-1].y),m=document.createElement('i');m.className='tapm';m.style.left=p.x+'px';m.style.top=p.y+'px';wd.appendChild(m)}
  return true;
 }
-function arrive(){const t=$('.tapm');if(t)t.remove();drawActors();cam();mmDot();const g=F.goal;F.goal=null;if(g)reach(g)}
+function arrive(){const t=$('.tapm');if(t)t.remove();clearDots();drawActors();cam();mmDot();const g=F.goal;F.goal=null;if(g)reach(g)}
 function reach(g){
  const tgt=g.mon?{x:g.mon.x,y:g.mon.y}:g.bot?{x:g.bot.x,y:g.bot.y}:g.o?{x:g.o.b[0]+g.o.b[2]/2-.5,y:g.o.b[1]+g.o.b[3]/2-.5}:{x:g.bar[0],y:g.bar[1]};
  const dx=tgt.x-F.x,dy=tgt.y-F.y,l=Math.hypot(dx,dy)||1;F.face={x:dx/l,y:dy/l};F.dir=poseOf(dx,dy);drawActors();
@@ -2449,6 +2676,140 @@ function reach(g){
  if(g.o){F.touch=g.o.b[0]+','+g.o.b[1];F.touchAt={x:F.x,y:F.y};return doAct(g.o)}
  bump(g.bar[0],g.bar[1]);
 }
+/* ----- 地圖機關（12-22a，參考解謎遊戲的操作方式，名稱美術都是原創）-----
+ 點地面：主角沿著格子自動走過去，路上會亮出一排小點；走不到的地方打叉。搖桿（按住拖動）照舊可以用。
+ 機關：轉盤或滑筏把斷開的路接起來。拖曳轉盤（滑筏）本身就會跟著手指轉（滑），放開後對齊最近的位置；
+ 點地上的刻度盤一下，轉 90 度（滑筏走一格）；站在刻度盤上或站在機關上會跳提示，按「轉動／推動」也可以（鍵盤用）。
+ 站在機關上的人會被一起帶著走。機關在動的時候那幾格不能走。
+ k：turn 轉盤、slide 滑筏。
+ turn：p 是轉盤中心（任何時候都能站）；arm 是轉到 0 度時兩臂佔的格（相對中心）；r 是一開始的方向（0–3，每格順時鐘 90 度）。
+ slide：cells 是滑筏佔的格（相對錨點）；track 是錨點依序可以停的位置；p 是一開始停在第幾個。
+ dial 是地上刻度盤那一格；ok 是停在哪個位置時路接上了（跳一句提示）。 */
+const MECH={
+ gear:[{id:'g1',k:'turn',name:'刻度轉盤',p:[9,17],arm:[[-1,0],[1,0]],r:1,dial:[6,17],ok:{0:'轉盤接上了，可以走到界痕石旁邊。',2:'轉盤接上了，可以走到界痕石旁邊。'}}],
+ tide:[{id:'t1',k:'slide',name:'潮汐滑筏',cells:[[0,0],[1,0],[2,0]],track:[[9,17],[9,16],[9,15],[9,14]],p:0,dial:[7,13],ok:{3:'滑筏接上了岸邊的路，可以從上面走過去。',0:'滑筏靠到小島旁邊了，界痕石就在那裡。'}}]
+};
+const MECHA={
+ ms:280,         // 每轉 90 度（滑一格）的動畫毫秒（減少動態時不跑動畫）
+ drag:.8,        // 拖滑筏時手指在地圖上移動幾格算滑一格
+ dialR:.6,       // 站在刻度盤上（離它幾格內）才跳「轉動」提示，路過旁邊不會一直跳
+ relic:{gem:3,exp:12}  // 界痕石：每天每個界一次的獎勵
+};
+function mechInit(){
+ if(!F||F.mech!==undefined&&F.mechMap===F.map)return;F.mechMap=F.map;F.mech={};
+ for(const d of MECH[F.map]||[])F.mech[d.id]={d,v:d.k==='turn'?d.r:d.p,a:d.k==='turn'?d.r:d.p,mv:0,dir:1,prev:null};
+ mechMap();
+}
+// 機關停在 v 的時候佔哪些格
+function mechCells(m,v){
+ const d=m.d;if(v==null)v=m.v;
+ if(d.k==='turn'){const r=((Math.round(v)%4)+4)%4;return [[0,0]].concat(d.arm).map(([dx,dy])=>{let x=dx,y=dy;for(let i=0;i<r;i++)[x,y]=[-y,x];return [d.p[0]+x,d.p[1]+y]})}
+ const a=d.track[Math.max(0,Math.min(d.track.length-1,Math.round(v)))];return d.cells.map(([dx,dy])=>[a[0]+dx,a[1]+dy]);
+}
+function mechSweep(m){const out=[],n=m.d.k==='turn'?4:m.d.track.length;for(let v=0;v<n;v++)out.push(...mechCells(m,v));return out}
+const mechN=m=>m.d.k==='turn'?4:m.d.track.length;
+// F.mo：每格的狀態，1 能走（機關停好了）、2 機關正在動（擋住）
+function mechMap(){
+ if(!F)return;const mo=new Map();F.mo=mo;if(!F.mech)return;
+ for(const id in F.mech){const m=F.mech[id];
+  if(m.mv){for(const [x,y] of mechSweep(m))if(!mo.has(x+','+y))mo.set(x+','+y,2)}else for(const [x,y] of mechCells(m))mo.set(x+','+y,1);
+  if(m.d.k==='turn')mo.set(m.d.p.join(','),1)}
+}
+function mechHTML(){
+ if(!F.mech)return '';let h='';
+ for(const id in F.mech){const m=F.mech[id],d=m.d,[qx,qy]=d.dial;
+  h+=`<div class="mech mk ${d.k}" data-m="${id}" data-part="dial" style="left:${((qx-.3)*TS).toFixed(1)}px;top:${((qy-.3)*TS).toFixed(1)}px;width:${(1.6*TS).toFixed(1)}px;height:${(1.6*TS).toFixed(1)}px"><i class="mkr"></i></div>`;
+  const cs=d.k==='turn'?d.arm.concat([[0,0]]):d.cells,x0=Math.min(...cs.map(c=>c[0])),y0=Math.min(...cs.map(c=>c[1])),w=Math.max(...cs.map(c=>c[0]))-x0+1,hh=Math.max(...cs.map(c=>c[1]))-y0+1;
+  if(d.k==='turn')h+=`<div class="mech mp turn" data-m="${id}" data-part="plank" style="left:${((d.p[0]+x0)*TS).toFixed(1)}px;top:${((d.p[1]+y0)*TS).toFixed(1)}px;width:${w*TS}px;height:${hh*TS}px;transform-origin:${((-x0+.5)*TS).toFixed(1)}px ${((-y0+.5)*TS).toFixed(1)}px"><i class="hub" style="left:${((-x0-.18)*TS).toFixed(1)}px;top:${((-y0-.18)*TS).toFixed(1)}px;width:${(1.36*TS).toFixed(1)}px;height:${(1.36*TS).toFixed(1)}px"></i></div>`;
+  else h+=`<div class="mech mp slide" data-m="${id}" data-part="plank" data-x0="${x0}" data-y0="${y0}" style="width:${w*TS}px;height:${hh*TS}px"></div>`;
+ }
+ return h;
+}
+// 刻度盤旁邊的小字：轉盤顯示角度（0°、90°…），滑筏顯示停在第幾格
+function mechLabel(m){const d=m.d;if(d.k==='turn')return `${d.name} ${(((Math.round(m.a*90)%360)+360)%360)}°`;return `${d.name} 第 ${Math.round(m.a)+1}/${mechN(m)} 格`}
+function mechPos(m,a){const t=m.d.track,i=Math.max(0,Math.min(t.length-1,Math.floor(a))),j=Math.min(t.length-1,i+1),f=Math.max(0,Math.min(1,a-i));return {x:t[i][0]+(t[j][0]-t[i][0])*f,y:t[i][1]+(t[j][1]-t[i][1])*f}}
+function mechDraw(m){
+ const wd=$('#wd');if(!wd)return;const id=m.d.id,pl=wd.querySelector(`.mech.mp[data-m="${id}"]`),dk=wd.querySelector(`.mech.mk[data-m="${id}"] .mkr`);
+ if(m.d.k==='turn'){if(pl)pl.style.transform=`rotate(${(m.a*90).toFixed(2)}deg)`;if(dk)dk.style.transform=`rotate(${(m.a*90).toFixed(2)}deg)`}
+ else{const p=mechPos(m,m.a);if(pl){pl.style.left=((p.x+ +pl.dataset.x0)*TS).toFixed(1)+'px';pl.style.top=((p.y+ +pl.dataset.y0)*TS).toFixed(1)+'px'}
+  if(dk){const t=m.d.track,u=Math.atan2(t[1][1]-t[0][1],t[1][0]-t[0][0])*180/Math.PI;dk.style.transform=`rotate(${u.toFixed(1)}deg) translateX(${((m.a/(mechN(m)-1)-.5)*TS*.5).toFixed(1)}px)`}}
+ let lb=wd.querySelector(`.mkl[data-m="${id}"]`);
+ if(!lb){lb=document.createElement('span');lb.className='mkl';lb.dataset.m=id;lb.setAttribute('aria-hidden','true');wd.appendChild(lb);const q=isoPos(m.d.dial[0],m.d.dial[1]);lb.style.left=q.x.toFixed(1)+'px';lb.style.top=(q.y-TS*.42).toFixed(1)+'px';lb.style.zIndex=zOf(m.d.dial[0],m.d.dial[1])+1}
+ lb.textContent=mechLabel(m);lb.classList.toggle('on',!!m.mv);
+}
+function mechDrawAll(){if(F&&F.mech)for(const id in F.mech)mechDraw(F.mech[id])}
+// 開始轉（滑）：記下站在上面的人；正在走的路線如果經過機關就停下
+function mechGrab(m){
+ const k=hx()+','+hy(),sw=mechSweep(m),swk=new Set(sw.map(c=>c.join(',')));
+ m.a0=m.a;m.ride=mechCells(m).some(c=>c.join(',')===k)?{x:F.x,y:F.y}:null;
+ if(m.ride||F.path.some(p=>swk.has(Math.round(p.x)+','+Math.round(p.y)))){F.path=[];F.goal=null;clearDots();const t=$('.tapm');if(t)t.remove()}
+ m.mv=1;mechMap();
+}
+function mechSet(m,a){
+ m.a=a;
+ if(m.ride){
+  if(m.d.k==='turn'){const g=(a-m.a0)*Math.PI/2,c=Math.cos(g),s=Math.sin(g),ox=m.ride.x-m.d.p[0],oy=m.ride.y-m.d.p[1];F.x=m.d.p[0]+ox*c-oy*s;F.y=m.d.p[1]+ox*s+oy*c}
+  else{const p0=mechPos(m,m.a0),p1=mechPos(m,a);F.x=m.ride.x+p1.x-p0.x;F.y=m.ride.y+p1.y-p0.y}
+  F.trail=[];drawActors();cam();mmDot();
+ }
+ mechDraw(m);
+}
+function mechSettle(m){
+ const n=mechN(m),r=Math.round(m.a);let v=m.d.k==='turn'?((r%4)+4)%4:Math.max(0,Math.min(n-1,r));
+ mechSet(m,m.d.k==='turn'?r:v);m.v=v;m.mv=0;
+ if(m.ride){F.x=Math.round(F.x);F.y=Math.round(F.y);m.ride=null;F.trail=[];padTrail();drawActors();cam();mmDot()}
+ mechMap();mechDraw(m);
+ if(v!==m.prev&&m.d.ok&&m.d.ok[v]&&m.prev!=null){bubble(m.d.ok[v]);const pl=$(`.mech.mp[data-m="${m.d.id}"]`);if(pl){pl.classList.remove('lnk');void pl.offsetWidth;pl.classList.add('lnk')}}
+ m.prev=v;F.ipk=null;promptTick();
+}
+// 從現在的位置動到 to（減少動態時直接到）
+function mechAnim(m,to){
+ const from=m.a,dur=S.calm?0:MECHA.ms*Math.min(3,Math.max(.35,Math.abs(to-from))),t0=Date.now(),tok=m.tok=(m.tok||0)+1;
+ if(!m.mv){m.mv=1;mechMap()}
+ const step=()=>{if(!F||!F.mech||F.mech[m.d.id]!==m||m.tok!==tok)return;const k=dur?Math.min(1,(Date.now()-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;mechSet(m,from+(to-from)*e);if(k<1)requestAnimationFrame(step);else mechSettle(m)};
+ step();
+}
+// 點刻度盤一下（或按提示）：轉盤順時鐘轉 90 度；滑筏往前一格，到底就往回
+function mechStep(m){
+ if(!F||F.busy||!m||m.mv)return false;if(m.prev==null)m.prev=m.v;mechGrab(m);
+ let to;if(m.d.k==='turn')to=Math.round(m.a)+1;else{const n=mechN(m);if(m.v+m.dir<0||m.v+m.dir>n-1)m.dir=-m.dir;to=m.v+m.dir}
+ mechAnim(m,to);return true;
+}
+// 拖曳：轉盤看手指繞中心轉了幾度，滑筏看手指沿著軌道移動了幾格
+function mechDragStart(m,part,wx,wy){
+ if(m.mv)return false;if(m.prev==null)m.prev=m.v;mechGrab(m);
+ const c=m.d.k==='turn'&&part==='plank'?m.d.p:m.d.dial;m.dg={c,wx,wy,last:Math.atan2(wy-c[1],wx-c[0]),acc:0};return true;
+}
+function mechDragMove(m,wx,wy){
+ const g=m.dg;if(!g)return;
+ if(m.d.k==='turn'){const an=Math.atan2(wy-g.c[1],wx-g.c[0]);let df=an-g.last;while(df>Math.PI)df-=2*Math.PI;while(df<-Math.PI)df+=2*Math.PI;g.last=an;g.acc+=df;mechSet(m,m.a0+g.acc/(Math.PI/2))}
+ else{const t=m.d.track,ux=t[1][0]-t[0][0],uy=t[1][1]-t[0][1],l=Math.hypot(ux,uy)||1,pr=((wx-g.wx)*ux+(wy-g.wy)*uy)/l/MECHA.drag;mechSet(m,Math.max(0,Math.min(mechN(m)-1,m.a0+pr)))}
+}
+function mechDragEnd(m){if(!m.dg)return;m.dg=null;const to=Math.round(m.a);if(m.d.k==='slide'&&to!==m.v)m.dir=to>m.v?1:-1;mechAnim(m,to)}
+// 點地面走不過去時：如果把機關都接上就走得到，提示去轉機關
+function mechHelps(gx,gy){
+ if(!F.mech||!Object.keys(F.mech).length)return false;const any=new Set();for(const id in F.mech)for(const c of mechSweep(F.mech[id]))any.add(c.join(','));
+ const fN=(x,y)=>!solidT(x,y)&&!botAt(x,y),fM=(x,y)=>any.has(x+','+y)||fN(x,y);
+ // 點的是能站的地方就以那格為目標；點的是東西（例如界痕石）就以它旁邊的格為目標
+ const tg=new Set();if(fM(gx,gy))tg.add(gx+','+gy);else if(objAt(gx,gy))for(const d in DIR){const x=gx+DIR[d][0],y=gy+DIR[d][1];if(fM(x,y))tg.add(x+','+y)}
+ if(!tg.size)return false;
+ const can=free=>{const st=hx()+','+hy(),seen=new Set([st]),q=[[hx(),hy()]];if(tg.has(st))return true;
+  while(q.length){const [x,y]=q.shift();for(const d in DIR){const nx=x+DIR[d][0],ny=y+DIR[d][1],k=nx+','+ny;if(seen.has(k)||!free(nx,ny))continue;if(tg.has(k))return true;seen.add(k);q.push([nx,ny])}}return false};
+ return can(fM)&&!can(fN);
+}
+function tapNo(tx,ty){
+ const wd=$('#wd');if(!wd)return;const gx=Math.round(tx),gy=Math.round(ty),M=MAPS[F.map];if(gy<0||gy>=M.length||gx<0||gx>=M[0].length)return;
+ const old=$('.tapm');if(old)old.remove();const p=isoPos(gx,gy),m=document.createElement('i');m.className='tapm no';m.style.left=p.x+'px';m.style.top=p.y+'px';wd.appendChild(m);setTimeout(()=>m.remove(),700);
+ if(mechHelps(gx,gy))bubble('路還沒接上，轉動附近的機關看看');
+}
+// 路線小點：點地面後沿路亮出來，走過就消失
+function clearDots(){document.querySelectorAll('#wd .pdot').forEach(d=>d.remove());if(F)F.dots=0}
+function pathDots(path){
+ clearDots();const wd=$('#wd');if(!wd||path.length<2)return;
+ path.forEach((p,i)=>{if(!i||i===path.length-1&&!F.goal)return;const q=isoPos(p.x,p.y),d=document.createElement('i');d.className='pdot';d.style.left=q.x.toFixed(1)+'px';d.style.top=q.y.toFixed(1)+'px';d.style.animationDelay=(Math.min(i,20)*25)+'ms';wd.appendChild(d);p.el=d});
+ F.dots=1;
+}
+function pathShift(){const p=F.path.shift();if(p&&p.el)p.el.remove();return p}
 const KD={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
 document.addEventListener('keydown',e=>{
  if(!F||!$('#fv'))return;
@@ -2632,7 +2993,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-20f';
+const BUILD='12-23a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -2925,20 +3286,74 @@ function tInfo(x,y){
 // 圖：duelSrc(角色, 狀態) 決定用哪張，之後主角和魔物重畫只改這裡。減少動態（html.calm）時只顯示結果，不跑動作。
 const DUEL={on:1,fig:{me:.8,foe:.72,boss:.88},pose:{idle:'r',ok:'cast',miss:'r'},dash:'80%'};
 function duelSrc(u,st){return u.side==='me'?heroSrc(S.grade,DUEL.pose[st]||DUEL.pose.idle):tFoeSrc(u)}
+/* ----- 角色部件骨架動畫（12-21a）----- */
+// 依 Spine-AI-Generator 的流程把立繪拆成部件（tools/spine_split.mjs；部件圖在 assets/rig/<圖名>/，同資料夾 spine/ 是匯出的 Spine 4.2 骨架與圖集，給之後換引擎用）。
+// 這裡不用 Spine 官方播放程式（它的授權要買 Spine 編輯器），照工具自己的預覽做法：每個部件按骨架的轉動貼圖畫在畫布上。
+// RIGS：圖名 → 原圖寬高 w,h 和部件表；部件依陣列順序由後往前畫。x,y,w,h 是部件圖在原圖的位置，px,py 是關節點（原圖座標），p 是父部件。
+// 有部件表的圖，對峙畫面的主角就改用畫布播動作；沒有的照舊用整張圖。目前只有國中造型側面 h3_r。
+const RIGS={
+ h3_r:{w:114,h:168,parts:[{n:'cape',p:'torso',x:0,y:48,w:72,h:106,px:42,py:58},{n:'leg_back',p:'torso',x:60,y:108,w:44,h:60,px:72,py:116},{n:'leg_front',p:'torso',x:23,y:108,w:47,h:60,px:54,py:116},{n:'torso',p:null,x:36,y:45,w:54,h:83,px:62,py:112},{n:'staff_arm',p:'torso',x:62,y:45,w:52,h:74,px:76,py:70},{n:'arm_front',p:'torso',x:33,y:46,w:27,h:70,px:46,py:58},{n:'head',p:'torso',x:34,y:0,w:58,h:58,px:63,py:52}]}
+};
+// RIG：pad 畫布四周留白（原圖像素，揮杖時杖頭才不會被切掉）、k 畫布放大倍數（像素畫放大不糊）。
+// act：每個動作的長度（秒）和各部件的轉動（度，順時針為正）關鍵格 [時間比例, 角度]；root 是整個人以腳底為準的縱向縮放。
+// idle 照工具內建的站立呼吸：整個人縱向伸縮約 1.3%、頭只晃 0.6 度；這裡再讓披風和兩隻手跟著輕輕擺。
+const RIG={on:1,pad:16,k:3,
+ idle:{T:3,breath:.013,rot:{head:[.6,0],cape:[1.6,.8],staff_arm:[1.2,.4],arm_front:[1.4,1.1],leg_front:[0,0],leg_back:[0,0]}},
+ act:{
+  ok:{T:.7,rot:{staff_arm:[[0,0],[.22,-38],[.42,46],[.6,40],[1,0]],arm_front:[[0,0],[.3,18],[.55,22],[1,0]],cape:[[0,0],[.35,5],[.55,6],[1,0]],head:[[0,0],[.22,-3],[.45,4],[1,0]],leg_front:[[0,0],[.35,-4],[.55,-4],[1,0]],leg_back:[[0,0],[.35,4],[.55,4],[1,0]]}},
+  miss:{T:.8,rot:{staff_arm:[[0,0],[.25,-30],[.48,72],[.7,30],[1,0]],arm_front:[[0,0],[.48,-14],[.75,20],[1,0]],cape:[[0,0],[.4,6],[.7,-3],[1,0]],head:[[0,0],[.5,8],[.75,-5],[1,0]],leg_front:[[0,0],[.45,-5],[.75,2],[1,0]],leg_back:[[0,0],[.45,5],[.75,-2],[1,0]]}}
+ }};
+const rigImg={};
+function rigKey(src){const m=/([^\/]+)\.png$/.exec(src||'');return m&&RIGS[m[1]]?m[1]:null}
+function rigLoad(id){if(!rigImg[id]){rigImg[id]={};for(const q of RIGS[id].parts){const im=new Image();im.src=A('rig/'+id+'/'+q.n);rigImg[id][q.n]=im}}return rigImg[id]}
+// 對峙畫面主角那一格：有部件表就回傳畫布，沒有就回傳原本的圖
+function rigFig(src,cls){
+ const id=RIG.on&&rigKey(src);if(!id)return `<img src="${src}" alt="" draggable="false"${cls?` class="${cls}"`:''}>`;
+ const R=RIGS[id],p=RIG.pad;rigLoad(id);
+ return `<canvas class="rig${cls?' '+cls:''}" data-rig="${id}" width="${(R.w+2*p)*RIG.k}" height="${(R.h+p)*RIG.k}" aria-hidden="true" style="left:${-p/R.w*100}%;width:${(R.w+2*p)/R.w*100}%;height:${(R.h+p)/R.h*100}%"></canvas>`;
+}
+function rigPlay(cv,act){if(!cv)return;cv._act=act;cv._t0=performance.now();rigRun()}
+const rigEase=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);
+function rigKf(ks,u){if(!ks)return 0;for(let i=1;i<ks.length;i++)if(u<=ks[i][0]){const a=ks[i-1],b=ks[i],f=(u-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*rigEase(f)}return ks[ks.length-1][1]}
+// 算出這一刻每個部件的角度和整個人的縱向縮放
+function rigPose(cv,now){
+ const calm=document.documentElement.classList.contains('calm'),out={rot:{},sy:1};
+ if(calm)return out;
+ const a=cv._act&&RIG.act[cv._act];
+ if(a){const u=(now-cv._t0)/1000/a.T;if(u<1){for(const n in a.rot)out.rot[n]=rigKf(a.rot[n],u);return out}cv._act=null}
+ const I=RIG.idle,ph=(now/1000)/I.T*Math.PI*2;
+ out.sy=1+I.breath*(.5-.5*Math.cos(ph));
+ for(const n in I.rot)out.rot[n]=I.rot[n][0]*Math.sin(ph+I.rot[n][1]);
+ return out;
+}
+function rigDraw(cv,now){
+ const id=cv.dataset.rig,R=RIGS[id],ims=rigLoad(id),c=cv.getContext&&cv.getContext('2d');if(!c)return;
+ const k=RIG.k,p=RIG.pad,pose=rigPose(cv,now),M={};
+ // 2×3 矩陣 [a,b,c,d,e,f]：x'=a·x+c·y+e，y'=b·x+d·y+f
+ const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+ const rotAt=(deg,x,y)=>{const r=deg*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);return [cs,sn,-sn,cs,x-cs*x+sn*y,y-sn*x-cs*y]};
+ const base=[k,0,0,k,p*k,p*k],root=[1,0,0,pose.sy,0,R.h*(1-pose.sy)];  // 縱向縮放以腳底（原圖底邊）為準
+ const world=q=>{if(M[q.n])return M[q.n];const par=q.p?world(R.parts.find(z=>z.n===q.p)):mul(base,root);return M[q.n]=mul(par,rotAt(pose.rot[q.n]||0,q.px,q.py))};
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;
+ for(const q of R.parts){const im=ims[q.n];if(!im||!im.complete||!im.naturalWidth)continue;const m=world(q);c.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]);c.drawImage(im,q.x,q.y,q.w,q.h)}
+ c.setTransform(1,0,0,1,0,0);
+}
+let rigRaf=0;
+function rigRun(){if(rigRaf)return;const step=now=>{rigRaf=0;const cs=document.querySelectorAll('canvas.rig');if(!cs.length)return;cs.forEach(cv=>rigDraw(cv,now));rigRaf=requestAnimationFrame(step)};rigRaf=requestAnimationFrame(step)}
 function duelTag(u){const me=u.side==='me',f=u.f;return `<div class="dtag">${me?'你':esc(u.name)}${!me&&f&&f.lv?` Lv ${f.lv}`:''}${!me&&f&&(f.elite||f.trial)?`<br><i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(Math.max(0,u.hp),u.max)}</div>`}
 function tDuel(tgt){
  const T=B&&B.tac,me=tHero();if(!T||!DUEL.on||!tgt||tgt.side!=='foe')return;const st=$('.tbat');if(!st)return;
  const old=$('#tduel');if(old)old.remove();
  const d=document.createElement('div');d.className='tduel in '+(B.wid||'');d.id='tduel';d.setAttribute('role','img');d.setAttribute('aria-label',`你和${tgt.name}對峙中，答對就能出招`);
- d.innerHTML=`<div class="dside dme" style="--fh:${DUEL.fig.me*100}%">${duelTag(me)}<div class="dfig" style="--dash:${DUEL.dash}"><img src="${duelSrc(me,'idle')}" alt="" draggable="false"></div></div><div class="dvs" aria-hidden="true">VS</div><div class="dside dfoe" style="--fh:${(tgt.f.boss?DUEL.fig.boss:DUEL.fig.foe)*100}%">${duelTag(tgt)}<div class="dfig"><img src="${duelSrc(tgt,'idle')}" alt="" draggable="false" ${tgt.f.fl?`style="filter:${tgt.f.fl}"`:''}></div></div><div class="dburst" aria-hidden="true"></div>`;
- st.appendChild(d);st.classList.add('duel');tDuelFit();
+ d.innerHTML=`<div class="dside dme" style="--fh:${DUEL.fig.me*100}%">${duelTag(me)}<div class="dfig" style="--dash:${DUEL.dash}">${rigFig(duelSrc(me,'idle'))}</div></div><div class="dvs" aria-hidden="true">VS</div><div class="dside dfoe" style="--fh:${(tgt.f.boss?DUEL.fig.boss:DUEL.fig.foe)*100}%">${duelTag(tgt)}<div class="dfig"><img src="${duelSrc(tgt,'idle')}" alt="" draggable="false" ${tgt.f.fl?`style="filter:${tgt.f.fl}"`:''}></div></div><div class="dburst" aria-hidden="true"></div>`;
+ st.appendChild(d);st.classList.add('duel');tDuelFit();rigRun();
 }
 function tDuelFit(){const d=$('#tduel'),p=$('#panel');if(!d||!p)return;const h=p.offsetHeight;if(h)d.style.bottom=h+'px';const th=$('.tbat .thead');d.style.top=(th&&th.offsetHeight||0)+'px'}
 // 播答題結果：ok 攻擊成功、否則攻擊失敗
 function tDuelPlay(ok,ctx){
  const d=$('#tduel');if(!d)return;const me=tHero(),t=ctx.tgt;
  d.classList.remove('in','ok','miss');void d.offsetWidth;d.classList.add(ok?'ok':'miss');
- const hi=d.querySelector('.dme img');if(hi)hi.src=duelSrc(me,ok?'ok':'miss');
+ const hi=d.querySelector('.dme img');if(hi)hi.src=duelSrc(me,ok?'ok':'miss');rigPlay(d.querySelector('.dme canvas.rig'),ok?'ok':'miss');
  const old=d.querySelector('.dpop');if(old)old.remove();
  const pp=document.createElement('div');pp.className='dpop '+(ok?'hit':'miss');pp.setAttribute('aria-hidden','true');
  pp.innerHTML=ok?(ctx.elq?'破甲！':ctx.dmg?'−'+ctx.dmg:'命中！')+`<small>${ctx.elq?'護甲少一格':'命中'}</small>`:'落空<small>被閃開了</small>';
@@ -2957,6 +3372,11 @@ function tacAsk(tgt,sk,card){
   else{const wid=T.elq%2?f.e.b:f.e.a,key=ukey(W(wid),B.g);U=P(UNITS[key]);let t=0;do{q=U.gen()}while(B.seen.has(q.sig)&&t++<30);B.seen.add(q.sig);q.uid=U.id;q.uname=`${W(wid).name}・${U.name}`;q.code=U.code;q.h1=q.h1||U.h1;q.h2=q.h2||U.h2}
   T.elq++;ctx.elq=1;
  }else if(tgt.side==='foe'&&tgt.f.ward){const L2=LIT[B.key][Math.min(tgt.f.wardTry,1)];q=Object.assign({sig:'lit'+tgt.f.wardTry,lit:1},L2);ctx.ward=1}
+ else if(OPQ.on&&sk&&!card&&OPQ.sk[sk.sid+':'+sk.i]){
+  // 招式操作題：數線落點或字母拼字，答對比例決定威力（12-23a）
+  let o,t=0;do{o=opQ(OPQ.sk[sk.sid+':'+sk.i],B.g||S.grade)}while(B.seen.has(o.q.sig)&&t++<30);q=o.q;U=o.U;B.seen.add(q.sig);
+  q.uname=U.name;q.code=U.code||'';
+ }
  else{
   U=card?cardUnit(card):sk?skUnit(sk.sid,sk.i):pickU(B.key);let t=0;do{q=U.gen()}while(B.seen.has(q.sig)&&t++<30);B.seen.add(q.sig);
   q.uid=U.id;q.uname=U.name;q.code=U.code;q.h1=q.h1||U.h1;q.h2=q.h2||U.h2;
@@ -2974,8 +3394,9 @@ function tacEffect(ctx,fast){
  const weak=t.f&&t.f.weakUid&&q&&q.uid===t.f.weakUid?1.5:1;
  const hi=onHigh(tHero())?TAC.high:1;
  const bo=B.tac.boost||1;B.tac.boost=0;
- ctx.dmg=Math.round(MON.hit*atkMul()*(sk?sk.pow:1)*lvm*fm*weak*hi*bo);
- return `${ctx.cname}命中${esc(t.name)}，造成 ${ctx.dmg} 點傷害${sk&&sk.t==='area'?'，旁邊的敵人也被波及':''}${weak>1?'（打中弱點！）':''}${hi>1?'（高地加成）':''}${bo>1?`（星軌 ×${bo}）`:''}`;
+ const om=q&&q.r!=null?(q.r===1?OPQ.crit:q.r):1;   // 招式操作題：全對暴擊、部分對照比例（12-23a）
+ ctx.dmg=Math.max(1,Math.round(MON.hit*atkMul()*(sk?sk.pow:1)*lvm*fm*weak*hi*bo*om));
+ return `${ctx.cname}${om>1?'暴擊':'命中'}${esc(t.name)}，造成 ${ctx.dmg} 點傷害${sk&&sk.t==='area'?'，旁邊的敵人也被波及':''}${weak>1?'（打中弱點！）':''}${hi>1?'（高地加成）':''}${bo>1?`（星軌 ×${bo}）`:''}${om<1?`（威力 ${Math.round(om*100)}%）`:''}`;
 }
 function tacResolve(ok,fast){
  const T=B.tac,q=B.q,ctx=B.ctx,t=ctx.tgt,sk=ctx.sk,me=tHero();B.q=null;
@@ -2990,7 +3411,7 @@ function tacResolve(ok,fast){
   else{t.hp-=ctx.dmg;hit=ctx.dmg;if(sk&&sk.t==='area')for(const u of tFoes())if(u!==t&&dist(u,t)===1&&!u.f.elite){const d2=Math.round(ctx.dmg*.7);u.hp-=d2;pops.push([u,'−'+d2,POPC.hit])}}
   if(sk)skillUsed(sk,msgs);
   if(sk&&sk.rn==='leech'&&hit&&me.hp>0){me.hp=Math.min(me.max,me.hp+4);msgs.push('回生符紋發光，你回復 4 點血量。')}
-  T.combo=(T.combo||0)+1;
+  if(q&&q.r!=null&&q.r<1)T.combo=0;else T.combo=(T.combo||0)+1;
   if(ctx.card){cardSpent(T,ctx.card.id);if(ctx.cfaded){S.dust=(S.dust||0)+CARD.fadeDust;msgs.push(`「${ctx.card.n}」恢復光澤，多拿 ${CARD.fadeDust} 卡塵。`)}save()}
   else if(T.hand&&T.ce<CARD.maxE){T.ce++;pops.push([me,'卡能 +1',POPC.block])}
  }else{
@@ -3513,8 +3934,8 @@ function report(){
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
- BUILD,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
+window.__g={ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+ BUILD,OPQ,TELE,DUN,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
 </script>

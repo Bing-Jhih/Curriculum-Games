@@ -1,0 +1,17 @@
+h3_r.png
+size: 256, 172
+filter: Linear, Linear
+cape
+  bounds: 2, 2, 72, 106
+torso
+  bounds: 76, 2, 54, 83
+staff_arm
+  bounds: 132, 2, 52, 74
+arm_front
+  bounds: 186, 2, 27, 70
+leg_front
+  bounds: 2, 110, 47, 60
+leg_back
+  bounds: 51, 110, 44, 60
+head
+  bounds: 97, 110, 58, 58
