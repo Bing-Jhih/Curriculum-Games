@@ -473,12 +473,18 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 .to{display:flex;align-items:center;gap:6px}.to img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;background:rgba(0,0,0,.06);border-radius:7px}.to .tot{flex:1;min-width:0}
 .tu{position:absolute;width:0;height:0;pointer-events:none;transition:left .4s linear,top .4s linear}
 .tu img{transform-origin:50% 100%}
-.tu.step img{animation:thop .4s linear}
+.tu.step img,.tu.step canvas.spr{animation:thop .4s linear}
 @keyframes thop{0%,50%,100%{translate:0 0}25%,75%{translate:0 calc(var(--cw)*-.04)}}
 .tu::before{content:"";position:absolute;left:calc(var(--cw)*-.3);width:calc(var(--cw)*.6);top:calc(var(--cw)*-.1);height:calc(var(--cw)*.2);border-radius:50%;background:rgba(0,0,0,.3)}
 .tu img{position:absolute;left:0;bottom:-3px;height:var(--sh);width:auto;transform:translateX(-50%);image-rendering:pixelated}
 .tu.rockp::before{display:none}
 .tu.down{opacity:.25}
+/* 怪物動作圖（12-25a）：畫布疊在原圖的位置，動作圖載好才把原圖藏起來；沒有動作圖的怪物照舊 */
+.spr{display:none}.sprok>canvas.spr{display:block}.sprok>img{visibility:hidden}
+.tu canvas.spr{position:absolute;left:0;bottom:-3px;height:calc(var(--sh)*var(--spk,1));width:auto;max-width:none;transform:translateX(-50%);image-rendering:pixelated;pointer-events:none}
+.tu.now canvas.spr{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #ffcf3d)}
+.tduel .dfig canvas.spr{position:absolute;bottom:0;max-width:none;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.tduel.ok .dfoe .dfig.sprok{animation:none}.tduel .dfoe .dtag{z-index:1}
 .tu.now img{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #ffcf3d)}
 .tu.elg img{filter:drop-shadow(0 0 5px #e04cff) drop-shadow(0 0 9px #8a4fd6)}
 .tu .th{position:absolute;left:calc(var(--cw)*-.38);width:calc(var(--cw)*.76);bottom:calc(var(--sh) + 2px);z-index:2;text-align:center}
@@ -3327,6 +3333,7 @@ function aiAct(u){
  if(foeSide){
   let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
   tacLog(`${esc(u.name)}攻擊${tgt.side==='me'?'你':tWho(tgt)}${d?`，造成 ${d} 點傷害`:'，被護盾擋下了'}${tgt.def?'（防禦減半）':''}。${tgt.hp<=0&&tgt.side==='ally'?esc(tgt.name)+'倒下了，戰鬥結束後會醒來。':''}`);
+  if(TP&&sprKey(tFoeSrc(u)))sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'attack',{at:.3,flip:TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x});
   tacRender();tPop(tgt,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);
   if(tHero().hp<=0)tacLose();
   return;
@@ -3345,7 +3352,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-24l';
+const BUILD='12-25a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3529,7 +3536,7 @@ function tacRender(msg){
  const tg=turn&&T.mode==='target'?tgOf(T):[];
  const usrc=u=>u.side==='me'?heroSrc(S.grade,'r'):u.side==='ally'?(u.pet?A(u.pet.art):heroSrc(u.m.b.g,'r')):tFoeSrc(u);
  const ust=u=>{const p=TP.pt(u.x,u.y),cw=TP.w,U=TCAM.unit,sh=cw*(u.side==='foe'?(u.f.boss?U.boss:U.foe):U.me);return `left:${p.x.toFixed(1)}px;top:${(p.y+cw*TCAM.feet).toFixed(1)}px;z-index:${20+Math.round(p.y)};--sh:${sh.toFixed(1)}px;--cw:${cw.toFixed(1)}px`};
- const units=T.units.map(u=>`<div data-u="${u.id}" class="tu ${u.side} ${u.hp<=0?'down':''} ${T.turn===u?'now':''} ${u.f&&u.f.elite?'elg':''}" style="${ust(u)}"><img src="${usrc(u)}" alt="" aria-hidden="true" draggable="false" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="th${u.side==='me'?' vst':''}">${u.side==='me'?vBars():u.f&&(u.f.elite||u.f.trial)?`<i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(u.hp,u.max)}</span><span class="tn">${u.side==='me'?'你':esc(u.name)}${u.side==='ally'?'<em>電腦控制</em>':''}${u.def?'<em>防禦</em>':''}${u.shield?`<em>盾 ${u.shield}</em>`:''}${u.f&&u.f.ward?'<em>結界</em>':''}</span></div>`).join('');
+ const units=T.units.map(u=>`<div data-u="${u.id}" class="tu ${u.side} ${u.hp<=0?'down':''} ${T.turn===u?'now':''} ${u.f&&u.f.elite?'elg':''}" style="${ust(u)}"><img src="${usrc(u)}" alt="" aria-hidden="true" draggable="false" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}>${u.side==='foe'?sprFig(usrc(u),u.f.fl):''}<span class="th${u.side==='me'?' vst':''}">${u.side==='me'?vBars():u.f&&(u.f.elite||u.f.trial)?`<i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(u.hp,u.max)}</span><span class="tn">${u.side==='me'?'你':esc(u.name)}${u.side==='ally'?'<em>電腦控制</em>':''}${u.def?'<em>防禦</em>':''}${u.shield?`<em>盾 ${u.shield}</em>`:''}${u.f&&u.f.ward?'<em>結界</em>':''}</span></div>`).join('');
  const order=ordHTML(usrc);
  app.innerHTML=`<div class="tbat${T.cmd&&T.turn&&T.turn.side==='me'&&T.mode==='menu'?' cmdon':''}"><div class="thead"><div class="top"><div class="where"><b>${T.o.trial?esc(SCHOOLS[T.o.trial].name)+'・入門試煉':esc(w.name)+'・'+LAYER[B.g]}</b>${T.o.trial?'答對就算通過':f0.boss?'守關頭目':f0.elite?'區域精英':'陣戰'}・${B.team.length?'組隊':'單人'}</div><div>Lv ${S.lv}<small class="tver">版本 ${BUILD}</small></div></div><div class="trec" id="trec" role="status" hidden></div></div>
  <div class="tstage ${esc(B.wid||'')}" id="stage"><div class="tgrid${T.cam?'':' fresh'}" id="tgrid" style="width:${SW}px;height:${SH}px;--sh2:${SH}px${T.cam?`;transform:translate(${T.cam.x.toFixed(1)}px,${T.cam.y.toFixed(1)}px) scale(${TZ.toFixed(3)})`:''}" ${PEEK?'aria-hidden="true" ':''}aria-label="戰場：24×24 的六邊形格子，從前方斜上往下看，可以拖曳移動。你和隊友在左邊，敵人在右邊，最左邊一排石板是撤退格">${units}</div></div>
@@ -3539,7 +3546,7 @@ function tacRender(msg){
  app.classList.remove('asking');
  $('#tgrid').prepend(tSvg());tMark(reach,tg,me);tPops();$('#tme').onclick=()=>{T.focus=['me'];T.cam=null;tFit()};
  // 角色換格子：從原本的位置一步一步走過去，不是瞬間移動
- app.querySelectorAll('.tu[data-u]').forEach(el=>{const u=T.units.find(x=>String(x.id)===el.dataset.u);if(!u)return;const nl=el.style.left,nt=el.style.top,o=u._sp;u._sp={l:nl,t:nt};
+ app.querySelectorAll('.tu[data-u]').forEach(el=>{const u=T.units.find(x=>String(x.id)===el.dataset.u);if(!u)return;if(u.side==='foe')sprUnit(el,u);const nl=el.style.left,nt=el.style.top,o=u._sp;u._sp={l:nl,t:nt};
   if(!o||(o.l===nl&&o.t===nt)||u.hp<=0)return;el.style.transition='none';el.style.left=o.l;el.style.top=o.t;void el.offsetWidth;el.style.transition='';el.classList.add('step');el.style.left=nl;el.style.top=nt});
  const p=$('#panel');setTimeout(tFit,0);if(T.over)return;
  const log='';
@@ -3691,6 +3698,46 @@ function rigDraw(cv,now){
  for(const q of R.parts){const im=ims[q.n];if(!im||!im.complete||!im.naturalWidth)continue;const m=world(q);c.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]);c.drawImage(im,q.x,q.y,q.w,q.h)}
  c.setTransform(1,0,0,1,0,0);
 }
+/* ----- 怪物動作圖（12-25a）----- */
+// SPR：圖名 → 動作圖 assets/spr/<圖名>.png 的切法。raw 原圖寬高；cell 每格寬高、cols 一排幾格；w,h 畫布大小（左右以原圖中線對稱，腳底對齊原圖底邊）。
+// clips：每個動作從第幾格開始 from、幾格 n、每秒幾格 fps。idle 一直循環；attack、hurt 播完回到待機；down 播完停在最後一格。之後別隻怪物做好了只要在這裡加一行。
+const SPR={on:1,
+ gear_robot:{raw:[147,180],cell:[290,186],cols:8,w:315,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20}}}
+};
+const sprImg={};
+function sprKey(src){const m=/assets\/([^\/]+)\.png$/.exec(src||'');return SPR.on&&m&&m[1]!=='on'&&SPR[m[1]]?m[1]:null}
+function sprLoad(id){if(!sprImg[id]){const im=sprImg[id]=new Image();im.src=A('spr/'+id)}return sprImg[id]}
+// 疊在原圖後面的畫布；沒有動作圖就是空字串。duel 是對峙畫面（跟著原圖的外框縮放），否則是六邊形地圖上的角色
+function sprFig(src,fl,duel){
+ const id=sprKey(src);if(!id)return '';const R=SPR[id],[w,h]=R.raw;sprLoad(id);
+ const st=(duel?`left:${(1-R.w/w)*50}%;width:${R.w/w*100}%;height:${R.h/h*100}%`:`--spk:${(R.h/h).toFixed(4)}`)+(fl?`;filter:${fl}`:'');
+ return `<canvas class="spr" data-spr="${id}" width="${R.w}" height="${R.h}" aria-hidden="true" style="${st}"></canvas>`;
+}
+// 開始播一個動作：st 是狀態（地圖上的角色記在 u._spr，重畫也不會中斷）、delay 毫秒後開始、at 從動作的第幾秒開始、flip 左右翻面
+function sprAct(st,act,o){o=o||{};st.act=act;st.t0=performance.now()+(o.delay||0)-(o.at||0)*1000;st.flip=!!o.flip;sprRun()}
+// 這一刻要畫第幾格
+function sprFrame(id,st,now){
+ const C=SPR[id].clips,c=st&&st.act&&C[st.act],calm=calmOn();
+ if(c){
+  if(calm){if(st.act==='down')return c.from+c.n-1;st.act=null}
+  else{const k=Math.floor((now-st.t0)/1000*c.fps);if(k>=0){if(k<c.n)return c.from+k;if(st.act==='down')return c.from+c.n-1;st.act=null;st.flip=false}}
+ }
+ return calm?C.idle.from:C.idle.from+Math.floor(now/1000*C.idle.fps+(st&&st.ph||0))%C.idle.n;
+}
+function sprDraw(cv,now){
+ const id=cv.dataset.spr,R=SPR[id],im=sprLoad(id);if(!R||!im.complete||!im.naturalWidth)return;
+ const st=cv._s||(cv._s={}),f=sprFrame(id,st,now),k=f+(st.flip?'f':'');if(cv._f===k)return;const c=cv.getContext&&cv.getContext('2d');if(!c)return;
+ const [w,h]=R.cell;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;if(st.flip)c.setTransform(-1,0,0,1,R.w,0);
+ c.drawImage(im,f%R.cols*w,Math.floor(f/R.cols)*h,w,R.h,0,0,w,R.h);cv._f=k;
+ if(cv.parentNode&&!cv.parentNode.classList.contains('sprok'))cv.parentNode.classList.add('sprok');
+}
+let sprRaf=0;
+function sprRun(){if(sprRaf)return;const step=now=>{sprRaf=0;const cs=document.querySelectorAll('canvas.spr');if(!cs.length)return;cs.forEach(cv=>sprDraw(cv,now));sprRaf=requestAnimationFrame(step)};sprRaf=requestAnimationFrame(step)}
+// 地圖上的角色：血量變少就播受擊，歸零就播倒下
+function sprUnit(el,u){
+ const cv=el.querySelector('canvas.spr');if(!cv)return;const s=u._spr||(u._spr={hp:u.hp,ph:(u.x*7+u.y*3)%24});cv._s=s;
+ if(u.hp<=0){if(s.act!=='down')sprAct(s,'down')}else if(u.hp<s.hp)sprAct(s,'hurt');s.hp=u.hp;sprDraw(cv,performance.now());sprRun();
+}
 let rigRaf=0;
 function rigRun(){if(rigRaf)return;const step=now=>{rigRaf=0;const cs=document.querySelectorAll('canvas.rig');if(!cs.length)return;cs.forEach(cv=>rigDraw(cv,now));rigRaf=requestAnimationFrame(step)};rigRaf=requestAnimationFrame(step)}
 function duelTag(u){const me=u.side==='me',f=u.f;return `<div class="dtag">${me?'你':esc(u.name)}${!me&&f&&f.lv?` Lv ${f.lv}`:''}${!me&&f&&(f.elite||f.trial)?`<br><i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(Math.max(0,u.hp),u.max)}</div>`}
@@ -3698,8 +3745,8 @@ function tDuel(tgt){
  const T=B&&B.tac,me=tHero();if(!T||!DUEL.on||!tgt||tgt.side!=='foe')return;const st=$('.tbat');if(!st)return;
  const old=$('#tduel');if(old)old.remove();
  const d=document.createElement('div');d.className='tduel in '+(B.wid||'');d.id='tduel';d.setAttribute('role','img');d.setAttribute('aria-label',`你和${tgt.name}對峙中，答對就能出招`);
- d.innerHTML=`<div class="dside dme" style="--fh:${DUEL.fig.me*100}%">${duelTag(me)}<div class="dfig" style="--dash:${DUEL.dash}">${rigFig(duelSrc(me,'idle'))}</div></div><div class="dvs" aria-hidden="true">VS</div><div class="dside dfoe" style="--fh:${(tgt.f.boss?DUEL.fig.boss:DUEL.fig.foe)*100}%">${duelTag(tgt)}<div class="dfig"><img src="${duelSrc(tgt,'idle')}" alt="" draggable="false" ${tgt.f.fl?`style="filter:${tgt.f.fl}"`:''}></div></div><div class="dburst" aria-hidden="true"></div>`;
- st.appendChild(d);st.classList.add('duel');tDuelFit();rigRun();
+ d.innerHTML=`<div class="dside dme" style="--fh:${DUEL.fig.me*100}%">${duelTag(me)}<div class="dfig" style="--dash:${DUEL.dash}">${rigFig(duelSrc(me,'idle'))}</div></div><div class="dvs" aria-hidden="true">VS</div><div class="dside dfoe" style="--fh:${(tgt.f.boss?DUEL.fig.boss:DUEL.fig.foe)*100}%">${duelTag(tgt)}<div class="dfig"><img src="${duelSrc(tgt,'idle')}" alt="" draggable="false" ${tgt.f.fl?`style="filter:${tgt.f.fl}"`:''}>${sprFig(duelSrc(tgt,'idle'),tgt.f.fl,1)}</div></div><div class="dburst" aria-hidden="true"></div>`;
+ st.appendChild(d);st.classList.add('duel');tDuelFit();rigRun();sprRun();
 }
 function tDuelFit(){const d=$('#tduel'),p=$('#panel');if(!d||!p)return;const h=p.offsetHeight;if(h)d.style.bottom=h+'px';const th=$('.tbat .thead');d.style.top=(th&&th.offsetHeight||0)+'px'}
 // 播答題結果：ok 攻擊成功、否則攻擊失敗
@@ -3733,6 +3780,7 @@ function tDuelPlay(ok,ctx){
  const d=$('#tduel');if(!d)return;const me=tHero(),t=ctx.tgt;
  d.classList.remove('in','ok','miss');void d.offsetWidth;d.classList.add(ok?'ok':'miss');
  const hi=d.querySelector('.dme img');if(hi)hi.src=duelSrc(me,ok?'ok':'miss');rigPlay(d.querySelector('.dme canvas.rig'),ok?'ok':'miss');
+ const fc=d.querySelector('.dfoe canvas.spr');if(fc&&ok&&!ctx.cap)sprAct(fc._s||(fc._s={}),t.hp<=0?'down':'hurt',{delay:280});
  const old=d.querySelector('.dpop');if(old)old.remove();
  const pp=document.createElement('div');pp.className='dpop '+(ok?'hit':'miss');pp.setAttribute('aria-hidden','true');
  pp.innerHTML=ok?(ctx.elq?'破甲！':ctx.dmg?'−'+ctx.dmg:'命中！')+`<small>${ctx.elq?'護甲少一格':'命中'}</small>`:'落空<small>被閃開了</small>';
@@ -7348,17 +7396,17 @@ addWorld('camp',{
 });
 /* ---------- boot ---------- */
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map');peek()}
-// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）或 &foe=boss（守關頭目）直接開打，加 &sk=1～5 直接用那一招出題。遊戲本身不會用到
+// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題。遊戲本身不會用到
 let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
 function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
  const w=q.get('world'),g=+q.get('grade');if(!w||!W(w))return;PEEK=1;if([3,5,7].includes(g))S.grade=g;
  if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
  enterWorld(w);const f=q.get('foe'),k=+q.get('sk');if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
- F.msg='';fight(mkFoe(f==='boss'));
+ F.msg='';let fo=mkFoe(f==='boss');for(let i=0;i<300&&/_/.test(f||'')&&fo.art!==f;i++)fo=mkFoe();fight(fo);
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});const T=B.tac;T.turn=tHero();B.mp=99;tacRender();tacAsk(tFoes()[0],mySkills().find(x=>x.i===k-1))}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={SPR,sprKey,sprFig,sprFrame,sprAct,sprDraw,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }

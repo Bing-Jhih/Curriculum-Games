@@ -3,7 +3,7 @@
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
 // 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
-// 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig 段落也需要 canvas 套件
+// 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
 // 版本紀錄見同資料夾 CHANGELOG.md
@@ -2620,7 +2620,57 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
 })().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds'];
+// ===== spr =====（12-25a）怪物動作圖：失序機兵在對峙畫面和戰鬥地圖上待機、攻擊、受擊、倒下。需要 canvas 套件
+SECTIONS['spr']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
+let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>128)n++;return n};
+const inC=(id,c,f)=>{const q=g.SPR[id].clips[c],k=parseInt(f);return k>=q.from&&k<q.from+q.n};
+const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
+ if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
+ else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
+(async()=>{
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;
+ for(const id of Object.keys(g.SPR).filter(k=>k!=='on')){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(DIR+'assets/'+id+'.png');
+  ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
+  ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
+  const max=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
+ ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/gear_half.png')===null&&g.sprFig('assets/gear_half.png')==='','沒有動作圖的怪物照舊用原圖');
+ g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
+ ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
+ const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];foe.f=Object.assign({},foe.f,{src:'assets/gear_robot.png',boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:''});foe._spr=null;foe.hp=foe.max=400;foe.x=me.x+1;foe.y=me.y;
+ const mine=()=>{T.over=0;T.turn=me;T.mode='menu';g.tacRender()};mine();
+ const tok=()=>$(`.tu[data-u="${foe.id}"]`),tcv=()=>tok().querySelector('canvas.spr');
+ ok(!!tcv(),'地圖上的失序機兵有動作畫布');
+ ok(await waitFor(()=>tok().classList.contains('sprok')),'動作圖載好後才換掉原圖');
+ ok(!!tok().querySelector('img'),'原圖還留著當備用');
+ const seen=new Set();for(let i=0;i<8;i++){seen.add(tcv()._f);await sleep(110)}ok(seen.size>=4&&[...seen].every(f=>inC('gear_robot','idle',f)),`待機會動（${seen.size} 格）`);ok(px(tcv())>5000,'畫布上真的有畫出機器人');
+ // 對峙：答錯不受擊、答對受擊、血歸零倒下並停住
+ g.tacAsk(foe,null);let dc=$('#tduel .dfoe canvas.spr');ok(!!dc,'對峙畫面有動作畫布');ok(await waitFor(()=>dc.parentNode.classList.contains('sprok')),'對峙畫面換成動作圖');
+ answer(false);await sleep(450);ok(inC('gear_robot','idle',dc._f),'答錯：機器人不播受擊');mine();
+ g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);ok(await waitFor(()=>inC('gear_robot','hurt',dc._f),900),'答對：播受擊');ok(await waitFor(()=>inC('gear_robot','idle',dc._f),2000),'受擊播完回到待機');
+ mine();ok(await waitFor(()=>inC('gear_robot','hurt',tcv()._f),500),'回到地圖：角色也播受擊');
+ foe.hp=1;foe._spr.hp=1;mine();g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);ok(foe.hp<=0,'最後一擊把血扣光');ok(await waitFor(()=>inC('gear_robot','down',dc._f),900),'血量歸零：播倒下');
+ const dn=g.SPR.gear_robot.clips.down,last=dn.from+dn.n-1;ok(await waitFor(()=>parseInt(dc._f)===last,3000),'倒下播到最後一格');await sleep(400);ok(parseInt(dc._f)===last,'停在倒下的樣子，不會又站起來');
+ // 地圖上輪到怪物：攻擊；打右邊的人會翻面；重畫不中斷
+ foe.hp=foe.max;foe._spr=null;me.hp=me.max=999;g.B.q=null;mine();foe.x=me.x+1;foe.y=me.y;mine();g.aiAct(foe);
+ ok(foe._spr.act==='attack'&&!foe._spr.flip,'輪到機器人：往左邊的主角揮拳');ok(await waitFor(()=>inC('gear_robot','attack',tcv()._f),300),'地圖上播攻擊');
+ const t0=foe._spr.t0;g.tacRender();ok(foe._spr.t0===t0&&inC('gear_robot','attack',tcv()._f),'畫面重畫，攻擊接著播');ok(await waitFor(()=>inC('gear_robot','idle',tcv()._f),2500)&&!foe._spr.flip,'攻擊完回到待機');
+ foe.x=me.x-1;foe.y=me.y;mine();g.aiAct(foe);ok(foe._spr.act==='attack'&&foe._spr.flip,'主角在右邊時翻面揮拳');
+ // 減少動態：站著不動，倒下直接顯示結果
+ d.documentElement.classList.add('calm');const st={act:'attack',t0:0};ok(g.sprFrame('gear_robot',st,99)===0&&g.sprFrame('gear_robot',{},5555)===0,'減少動態：不播動作');ok(g.sprFrame('gear_robot',{act:'down',t0:0},1)===last,'減少動態：倒下直接顯示結果');d.documentElement.classList.remove('calm');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
