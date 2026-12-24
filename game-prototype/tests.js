@@ -2,7 +2,7 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、atkfx（攻擊特效在答對當下出現、走路動作細化）
+// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -63,7 +63,7 @@ async function fightOut(opt={}){
 (async()=>{
  g.FX.step=0;g.FX.enc=0;g.FX.mon=60;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.FIELD.respawn=0.2;
  ok(!errs.length,'boot without errors '+errs.join('|'));
- ok($$('.ac.npc').length===3,'town shows 2 masters + quest desk NPC: '+$$('.ac.npc').map(e=>e.textContent).join(' / '));
+ ok($$('.ac.npc').length===Object.keys(g.SCHOOLS).length+1,'town shows every master + quest desk NPC: '+$$('.ac.npc').map(e=>e.textContent).join(' / '));
  // menu
  g.openMenu();ok($$('.menu .mgrid button').length===9,'system menu has 9 entries (12-20b 加卡牌): '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
  // master refuses at lv1
@@ -75,7 +75,7 @@ async function fightOut(opt={}){
  click($('#nx'));ok(!!$('#fv'),'back to town after trial');
  g.masterTalk('tide');ok($('.dlg').textContent.includes('只能拜一個師父'),'second master refuses (one school only)');g.closeDlg();
  // quests
- g.show('qdesk');ok($$('[data-take]').length===5,'quest desk lists 5 quests');click($('[data-take="k_gear"]'));click($('[data-take="elite"]'));ok(g.S.quests.length===2,'took 2 quests');
+ g.show('qdesk');ok($$('[data-take]').length===g.QUESTS.filter(q=>!q.w||g.openAt(q.w)).length,'quest desk lists the quests of every open world');click($('[data-take="k_gear"]'));click($('[data-take="elite"]'));ok(g.S.quests.length===2,'took 2 quests');
  g.show('map');g.doAct(g.FOBJ.town.find(o=>o.id==='well'));g.closeDlg();
  // enter gear field
  g.show('go');click($('.isle[data-w="gear"]'));ok($('#view').textContent.includes('六角陣戰'),'world screen explains hex battle');click($('#enter'));g.closeDlg();
@@ -1051,14 +1051,14 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
  const ids=$$('.wmap .isle').map(e=>e.getAttribute('data-w'));
  ok(g.WORLDS.every(x=>ids.includes(x.id))&&ids.includes('novice')&&!!$('.wmap .wcity'),'every world, 萌芽村 and the city have their own area');
  ok($$('.wmap .isle').every(e=>e.querySelectorAll('polygon').length>=3),'every area covers several hexes');
- ok($$('.wmap .isle:not(.lock)').map(e=>e.getAttribute('data-w')).sort().join()==='gear,tide','grade 5: only 齒輪界 and 潮港界 are open');
+ ok($$('.wmap .isle:not(.lock)').map(e=>e.getAttribute('data-w')).sort().join()===g.WORLDS.filter(x=>x.set&&x.foes&&x.from<=5).map(x=>x.id).sort().join(),'grade 5: exactly the worlds that open by grade 5 are open');
  const labs=$$('.wmap .wlab .n').map(t=>t.textContent);ok(labs.includes('齒輪界')&&labs.includes('潮港界')&&labs.includes(g.GAME?g.GAME.city:'交界城')||labs.length>=13,'areas are named on the map');
  // 一格比角色大
  const S2=2*g.WMAP.s,ws=$$('.wmap image.wlm').filter(i=>!/b_gate/.test(i.getAttribute('href')));
  ok(ws.length>=12&&ws.every(i=>+i.getAttribute('height')<S2),'every character on the map is shorter than one hex ('+(ws[0]&&ws[0].getAttribute('height'))+' < '+S2+')');
  ok(!!$('.wmap image.wlm.me'),'you stand on the city');
  // 點地貌
- click($('.wmap .isle[data-w="rune"]'));await sleep(10);ok(!$('#enter')&&!!$('.wmap'),'locked area stays on the map');ok(!!$('.toast')&&$('.toast').textContent.includes('還沒開放'),'locked area says it is not open yet');
+ click($('.wmap .isle[data-w="tech"]'));await sleep(10);ok(!$('#enter')&&!!$('.wmap'),'locked area stays on the map');ok(!!$('.toast')&&$('.toast').textContent.includes('還沒開放'),'locked area says it is not open yet');
  $$('.wmap .isle[data-w="tide"]')[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));ok(!!$('#enter')&&$('#view').textContent.includes('潮港界'),'Enter on an open area opens that world');
  g.show('go');click($('.wmap .wcity'));ok(!!$('#fv')&&g.F.map==='town','tapping the city goes back to town');
  // 滿屏地圖＋懸浮說明
@@ -1591,17 +1591,17 @@ const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
 (async()=>{
  await sleep(300);g.closeDlg();const S=g.S,C=g.CARD,D=g.CARDDEF;
  // ---------- 設定 ----------
- ok(D.length===14&&new Set(D.map(c=>c.id)).size===14,'14 cards with unique ids');
+ ok(D.length>=14&&new Set(D.map(c=>c.id)).size===D.length,D.length+' cards with unique ids');
  ok([1,2,3,4,5,6,7,8].every(k=>D.some(c=>c.dr===k)),'every one of the eight drives has at least one card');
  ok(D.every(c=>fs.existsSync(DIR+'assets/'+c.ic+'.png')),'every card picture exists in assets/');
- ok(D.every(c=>[3,5,7].every(gr=>{const us=g.UNITS[g.WORLDS.find(x=>x.id===c.w).set+gr];return us&&us[c.u]})),'every card is tied to a real curriculum unit in grades 3, 5 and 7');
+ ok(D.every(c=>{const W=g.WORLDS.find(x=>x.id===c.w);return [3,5,7].filter(gr=>gr>=W.from).every(gr=>{const us=g.UNITS[W.set+gr];return us&&us[c.u]})}),'every card is tied to a real curriculum unit in every grade its world is open');
  ok(D.filter(c=>c.src).map(c=>c.src).sort().join()==='boss,chest,surge','three rare cards come only from the boss, the rift surge and mystery chests');
  ok(!/付費|儲值|購買卡包/.test(src.slice(src.indexOf('const CARD='),src.indexOf('const PAGES=')))&&/沒有付費抽卡/.test(src),'no paid card packs');
  // ---------- 起始卡與牌組頁 ----------
  g.cardS();ok(Object.keys(S.cards).length===4&&S.deck.join()===C.start.join(),'a new player starts with 4 cards in the deck: '+S.deck.join());
  g.show('map');g.closeDlg();g.openMenu();ok($$('.menu .mgrid button').some(b=>b.textContent.includes('卡牌')),'the system menu has 卡牌');g.closeMenu();
- g.show('cards');ok($$('#kdeck .kcard').length===4&&$$('#kall .kcard').length===14,'cards page: 4 in the deck, 14 slots in the collection');
- ok($$('#kall .kcard.unk').length===10&&$('#kall .kcard.unk[data-kid="x_core"]').textContent.includes('守關頭目'),'cards you do not have show as ？？？ with where to get them');
+ g.show('cards');ok($$('#kdeck .kcard').length===4&&$$('#kall .kcard').length===D.length,'cards page: 4 in the deck, one slot per card in the collection');
+ ok($$('#kall .kcard.unk').length===D.length-4&&$('#kall .kcard.unk[data-kid="x_core"]').textContent.includes('守關頭目'),'cards you do not have show as ？？？ with where to get them');
  ok($$('#kdeck [data-out]').every(b=>b.disabled),'the deck cannot go below 4 cards');
  const k0=$('#kdeck .kcard');ok(/驅動力・/.test(k0.textContent)&&/出題：/.test(k0.textContent)&&k0.querySelector('.kc'),'each card shows its cost, its drive and which unit it asks');
  g.cardGive('g_gear');g.cardGive('g_scale');ok(S.deck.length===6,'new cards go straight into the deck while there is room');
@@ -1618,7 +1618,7 @@ const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
  ok(T.ce===C.startE+1&&T.reso==='gear','resonance: the battle starts with '+T.ce+' card energy');
  ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
  ok(T.hand.length===C.hand&&T.hand.length+T.cdraw.length+T.cdisc.length===S.deck.length,'you hold 3 cards on your first turn, the rest stay in the draw pile');
- ok(!!$('#t_card')&&$('#t_card').textContent.includes('卡能')&&!$('#t_card').disabled,'the command ring has 卡牌 with your card energy');
+ T.hand=['g_tick','g_gear','g_grid'];g.tacRender();ok(!!$('#t_card')&&$('#t_card').textContent.includes('卡能')&&!$('#t_card').disabled,'the command ring has 卡牌 with your card energy');
  const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.hp=0}});foe.hp=foe.max=999;
  const near=()=>{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe))return true}return false};
  ok(near(),'(the monster stands next to you)');
@@ -1681,7 +1681,7 @@ const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
  T.hand=[];T.cdraw=[];T.cdisc=['g_tick','g_grid'];g.cardDraw(T,1);ok(T.hand.length===1&&T.cdraw.length===1,'when the draw pile runs out, the used cards are shuffled back');
  ok(/ctx\.card&&ctx\.card\.brk\|\|1;t\.hp=Math\.max\(0,t\.hp-b\)/.test(src)&&g.cDef('x_rift').brk===2,'裂隙之牙 breaks 2 armour pieces on a regional elite');
  // 打贏：卡塵、首勝三選一
- S.cfirst=null;S.cpick=0;S.coffer=null;const du=S.dust;foe.hp=1;near();T.ce=5;T.hand=['g_tick'];g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
+ S.cfirst=null;S.cpick=0;S.coffer=null;S.exp=-9999;const du=S.dust;foe.hp=1;near();T.ce=5;T.hand=['g_tick'];g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
  ok(await waitFor(()=>$('#nx')),'the battle is won');
  ok(S.dust>=du+C.winDust&&S.cpick===1,'winning gives card dust and the first win of the day gives a pick');
  ok($$('#kpick .kcard').length===3,'the result panel offers three cards to choose from');
@@ -2515,7 +2515,110 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
 };
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx'];
+
+// ===== worlds =====
+// 用法：node tests.js worlds          測全部開放的世界
+//       node tests.js worlds rune     只測一個世界
+SECTIONS['worlds']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const only=process.argv[2];
+const src=fs.readFileSync(FILE,'utf8');
+const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,S=g.S;
+const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(10)}return false};
+let n=0,fails=0;const ok=(c,m)=>{n++;if(!c){fails++;console.log('FAIL '+m)}};
+const text=h=>{const e=d.createElement('div');e.innerHTML=h;return e.textContent.trim()};
+// 用畫面上的按鈕把目前這一題答對（操作題也真的點）
+const solve=()=>{const q=g.B.q,X=g.QT[q.t];
+ if(q.t==='c')return click($(`.ch[data-i="${q.a}"]`));
+ if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));return click($('.pad button[data-k="確定"]'))}
+ if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));return click($('#ok'))}
+ if(q.t==='l')return g.judge(q.a);if(q.t==='s')return g.judge(q.a.split(''));
+ if(X.solve)X.solve(q);
+ else if(q.t==='glyph'||q.t==='seq')for(const x of q.a)click($$('.qt [data-w]').find(b=>b.textContent===x));
+ else if(q.t==='gap')q.a.forEach((x,j)=>{click($(`.qt [data-p="${j}"]`));click($$('.qt [data-w]').find(b=>b.textContent===x))});
+ else throw new Error('no solver '+q.t);
+ if(X.solve)g.renderQ();click($('#ok'))};
+(async()=>{
+ await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;g.FX.enc=0;g.FX.mon=99999;S.calm=true;
+ ok(!errs.length,'boot '+errs.join('|'));
+ const ws=g.WORLDS.filter(x=>x.set&&x.foes);
+ ok(new Set(ws.map(x=>x.set)).size===ws.length,'科目代號不重複');
+ ok(new Set(ws.flatMap(x=>x.foes.map(f=>f[0]))).size===ws.reduce((a,x)=>a+x.foes.length,0),'怪物名稱不重複');
+ const npcs=g.FOBJ.town.filter(o=>o.npc).map(o=>o.b[0]+','+o.b[1]);ok(new Set(npcs).size===npcs.length,'師父站的位置不重疊');
+ for(const x of ws){if(only&&x.id!==only)continue;const id=x.id,T=m=>id+'：'+m,gs=[3,5,7].filter(k=>k>=x.from),mine=!!g.THEME[id];
+  // ---- 題庫 ----
+  const codes=new Set();
+  for(const gr of gs){const us=g.UNITS[x.set+gr];ok(us&&us.length===5,T(gr+' 年級有 5 個單元'));if(!us)continue;
+   ok(us.every(u=>u.id.startsWith(x.set+gr)&&g.UNIT_SEG[u.id]>=1&&g.UNIT_SEG[u.id]<=10),T(gr+' 年級單元代號和單元段'));
+   if(mine)ok(us.every(u=>/^[A-Z][a-z]?-[ⅡⅢⅣ]-\d+$|^[1-9A-Za-zⅡⅢⅣ-]+$/.test(u.code||'')),T(gr+' 年級每個單元都有課綱條目：'+us.map(u=>u.code).join()));
+   const lit=g.LIT[x.set+gr];ok(lit&&lit.length===2,T(gr+' 年級有 2 題素養題'));
+   for(const u of us){const seen=new Set(),dup=new Set();
+    for(let i=0;i<60;i++){const q=u.gen();seen.add(q.sig);
+     const bad=m=>{if(!dup.has(m+q.sig)){dup.add(m+q.sig);ok(false,T(`${u.id} ${q.sig} ${m}：${text(q.q).slice(0,40)}`))}};
+     if(/undefined|NaN|\[object/.test(q.q+q.ex+(q.ch||[]).join()))bad('有壞字');
+     if(!(q.h1||u.h1)||!q.ex)bad('缺提示或說明');
+     if(q.t==='c'){if(mine&&q.ch.length!==4)bad('選項不是 4 個（'+q.ch.length+'）');if(new Set(q.ch.map(text)).size!==q.ch.length)bad('選項重複');if(!(q.a>=0&&q.a<q.ch.length))bad('答案位置')}
+     if(q.t==='n'&&!Number.isFinite(q.a))bad('答案不是數字')}
+    if(mine)ok(seen.size>=8,T(`${u.id} 至少 8 種題目（${seen.size}）`))}}
+  if(!mine)continue;
+  // ---- 操作題 ----
+  const kinds=[...new Set([...Object.entries(g.OPQ.sk).filter(([k])=>k.startsWith(id+':')).map(([,v])=>v),g.OPQ.cap[id]])];ok(kinds.length>=2,T('至少兩種操作題：'+kinds.join()));
+  for(const gr of gs)for(const k of kinds){const sigs=new Set(),us=g.UNITS[x.set+gr].map(u=>u.id);
+   for(let i=0;i<60;i++){const {q}=g.opQ(k,gr);sigs.add(q.sig);
+    if(!us.includes(q.uid)){ok(false,T(k+' 的單元不在這個年級 '+q.uid));break}
+    if(!q.h1||!q.h2||!q.h3||!q.ex){ok(false,T(k+' 缺提示 '+q.sig));break}
+    g.B={mode:'pz',kind:'help',o:{bot:g.BOTS[0],u:{name:''}},wid:id,key:x.set+gr,g:gr,stats:{},seen:new Set(),team:[],total:0,correct:0};q.uname='t';d.querySelector('#app').innerHTML='<div id="panel"></div>';
+    g.B.q=q;g.B.ctx={pz:1,unit:{},pzn:'t'};q.hint=0;q.inp='';q.pick=[];q.t0=Date.now();
+    try{g.renderQ();solve()}catch(e){ok(false,T(`${k} ${q.sig} ${e.message}`));break}
+    if(q.r!==1){ok(false,T(`${k} ${q.sig} 照答案做卻不是全對（${q.r}）`));break}}
+   ok(sigs.size>=5,T(`${k} ${gr} 年級至少 5 種（${sigs.size}）`))}
+  // ---- 地圖 ----
+  const M=g.MAPS[id];ok(M.length===49&&M.every(r=>r.length===36),T('地圖 36×49'));
+  ok(g.FOBJ[id].every(o=>!o.n||fs.existsSync(DIR+'assets/'+o.n+'.png')),T('擺設圖都在：'+g.FOBJ[id].filter(o=>o.n&&!fs.existsSync(DIR+'assets/'+o.n+'.png')).map(o=>o.n)));
+  {const bs=g.FOBJ[id].flatMap(o=>{const r=[];for(let i=0;i<o.b[2];i++)r.push((o.b[0]+i)+','+o.b[1]);return r});ok(new Set(bs).size===bs.length,T('擺設不重疊'));ok(bs.every(k=>{const [a,b]=k.split(',').map(Number);return !'#~|'.includes(M[b][a])}),T('擺設不壓牆和水'))}
+  for(const gr of gs){
+   S.grade=gr;S.lv=2;S.school='';S.relic={};S.sk={};S.contrib={};g.B=null;g.show('map');g.closeDlg();
+   g.show('go');click($(`.isle[data-w="${id}"]`));ok(!!$('#enter')&&!!$('#tele .ch'),T(gr+' 年級進得了世界畫面、有傳送題'));click($('#enter'));
+   ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length===g.FIELD.mons,T('野外有怪'));
+   {let bad=0;for(let i=0;i<40;i++){const q=g.teleQ(id);if(q.ch.length!==4||/undefined|NaN/.test(q.q+q.ex))bad++}ok(!bad,T(gr+' 年級傳送陣的題目都有 4 個選項（壞 '+bad+'）'))}
+   // 機關：照順序踩石板，走到界痕石
+   if(F.pads){const P=F.pads,rel=g.FOBJ[id].find(o=>o.act==='relic'),nb=[[1,0],[-1,0],[0,1],[0,-1]];F.mons.length=0;
+    const reach=()=>{const q=[[Math.round(F.x),Math.round(F.y)]],seen=new Set([q[0].join()]);while(q.length){const [a,b]=q.shift();for(const [i,j] of nb){const k=(a+i)+','+(b+j);if(seen.has(k)||g.solidT(a+i,b+j))continue;seen.add(k);q.push([a+i,b+j])}}return seen};
+    const near=s=>nb.some(([i,j])=>s.has((rel.b[0]+i)+','+(rel.b[1]+j)));const a=reach();
+    ok(!near(a),T('石板沒亮之前走不到界痕石'));ok(P.ord.every((_,i)=>a.has(P.d.pads[i].join())),T('每塊石板都走得到'));
+    ok(g.mechHelps(rel.b[0],rel.b[1]),T('點界痕石會提示先開機關'));
+    const wrong=P.ord.indexOf(P.st.it.length-1);[F.x,F.y]=P.d.pads[wrong];g.padTick();ok(P.at===0&&P.miss===1,T('順序錯了不會亮'));
+    for(let k=0;k<P.st.it.length;k++){const i=P.ord.indexOf(k);F.x=17;F.y=45;g.padTick();[F.x,F.y]=P.d.pads[i];g.padTick()}
+    ok(P.open===1&&!!$('.dlg')&&near(reach()),T(gr+' 年級照順序踩亮，橋打開'));g.closeDlg();F.busy=false;const gem=S.gem;g.doAct(rel);ok(S.gem>gem,T('拿到界痕石獎勵'));g.closeDlg()}
+   // 頭目：從頭打到贏
+   F.wins=9;g.fight(g.mkFoe(true));ok(await waitFor(()=>$('#tgrid')),T('頭目戰開打'));let lit=false;
+   for(let i=0;i<40&&!$('#nx');i++){await waitFor(()=>$('#nx')||(g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q));if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;g.B.tac.sk=null;g.tacAsk(f,null,null);if(g.B.q.lit)lit=true;solve();click($('#go'))}
+   ok(lit&&!!$('#nx')&&/守住/.test($('#nx').textContent),T(gr+' 年級打贏守關頭目，中間有素養題'));click($('#nx'));ok(!!$('.res')&&S.cleared[x.set+gr],T('結算畫面、記下通關'));
+   // 拜師、五招都用得出來
+   g.B=null;g.show('map');g.closeDlg();g.masterTalk(id);const tb=$$('.dlg button').find(b=>b.textContent==='接受試煉');ok(!!tb,T('師父願意收徒'));click(tb);
+   for(let i=0;i<9&&!$('#nx');i++){await waitFor(()=>$('#nx')||(g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q));if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;g.tacAsk(f,null,null);solve();click($('#go'))}
+   ok(S.school===id,T(gr+' 年級通過入門試煉'));click($('#nx'));for(let i=0;i<5;i++)S.sk[id+':'+i]={lv:1,xp:0};
+   g.show('school');ok($$('.skrow').length===5,T('流派頁有五招'));
+   g.enterWorld(id);g.closeDlg();const foe=g.mkFoe(false);foe.max=foe.hp=9999;g.fight(foe);
+   for(const sk of g.mySkills()){await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const me=g.tHero(),f=g.tFoes()[0];me.hp=300;g.B.mp=99;me.x=5;me.y=5;f.x=5+Math.max(1,Math.min(sk.r,2))-0;f.y=5;const tgt=sk.t==='heal'||sk.t==='guard'?me:f,h0=f.hp;
+    g.tacAsk(tgt,sk,null);const want=g.OPQ.sk[id+':'+sk.i];ok(!want||g.B.q.op===want,T(sk.n+' 出操作題'));ok(!!g.B.q.code,T(sk.n+' 有課綱條目'));solve();ok(/答對了|全部答對/.test($('.fb').textContent),T(sk.n+' 答對'));if(tgt===f)ok(f.hp<h0,T(sk.n+' 打得到敵人'));click($('#go'))}
+   for(const c of g.CARDDEF.filter(c=>c.w===id)){await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);g.cardGive(c.id);const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=5;me.y=5;f.x=6;f.y=5;g.B.tac.ce=5;g.B.tac.hand=[c.id];g.tacAsk(c.t==='hit'?f:me,null,g.cardOf(c.id));solve();ok(/答對了/.test($('.fb').textContent),T('卡牌 '+c.n));click($('#go'))}
+   await waitFor(()=>g.B.tac.turn);g.B.tac.over=1;g.clearTimers();
+   // 收服
+   g.enterWorld(id);g.closeDlg();g.fight(g.mkFoe(false));await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me');{const f=g.tFoes()[0];f.hp=1;f.max=100;S.bag.seal=1;const p0=S.pets.length+S.park.length;g.tHero().x=5;g.tHero().y=5;f.x=6;f.y=5;g.capStart();solve();click($('#go'));ok(S.pets.length+S.park.length===p0+1,T('契印石收得到怪'))}
+   g.clearTimers();
+  }
+  // 沒開放的年級：師父不收、招式卡牌不出錯
+  if(x.from>3){S.grade=x.from===7?5:3;g.B=null;S.school=id;g.show('map');g.closeDlg();g.masterTalk(id);ok(/才開放/.test($('.dlg').textContent),T('年級不到，師父請你晚點來'));g.closeDlg();ok(g.mySkills().length===0,T('年級不到，招式不能用'));for(const v of ['cards','skills','quests','school','rank','report','shop','dex','guild'])g.show(v);S.school=''}
+ }
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(fails?fails+' FAILED / '+n:'all '+n+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});

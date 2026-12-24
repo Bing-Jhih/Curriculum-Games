@@ -257,6 +257,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 .item b{font-size:15px}
 .item small{color:var(--soft)}
 .item .btn2{margin-top:auto}
+.xch select{flex:1;min-width:0;font:inherit;font-size:14px;min-height:40px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:4px 6px}
 .wallet{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
 .wallet span{background:#fff;border:2px solid var(--line);border-radius:20px;padding:2px 10px}
 .team{display:flex;gap:6px;padding:6px 10px;background:#e8f0f1;overflow-x:auto}
@@ -372,6 +373,10 @@ img{max-width:none}
 .mech.mp{pointer-events:auto;touch-action:none;z-index:3;cursor:grab}
 .mech.mp::before{content:'';position:absolute;left:1%;right:1%;top:15%;bottom:15%;border-radius:5px;background:repeating-linear-gradient(90deg,#c39a52 0 calc(var(--t)*.29),#8f6a31 0 calc(var(--t)*.33));box-shadow:0 0 0 2px #5a4019,4px 4px 0 2px rgba(36,22,6,.5)}
 .fv.tide .mech.mp::before{top:8%;bottom:8%;background:repeating-linear-gradient(90deg,#b49470 0 calc(var(--t)*.27),#7f6446 0 calc(var(--t)*.31));box-shadow:0 0 0 2px #4a3824,4px 4px 0 2px rgba(10,40,60,.45),inset 0 calc(var(--t)*.2) 0 -1px rgba(255,255,255,.08)}
+.spad{position:absolute;box-sizing:border-box;z-index:2;border-radius:7px;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 70%),#8b8f98;border:3px solid #565b66;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),3px 3px 0 1px rgba(20,20,30,.35);transition:background-color .25s,border-color .25s,box-shadow .25s}
+.spad.on{background-color:#ffd45c;border-color:#b57c10;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 0 14px 4px rgba(255,212,92,.75)}
+.sbrg{position:absolute;box-sizing:border-box;z-index:2;opacity:0;background:repeating-linear-gradient(90deg,#c39a62 0 22%,#8f6a3a 22% 25%);border:2px solid #5a4019;box-shadow:3px 3px 0 1px rgba(20,30,40,.4)}.sbrg.up{opacity:1;transition:opacity .5s}
+.padl{transform:translate(-50%,0);font-size:12px;font-weight:700;opacity:1;background:rgba(20,24,36,.72);border-radius:6px;padding:0 5px}
 .mech.mp.lnk::before{animation:mlk .9s ease-out}
 @keyframes mlk{0%,100%{filter:none}35%{filter:brightness(1.5) drop-shadow(0 0 8px #ffd84a)}}
 .mech .hub{position:absolute;border-radius:50%;background:radial-gradient(circle closest-side,#ffe39a 0 12%,#6e521d 13% 18%,#d2aa55 19% 64%,#7a5a22 65% 72%,transparent 73%),repeating-conic-gradient(#9a7631 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(circle closest-side,#000 96%,transparent 100%);mask:radial-gradient(circle closest-side,#000 96%,transparent 100%);filter:drop-shadow(2px 2px 0 rgba(36,22,6,.45))}
@@ -381,7 +386,7 @@ img{max-width:none}
 .mech.mk.slide .mkr{left:22%;right:22%;background:#245e74;clip-path:polygon(0 50%,16% 0,16% 25%,84% 25%,84% 0,100% 50%,84% 100%,84% 75%,16% 75%,16% 100%)}
 .mkl{position:absolute;transform:translate(-50%,-100%);font-size:11px;line-height:1.2;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.85);opacity:.78;transition:opacity .2s}
 .mkl.on{opacity:1;color:#ffe08a}
-html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none}
+html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none}html.calm .sbrg.up{transition:none}
 .hud{position:absolute;left:8px;top:8px;z-index:5000;background:rgba(11,52,64,.86);color:#fff;border-radius:12px;padding:6px 10px 7px;font-size:13px;line-height:1.3;width:min(190px,52%)}
 .hud b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .hpl{font-size:12px;margin-top:2px}
@@ -640,6 +645,7 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 .afx.crit .im{width:calc(var(--s)*1.1);height:calc(var(--s)*1.1);margin:calc(var(--s)*-.55) 0 0 calc(var(--s)*-.55)}
 .afx .ck{left:calc(var(--s)*-.5);top:calc(var(--s)*-.95);font:900 calc(var(--s)*.22)/1 sans-serif;color:#fff;-webkit-text-stroke:3px #c0182a;paint-order:stroke fill;white-space:nowrap;opacity:0;animation:afCk .6s calc(var(--d,0s) + .15s) cubic-bezier(.2,1.6,.4,1) both}
 @keyframes afCk{0%{opacity:0;transform:scale(2.2) rotate(-10deg)}30%{opacity:1;transform:scale(1) rotate(-6deg)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px) rotate(-6deg)}}
+.afx.gl .pt{width:auto;height:auto;font:900 calc(var(--s)*.15)/1 "LXGW WenKai TC","Noto Sans TC",sans-serif;font-style:normal;color:var(--c2);-webkit-text-stroke:3px var(--ck,#1b1430);paint-order:stroke fill;margin:calc(var(--s)*-.08) 0 0 calc(var(--s)*-.08);opacity:0;animation:afDx .55s calc(var(--d,0s) + var(--t,.12s)) cubic-bezier(.2,.6,.4,1) both,afDy .55s calc(var(--d,0s) + var(--t,.12s)) cubic-bezier(.3,-.9,.8,.6) both}
 .tduel.shk{animation:afShk .28s .26s linear}
 @keyframes afShk{20%{translate:-5px 2px}40%{translate:4px -3px}60%{translate:-3px 1px}80%{translate:2px 0}}
 /* 走路細化（12-23e）：腳落地時腳邊揚起小塵土 */
@@ -753,6 +759,19 @@ html,body{height:100vh;height:100dvh}
 .olb{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0}
 .olb button{min-width:52px;min-height:40px;border-radius:9px;background:#fff;border:2px solid var(--line);font-size:18px;font-weight:800}
 .olv{min-width:120px;text-align:center;font-size:20px;font-weight:800}
+/* 新題型（12-24a）：合字、填空、排順序 */
+.qt .words{justify-content:center}.qt .w.zi{font:700 24px/1.2 "LXGW WenKai TC","Noto Sans TC",serif;min-width:46px;min-height:46px}
+.gly{position:relative;width:min(150px,40vw);aspect-ratio:1;margin:0 auto 8px;display:grid;gap:3px;padding:5px;background:linear-gradient(#e7a9a0,#e7a9a0) 50% 0/1px 100% no-repeat,linear-gradient(#e7a9a0,#e7a9a0) 0 50%/100% 1px no-repeat,#fffaf0;border:3px solid #a33b2c;border-radius:6px}
+.gly.g-lr{grid-template-columns:2fr 3fr}.gly.g-tb{grid-template-rows:2fr 3fr}.gly.g-lmr{grid-template-columns:1fr 1fr 1fr}.gly.g-tmb{grid-template-rows:1fr 1fr 1fr}
+.gly .gs{border:2px dashed #c98f7e;border-radius:6px;background:rgba(255,255,255,.55);font:700 clamp(26px,9vw,44px)/1 "LXGW WenKai TC","Noto Sans TC",serif;color:#1f1a16;min-width:0;padding:0}
+.gly .gs.on{border-style:solid;background:#fff}
+.gly.g-in .gs.s0{position:absolute;inset:5px;font-size:min(128px,34vw);line-height:1;color:#6a3a2a}.gly.g-in .gs.s1{position:absolute;left:29%;right:29%;top:40%;bottom:12%;z-index:1;font-size:clamp(22px,7vw,34px);background:#fffaf0}
+.gapt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:8px;font:700 18px/2 "LXGW WenKai TC","Noto Sans TC",serif}
+.gapt .gb{min-width:36px;height:34px;margin:0 2px;padding:0 5px;border:2px dashed var(--sea2);border-radius:8px;background:#f3f8f9;color:#9ab0b6;font:inherit;line-height:1;vertical-align:middle}.gapt .gb.on{border-style:solid;color:var(--ink);background:#e3eef0}.gapt .gb.act{box-shadow:0 0 0 3px var(--lamp)}
+.sqo{list-style:none;counter-reset:q;margin:0 0 8px;padding:6px 8px;background:#fff;border:2px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.sqo li{counter-increment:q;display:flex;align-items:center;gap:6px}.sqo li::before{content:counter(q);flex:0 0 22px;height:22px;border-radius:50%;background:var(--sea);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}.sqo .nx{color:var(--soft);font-size:14px}
+.sqo .w,.sqw .w{font:inherit;font-size:16px;line-height:1.35;min-height:38px;text-align:left;padding:4px 10px}
+.panel.qp.done .qt>.words{display:none}.panel.qp.done .qt{pointer-events:none}
 .ops .slots{display:flex;justify-content:center;gap:6px;margin:2px 0 8px;flex-wrap:wrap}
 .ops .slot{width:40px;height:46px;border-radius:9px;border:2px dashed var(--sea2);background:#fff;font:800 22px system-ui,sans-serif;color:var(--ink,#2a1d12)}
 .ops .slot.on{border-style:solid;background:#e3eef0}
@@ -795,7 +814,7 @@ const WORLDS=[
  {id:'gear',name:'齒輪界',subj:'數學',from:1,npc:'機工長',foe:'失序機兵',look:'運算塔、幾何峽谷',set:'m',mat:'齒輪零件',
   foes:[['螺絲蟲','gear','#7aa36b','#4b7341','÷','gear_screw'],['半塊兵','gear','#4a5a8c','#2b355a','½','gear_half'],['失序機兵','gear','#f2a541','#c66b1f','7','gear_robot'],['負數影子','ghost','#8b6fb0','#5b4380','−','gear_shadow']],
   mons:['gear_screw','gear_half','gear_robot','gear_shadow']},
- {id:'tide',name:'潮港界',subj:'英語文',from:3,npc:'潮港船長',foe:'時態幽靈',look:'外國商船與市集',set:'e',mat:'潮汐貝殼',
+ {id:'tide',name:'潮港界',subj:'英語文',short:'英語',from:3,npc:'潮港船長',foe:'時態幽靈',look:'外國商船與市集',set:'e',mat:'潮汐貝殼',
   foes:[['迷音鸚鵡','bird','#3fb5a3','#1f7f72','Aa','tide_parrot'],['拼字寄居蟹','star','#ff7b6b','#c94b3f','b?','tide_crab'],['亂語海妖','ghost','#2f8f9a','#1b5f68','?!','tide_siren'],['時態幽靈','ghost','#8fb6d8','#5a84a8','ed','tide_ghost']],
   mons:['tide_parrot','tide_crab','tide_siren','tide_ghost']},
  {id:'forest',name:'森羅界',subj:'自然科學',from:3,npc:'觀星者',foe:'蝕生藤',look:'觀測站、實驗溫室',mons:['forest_fox','forest_beetle','forest_vine','forest_tree']},
@@ -1011,10 +1030,10 @@ const ATTR=[['str','臂力','攻擊傷害 +5%／點'],['agi','身法','行動條
 // 流派：每個世界一個，師父站在交界城裡。拜師要先通過入門試煉，一個人只能拜一個師父。
 // 招式：t 是種類（hit 單體、area 範圍、guard 護盾、heal 治療）、r 射程、mp 靈力、pow 威力、u 綁定這一學年第幾個單元、pot 學習要的潛能、need 要的流派貢獻
 const SCHOOLS={
- gear:{name:'衡星流',master:'鐵算師 歐磬',spr:'h4',fl:'hue-rotate(140deg) saturate(1.2)',npc:'npc_gear',x:11,y:15,
+ gear:{name:'衡星流',master:'鐵算師 歐磬',spr:'h4',fl:'hue-rotate(140deg) saturate(1.2)',npc:'npc_gear',at:'廣場西北角',x:11,y:15,
   intro:'衡星流講究算得準、出手穩，招式都靠數學題發動。',
   skills:[{n:'穿點劍',t:'hit',r:1,mp:3,pow:1.5,u:0,pot:0,need:0},{n:'飛輪擲',t:'hit',r:3,mp:4,pow:1,u:1,pot:25,need:0},{n:'方陣盾',t:'guard',r:0,mp:5,u:2,pot:30,need:0},{n:'歸一回氣',t:'heal',r:2,mp:5,u:3,pot:40,need:10},{n:'星衡破',t:'area',r:2,mp:8,pow:1.3,u:4,pot:60,need:30}]},
- tide:{name:'潮音流',master:'潮音師 瑟拉',spr:'h3',fl:'hue-rotate(200deg) saturate(1.3)',npc:'npc_tide',x:21,y:18,
+ tide:{name:'潮音流',master:'潮音師 瑟拉',spr:'h3',fl:'hue-rotate(200deg) saturate(1.3)',npc:'npc_tide',at:'廣場東邊',x:21,y:18,
   intro:'潮音流靠聽、說、讀、寫出招，招式都靠英語題發動。',
   skills:[{n:'字刃',t:'hit',r:1,mp:3,pow:1.5,u:0,pot:0,need:0},{n:'迴音箭',t:'hit',r:3,mp:4,pow:1,u:1,pot:25,need:0},{n:'潮聲壁',t:'guard',r:0,mp:5,u:2,pot:30,need:0},{n:'海霧療',t:'heal',r:2,mp:5,u:3,pot:40,need:10},{n:'長句浪',t:'area',r:2,mp:8,pow:1.3,u:4,pot:60,need:30}]}
 };
@@ -1333,7 +1352,32 @@ function opSpell(g){
  const t=P([`把字母塊排成「${zh}」的英文，咒語才發得出來。`,`文具店的價目表要寫上「${zh}」的英文，用字母塊拼出來。`,`外國朋友問你「${zh}」的英文怎麼說，用字母塊拼出來給他看。`]);
  return {t:'s',uid,zh,q:t,a:wd,w,sig:'sp'+wd,h1:'先唸唸看這個字，照聲音一個一個找字母。',h2:`這個字有 ${wd.length} 個字母。`,h3:`開頭是 ${wd.slice(0,2)} …`,ex:`「${zh}」是 <span class="en">${wd}</span>`};
 }
-function opQ(kind,g){const q=kind==='line'?opLine(g):opSpell(g),U=uById(q.uid)||{id:q.uid,name:kind==='line'?'數線':'單字'};q.op=kind;return {q,U}}
+// 操作題的出題函式：名稱 → (年級)=>題目；各界在 addWorld 的 ops 裡加自己的。題目的 uid 是它算進哪個單元的精熟度
+const OPK={line:opLine,spell:opSpell};
+function opQ(kind,g){const q=OPK[kind](g),U=uById(q.uid)||{id:q.uid,name:kind==='line'?'數線':'單字'};q.op=kind;return {q,U}}
+/* ---------- 新題型（12-24a）---------- */
+// 每種題型一個物件：body(q) 畫操作區、bind(q,root,re) 接上按鈕（re 重畫題目）、ready(q) 填完了沒、score(q) 回傳 0–1 的答對比例、ans(q) 正確答案的寫法
+// 答對比例照招式操作題的規則：全對暴擊並算進精熟度，部分對威力照比例。q.pick 是玩家目前的答案
+const tok=xs=>SH(xs).map((x,i)=>({i,x}));
+const lisLen=a=>{const t=[];for(const v of a){let i=0;while(i<t.length&&t[i]<v)i++;t[i]=v}return t.length};
+const QT={
+ // 合字：把部件放進字框。a 是每一格正確的部件（照 ly 的位置順序），w 是部件塊（含干擾），ch 是合成的字，ly 是排法：lr 左右、tb 上下、lmr 左中右、in 外包內
+ glyph:{
+  body:q=>`<div class="gly g-${q.ly}">${q.a.map((_,j)=>{const w=q.pick[j];return `<button type="button" class="gs s${j}${w?' on':''}" data-p="${j}" aria-label="第 ${j+1} 格${w?'：'+esc(w.x):'，空的'}">${w?esc(w.x):''}</button>`}).join('')}</div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button type="button" class="w zi" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`,
+  bind(q,root,re){root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{let j=0;while(q.pick[j])j++;if(j<q.a.length){q.pick[j]=q.w.find(w=>w.i===+b.dataset.w);re()}});root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(q.pick[+b.dataset.p]){q.pick[+b.dataset.p]=null;re()}})},
+  ready:q=>q.a.every((_,j)=>q.pick[j]),score:q=>q.a.filter((x,j)=>q.pick[j]&&q.pick[j].x===x).length/q.a.length,ans:q=>`${q.a.map(esc).join('＋')}＝${esc(q.ch)}`},
+ // 填空：tx 是文字，□ 是要填的格子；a 是每一格的答案，w 是可以重複用的選項
+ gap:{
+  body(q){if(q.act==null)q.act=0;let k=0;return `<div class="gapt${q.big?' big':''}">${q.tx.split('□').map((t,i,all)=>{const j=k++;return esc(t).replace(/\n/g,'<br>')+(i<all.length-1?`<button type="button" class="gb${q.pick[j]?' on':''}${q.act===j?' act':''}" data-p="${j}" aria-label="第 ${j+1} 格${q.pick[j]?'：'+esc(q.pick[j]):'，空的'}">${q.pick[j]?esc(q.pick[j]):j+1}</button>`:'')}).join('')}</div><div class="words">${q.w.map((x,i)=>`<button type="button" class="w zi" data-w="${i}">${esc(x)}</button>`).join('')}</div>`},
+  bind(q,root,re){root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.act=+b.dataset.p;re()});root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick[q.act]=q.w[+b.dataset.w];const n=q.a.length;for(let k=1;k<=n;k++){const j=(q.act+k)%n;if(!q.pick[j]){q.act=j;break}}re()})},
+  ready:q=>q.a.every((_,j)=>q.pick[j]),score:q=>q.a.filter((x,j)=>q.pick[j]===x).length/q.a.length,ans:q=>{let k=0;return esc(q.tx).replace(/\n/g,'<br>').replace(/□/g,()=>`<u>${esc(q.a[k++])}</u>`)}},
+ // 排順序：a 是正確順序的文字，w 是打散的塊；alt 是也算對的其他順序
+ seq:{
+  body:q=>`<ol class="sqo">${q.pick.map((w,j)=>`<li><button type="button" class="w" data-p="${j}">${esc(w.x)}</button></li>`).join('')}${q.pick.length<q.a.length?`<li class="nx">${q.pick.length?'接下來是？':'先點第一個'}</li>`:''}</ol><div class="words sqw">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button type="button" class="w" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`,
+  bind(q,root,re){root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick.push(q.w.find(w=>w.i===+b.dataset.w));re()});root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.pick.splice(+b.dataset.p,1);re()})},
+  ready:q=>q.pick.length===q.a.length,
+  score:q=>Math.max(...[q.a,...(q.alt||[])].map(a=>{const n=a.length,l=lisLen(q.pick.map(w=>a.indexOf(w.x)));return l===n?1:Math.max(0,(l-1)/(n-1))})),ans:q=>q.a.map(esc).join(q.sep==null?' → ':q.sep)}
+};
 const CARDS={
  m3:[['乘法連擊','atk',0],['除法飛輪','atk',1],['小數護盾','def',2],['分數補給','heal',3],['量尺加持','buff',4]],
  m5:[['倍數連擊','atk',0],['分數斬','atk',1],['面積盾','def',2],['小數治癒','heal',3],['體積強化','buff',4]],
@@ -1352,6 +1396,11 @@ const GSHORT={1:'小一',2:'小二',3:'小三',4:'小四',5:'小五',6:'小六',
 const W=id=>WORLDS.find(w=>w.id===id);
 const playable=w=>!!(w.set&&w.foes);
 const ukey=(w,g)=>w.set+g;
+// 守關頭目：foes 前三隻是一般怪，第 4 隻起是頭目；有兩隻以上就每天輪流
+const bossOf=w=>w.foes[3+(w.foes.length>4?dayNow()%(w.foes.length-3):0)];
+// 某一界在這個年級的單元；這個年級還沒開放就拿它最早開放的那一階（只給卡牌、招式說明用，不會出題）
+const unitsOf=(wid,g)=>{const w=W(wid);return UNITS[w.set+g]||UNITS[w.set+[3,5,7].find(x=>UNITS[w.set+x])]||[]};
+const openAt=(wid,g)=>{const w=W(wid);return playable(w)&&(g||S.grade)>=w.from};
 
 /* ---------- simulated players（電腦控制的模擬玩家） ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1375,7 +1424,7 @@ const SHOP=[
  {id:'t_tide',type:'title',name:'稱號「潮聲旅人」',cost:{gem:20,tide:5},desc:'顯示在名字前面'},
  {id:'t_boss',type:'title',name:'稱號「裂界討伐者」',cost:{gem:35},desc:'顯示在名字前面'},
  {id:'t_elite',type:'title',name:'稱號「亂界獵人」',cost:null,desc:'第一次打倒區域精英時取得，不能交換'},
- {id:'d_gt',type:'card',name:'雙科技能卡「航線算盤」',cost:{rift:2,gear:2,tide:2},desc:'齒輪界＋潮港界。遇到混合這兩界的區域精英時，開場先打掉它一格'},
+ {id:'d_gt',type:'card',name:'雙科技能卡「航線算盤」',pair:'gear+tide',cost:{rift:2,gear:2,tide:2},desc:'齒輪界＋潮港界。遇到混合這兩界的區域精英時，開場先打掉它一格'},
  {id:'x_potion',type:'use',bag:'potion',name:'療傷藥',cost:{gem:5},desc:'戰鬥中從「道具」使用，回復 35 點血量'},
  {id:'x_ether',type:'use',bag:'ether',icon:'i_gem_green',name:'回氣丹',cost:{gem:6},desc:'戰鬥中從「道具」使用，回復 12 點靈力'},
  {id:'x_seal',type:'use',bag:'seal',icon:'i_gem_sea',name:'契印石',cost:{gem:4},desc:'戰鬥中從「道具」使用，收服血量剩 25% 以下的一般怪'},
@@ -1407,6 +1456,9 @@ function monSVG(kind,c1,c2,glyph,boss,ring){
  return `<svg class="sp" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="40" ry="6" fill="#000" fill-opacity=".22"/>${halo}${body}${crown}<g ${eyeY}>${eye}${kind==='bird'?'':mouth}</g>${gl}</svg>`;
 }
 const A=n=>'assets/'+n+'.png';
+// 各界的畫面主題：由 addWorld 填（地磚、水色、戰場與對峙的背景、卡牌和攻擊特效的顏色）；沒填的世界用原本的草地
+const THEME={};
+const hexArt=(t,wid)=>{const h=(THEME[wid]||{}).hex;return (h&&h[t])||ART.hex[t]||ART.hex.g};
 const img=(n,cls,alt)=>`<img class="${cls||''}" src="${A(n)}" alt="${alt?esc(alt):''}" ${alt?'':'aria-hidden="true"'} draggable="false">`;
 function heroStage(g){g=g||S.grade;const i=ART.heroTo.findIndex(t=>g<=t);return ART.hero[i<0?ART.hero.length-1:i]}
 function heroSrc(g,pose){return A(heroStage(g)+'_'+(pose||'f'))}
@@ -1432,12 +1484,13 @@ function heroSVG(cape){cape=cape||'#ff8a3d';return `<svg class="sp" viewBox="0 0
 function petSVG(size){const star=S&&S.pet==='p_star';const s=size?` width="${size}" height="${size}"`:'';return `<svg viewBox="0 0 60 62"${s} aria-hidden="true"><line x1="30" y1="14" x2="30" y2="6" stroke="#14313a" stroke-width="2.5"/>${star?'<path d="M30 0 L32.5 4.5 L37 5 L33.5 8 L34.5 12.5 L30 10 L25.5 12.5 L26.5 8 L23 5 L27.5 4.5Z" fill="#ffcf3d" stroke="#14313a" stroke-width="1.2"/>':'<circle cx="30" cy="5" r="4" fill="#ff7b6b" stroke="#14313a" stroke-width="1.5"/>'}<path d="M9 34 L2 27 M51 34 L58 27" stroke="#14313a" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="36" r="22" fill="#9fe0d0" stroke="#14313a" stroke-width="2.5"/><ellipse cx="30" cy="42" rx="14" ry="9" fill="#e9fbf6"/><circle cx="22" cy="32" r="5.5" fill="#fff" stroke="#14313a" stroke-width="2"/><circle cx="38" cy="32" r="5.5" fill="#fff" stroke="#14313a" stroke-width="2"/><circle cx="23" cy="33" r="2.6" fill="#14313a"/><circle cx="39" cy="33" r="2.6" fill="#14313a"/><path d="M26 44 Q30 47 34 44" stroke="#14313a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="15" cy="40" r="2.5" fill="#ff9b8a" fill-opacity=".7"/><circle cx="45" cy="40" r="2.5" fill="#ff9b8a" fill-opacity=".7"/></svg>`}
 const RIFT=`<g class="rift"><path d="M40 0 L70 34 L58 52 L96 88 L84 104" stroke="#d9b8ff" stroke-width="10" stroke-opacity=".25" fill="none" stroke-linejoin="round"/><path d="M40 0 L70 34 L58 52 L96 88 L84 104" stroke="#fff3ff" stroke-width="2.5" fill="none" stroke-linejoin="round"/></g>`;
 function sceneSVG(type){
- const P2={hub:['#2a2350','#f2a65a','#4a3f6e','#e8cfa5'],gear:['#24626a','#a7d8b4','#6b5a3e','#c9a66b'],tide:['#1a5f8f','#9ad6ea','#1d6f7a','#e9d3a1'],win:['#174a59','#ffd88a','#2c6a6e','#f7d9a8'],boss:['#1d1030','#7a2e44','#3a2346','#5b3a55']}[type]||['#174a59','#9ad6ea','#2c6a6e','#e9d3a1'];
+ const P2={hub:['#2a2350','#f2a65a','#4a3f6e','#e8cfa5'],gear:['#24626a','#a7d8b4','#6b5a3e','#c9a66b'],tide:['#1a5f8f','#9ad6ea','#1d6f7a','#e9d3a1'],win:['#174a59','#ffd88a','#2c6a6e','#f7d9a8'],boss:['#1d1030','#7a2e44','#3a2346','#5b3a55']}[type]||(THEME[type]||{}).scene||['#174a59','#9ad6ea','#2c6a6e','#e9d3a1'];
  const id='s'+type+Math.random().toString(36).slice(2,6);
  let prop='';
  if(type==='hub')prop=`<g fill="#1f1a3d" fill-opacity=".75"><rect x="40" y="130" width="40" height="80"/><rect x="86" y="104" width="34" height="106"/><path d="M86 104 L103 82 L120 104Z"/><rect x="128" y="120" width="56" height="90"/><rect x="190" y="90" width="26" height="120"/><path d="M190 90 L203 64 L216 90Z"/><rect x="222" y="126" width="60" height="84"/><rect x="290" y="110" width="36" height="100"/><rect x="332" y="140" width="40" height="70"/></g><g fill="#ffcf3d" fill-opacity=".8"><rect x="96" y="120" width="5" height="7"/><rect x="108" y="140" width="5" height="7"/><rect x="140" y="140" width="5" height="7"/><rect x="160" y="160" width="5" height="7"/><rect x="198" y="110" width="5" height="7"/><rect x="236" y="146" width="5" height="7"/><rect x="300" y="130" width="5" height="7"/><rect x="342" y="156" width="5" height="7"/></g>`;
  if(type==='gear'||type==='win')prop=`<g fill="#5a4a33" fill-opacity=".55"><circle cx="330" cy="120" r="30"/><circle cx="360" cy="150" r="18"/></g><g fill="none" stroke="#5a4a33" stroke-opacity=".55" stroke-width="10" stroke-dasharray="8 8"><circle cx="330" cy="120" r="36"/><circle cx="360" cy="150" r="23"/></g>`;
  if(type==='tide')prop=`<rect x="0" y="170" width="400" height="90" fill="#16607a"/><path d="M0 178 Q25 170 50 178 T100 178 T150 178 T200 178 T250 178 T300 178 T350 178 T400 178" stroke="#bfe6ef" stroke-width="3" fill="none" stroke-opacity=".6"/><path d="M300 168 L380 168 L370 182 L310 182Z" fill="#6b3f2a"/><line x1="340" y1="168" x2="340" y2="96" stroke="#6b3f2a" stroke-width="4"/><path d="M342 100 L376 150 L342 150Z" fill="#fff6e3"/><path d="M338 104 L310 150 L338 150Z" fill="#ffcf3d"/>`;
+ if((THEME[type]||{}).prop)prop=THEME[type].prop;
  if(type==='boss')prop=`<g fill="#000" fill-opacity=".35"><path d="M0 160 L60 120 L110 150 L170 100 L230 140 L290 96 L350 132 L400 110 L400 220 L0 220Z"/></g>`;
  return `<svg class="bg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P2[0]}"/><stop offset="1" stop-color="${P2[1]}"/></linearGradient></defs><rect width="400" height="260" fill="url(#${id})"/><circle cx="300" cy="64" r="30" fill="#fff4cf" fill-opacity=".45"/><g transform="translate(150 6) scale(1.1)">${RIFT}</g><g fill="${P2[2]}" fill-opacity=".55"><path d="M20 120 Q60 104 100 118 L86 134 Q60 150 34 134Z"/><path d="M250 82 Q285 70 320 82 L310 94 Q285 108 260 94Z"/></g>${prop}<path d="M-10 214 Q90 186 200 200 Q300 186 410 212 L410 270 L-10 270Z" fill="${P2[3]}"/><path d="M-10 236 Q120 214 230 228 Q320 236 410 222 L410 270 L-10 270Z" fill="${P2[2]}" fill-opacity=".35"/></svg>`;
 }
@@ -1487,7 +1540,7 @@ function ensureWeek(){
  if(!S.week||S.week.k!==wkNow()){const snap={};for(const k in UNITS)for(const u of UNITS[k])snap[u.id]=mp(u.id);S.week={k:wkNow(),c:{},snap};S.claim=[];save()}
  if(!S.day||S.day.k!==dayNow()){S.day={k:dayNow(),c:0,got:0};save()}
 }
-const keysOf=(g,s)=>s==='m'?['m'+g]:s==='e'?['e'+g]:['m'+g,'e'+g];
+const keysOf=(g,s)=>WORLDS.filter(w=>playable(w)&&(s==='all'||s===w.set)&&UNITS[w.set+g]).map(w=>w.set+g);   // s 是科目代號，all 是這個年級開放的全部科目
 const gainOf=keys=>keys.reduce((t,k)=>t+(UNITS[k]||[]).reduce((a,u)=>a+Math.max(0,mp(u.id)-(S.week.snap[u.id]||0)),0),0);
 const weekCorrect=keys=>keys.reduce((t,k)=>t+(S.week.c[k]||0),0);
 const weekAll=()=>Object.values(S.week.c).reduce((a,b)=>a+b,0);
@@ -1580,7 +1633,7 @@ function villageScene(){
  return `<div class="vill" aria-hidden="true"><div class="vpath"></div>${b('b_birch',-3,13,38)}${b('b_tree',86,16,36)}${b('b_cottage',6,30,22)}${b('b_well',36,11,30)}${b('b_sign',48,7,36)}${b('b_carrot',58,17,40)}${b('b_cabbage',76,15,26)}${b('b_fence',57,10,30)}${b('b_flowers',33,9,6)}${b('b_barrow',2,11,4)}${b('b_stump',90,7,6)}${b('b_bush',80,9,4)}${b('b_sapling',70,6,6)}${NOVICE.mons.map((m,i)=>b(m,[44,56,66][i],[11,9,8][i],4)).join('')}</div>`;
 }
 function elitePreview(){
- const ks=Object.keys(ART.elite);if(!ks.length)return '';
+ const ks=Object.keys(ART.elite).filter(k=>!k.split('+').every(id=>playable(W(id))));if(!ks.length)return '';
  return `<div class="card2"><h3>其他世界開放後會遇到的精英</h3><div class="eprev">${ks.map(k=>{const [a,b]=k.split('+').map(W);return `<figure>${img(ART.elite[k]+'_0')}<figcaption>${esc(a.name)}＋${esc(b.name)}</figcaption></figure>`}).join('')}</div><p class="note" style="margin:6px 0 0">原型裡的世界頭目先借用這三張圖。</p></div>`;
 }
 
@@ -1618,7 +1671,7 @@ function wmModel(){
   if(best==='tide'){const coast=[[-1,0],[1,0],[0,-1],[0,1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=M.cols||ny>=M.rows)return false;let b2=ids[0],d2=99;for(const id of ids){const d=hexD([nx,ny],M.seeds[id])+(id==='city'?.6:0);if(d<d2){d2=d;b2=id}}return b2!=='tide'});if(seed||coast&&wmHash(x,y,6)<.5)t=bi.coast}
   else{if(bi.up&&wmHash(x,y,2)<bi.up)h=1;if(!seed&&bi.alt&&wmHash(x,y,3)<.25)t=bi.alt}
   if(seed&&best!=='city')h=0;
-  if(t==='hx_high')h=1;
+  if(/^hx_(high|\w+_h)$/.test(t))h=1;
   const dec=!seed&&bi.dec&&t!=='hx_rock'&&wmHash(x,y,4)<.45?bi.dec[Math.floor(wmHash(x,y,5)*bi.dec.length)]:'';
   cells.push({x,y,r:best,t,h,fl:bi.fl||'',seed,dec});
  }
@@ -1639,7 +1692,7 @@ function wmSVG(){
  for(const c of order){
   const p=G.base(c.x,c.y),cy=p.y-c.h*lift,info=c.r==='sea'?null:wmInfo(c.r),lock=info&&!info.ok;
   const fl=(c.fl+(lock?' saturate(.5) brightness(.8)':'')).trim();
-  tiles+=`<image class="hx" href="${A(c.t)}" x="${fx(p.x-hw)}" y="${fx(cy-s)}" width="${fx(w)}" height="${fx((c.t==='hx_high'?TCAM.img[2]:TCAM.img[1])*k)}" preserveAspectRatio="none"${fl?` style="filter:${fl}"`:''}/>`;
+  tiles+=`<image class="hx" href="${A(c.t)}" x="${fx(p.x-hw)}" y="${fx(cy-s)}" width="${fx(w)}" height="${fx((/^hx_(high|\w+_h)$/.test(c.t)?TCAM.img[2]:TCAM.img[1])*k)}" preserveAspectRatio="none"${fl?` style="filter:${fl}"`:''}/>`;
   if(c.dec)tiles+=`<image class="wdec" href="${A(c.dec)}" x="${fx(p.x-w*.36)}" y="${fx(cy-s*1.05)}" width="${fx(w*.72)}" height="${fx(s*1.4)}" preserveAspectRatio="xMidYMax meet"${lock?' style="filter:saturate(.5) brightness(.8)"':''}/>`;
   if(c.r!=='sea'){const top=[[p.x,cy-s],[p.x+hw,cy-s/2],[p.x+hw,cy+s/2],[p.x,cy+s],[p.x-hw,cy+s/2],[p.x-hw,cy-s/2]];(hits[c.r]=hits[c.r]||[]).push(`<polygon points="${pts(top)}"/>`)}
  }
@@ -1711,7 +1764,8 @@ const teleCost=id=>teleD(id)*TELE.k;
 function teleDay(){if(!S.tele||S.tele.k!==dayNow())S.tele={k:dayNow(),n:0};return S.tele}
 // 出一題算靈力或距離的題目；題目簡單，有兩層提示。o 是拿來比較的另一個據點
 function teleQ(id){
- const g=S.grade,w=W(id),o=id==='gear'?'tide':'gear',wo=W(o),d=teleD(id),d2=teleD(o),k=TELE.k,c=d*k,mx=mpMax();
+ const pos=x=>(WMAP.seeds[x][0]<WMAP.seeds.city[0]?-1:1)*teleD(x);
+ const g=S.grade,w=W(id),o=['gear','tide'].concat(WORLDS.map(x=>x.id)).find(x=>x!==id&&teleD(x)!==teleD(id)&&pos(x)!==pos(id)),wo=W(o),d=teleD(id),d2=teleD(o),k=TELE.k,c=d*k,mx=mpMax();
  const F=(x,y)=>`<span class="fr"><b>${x}</b><i>${y}</i></span>`,sx=x=>WMAP.seeds[x][0]<WMAP.seeds.city[0]?-1:1;
  if(g<=3){const t=R(0,2);
   if(t===0)return choice({q:`你的靈力是 ${mx} 點，傳到${esc(w.name)}據點要用掉 ${c} 點，傳過去以後還剩幾點？`,h1:'用減法：原來的靈力 − 用掉的靈力。',h2:`${mx} − ${c} = ？`,ex:`${mx} − ${c} = ${mx-c} 點`,sig:'tl3a'+id},String(mx-c),[String(mx+c),String(mx-c+1),String(mx-c-1),String(c)]);
@@ -1830,7 +1884,7 @@ function capTgt(){const T=B&&B.tac;if(!CAP.on||!T||T.o.trial)return null;return 
 const capOk=()=>(S.bag.seal||0)>0&&!!capTgt();
 function capStart(){
  const T=B.tac,tgt=capTgt();if(!tgt||!(S.bag.seal>0))return;S.bag.seal--;save();
- const kind=B.wid==='tide'?'spell':'line';let o,t=0;do{o=opQ(kind,B.g||S.grade)}while(B.seen.has(o.q.sig)&&t++<30);const q=o.q;B.seen.add(q.sig);q.uname=o.U.name;q.code=o.U.code||'';
+ const kind=(OPQ.cap||{})[B.wid]||(B.wid==='tide'?'spell':'line');let o,t=0;do{o=opQ(kind,B.g||S.grade)}while(B.seen.has(o.q.sig)&&t++<30);const q=o.q;B.seen.add(q.sig);q.uname=o.U.name;q.code=o.U.code||'';
  T.tgt=tgt;T.focus=['me',tgt];T.sk=null;T.card=null;
  ask(q,{tac:1,cap:1,tgt,unit:o.U,cname:'契印石'});tDuel(tgt);
 }
@@ -1895,7 +1949,7 @@ function newRun(wid,team){
 function mkFoe(boss){
  const w=W(B.wid),g=B.g,k=1+.6*B.team.length,base=(g-1)*10;
  let f,seg,need,weak=-1;
- if(boss){f=w.foes[3];seg=10;need=needOf(MON.bossNeed,g)}
+ if(boss){f=bossOf(w);seg=10;need=needOf(MON.bossNeed,g)}
  else{weak=R(0,UNITS[B.key].length-1);seg=segOf(UNITS[B.key][weak].id);f=w.foes[seg<=3?0:seg<=7?1:2];need=needOf(MON.need,seg)}
  return {name:f[0],kind:f[1],c1:f[2],c2:f[3],gl:f[4],art:f[5],boss:!!boss,lv:base+seg,need,max:Math.round(((boss?need-1:need)*MON.hit)*k+(boss?Math.round(MON.hit*1.5):0)),atk:boss?MON.bossAtk:Math.round(MON.atk+MON.atkSeg*seg),cmax:2,weak,spd:boss?7:8+Math.min(3,Math.floor(seg/3)),src:A(f[5]),
   weakUid:weak>=0?UNITS[B.key][weak].id:'',weakName:weak>=0?UNITS[B.key][weak].name:''};
@@ -1919,7 +1973,8 @@ function renderQ(){
   body+=`<div class="opl" id="ol" role="slider" tabindex="0" aria-label="數線落點，用左右鍵移動" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${q.inp}"><div class="olbar"></div>${tk}<div class="olm" style="left:${pc(q.inp)}"></div></div><div class="olb"><button data-d="-1" aria-label="往左一格">◀</button><span class="olv" id="olv">${q.lab(q.inp)}${q.unitTxt?' '+q.unitTxt:''}</span><button data-d="1" aria-label="往右一格">▶</button></div>`}
  if(q.t==='s')body+=`<div class="ops"><div class="slots">${[...q.a].map((_,j)=>{const w=q.pick[j];return `<button class="slot${w?' on':''}" data-p="${j}" ${w?'':'disabled'} aria-label="第 ${j+1} 格${w?'：'+esc(w.x):'，空的'}">${w?esc(w.x):''}</button>`}).join('')}</div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w en" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div></div>`;
  if(q.t==='o')body+=`<div class="line"><div class="words" id="ln">${q.pick.map((w,j)=>`<button class="w" data-p="${j}">${esc(w.x)}</button>`).join('')}</div></div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`;
- const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'||q.t==='l'||q.t==='s'?`<button id="ok" class="go">${q.t==='o'?'確定':'出招'}</button>`:''}</div>`;
+ const X=QT[q.t];if(X)body+=`<div class="qt qt-${q.t}">${X.body(q)}</div>`;
+ const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'||q.t==='l'||q.t==='s'||X?`<button id="ok" class="go">${q.t==='o'?'確定':'出招'}</button>`:''}</div>`;
  const hints=q.hint?`<div class="hint">${[q.h1,q.h2,q.h3||(q.t==='c'?GAME.pet+'幫你刪掉了兩個錯的選項。':q.t==='o'?`開頭是：${esc(q.a.slice(0,2).join(' '))} …`:'')].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','例題','步驟'][i]}：</b>${h}</p>`).join('')}<p style="color:#8a6d1c;font-size:13px">用了提示一樣能出招，但這題不算進精熟度。</p></div>`:'';
  const qs0=$('#qs'),sy=qs0?qs0.scrollTop:0,hUp=q._hs!=null&&q.hint>q._hs;q._hs=q.hint;
  p.innerHTML=head+`<div class="qs" id="qs">${qtxt}${hints}</div><div class="qa"><i class="qmore" aria-hidden="true">▼ 往下看完題目</i>${body}${tools}</div>`;p.classList.add('qp');p.classList.remove('done');
@@ -1938,6 +1993,7 @@ function renderQ(){
   $('#ok').onclick=()=>judge(q.inp)}
  if(q.t==='s'){p.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(q.pick.length<q.a.length){q.pick.push(q.w.find(w=>w.i===+b.dataset.w));renderQ()}});p.querySelectorAll('.slot[data-p]').forEach(b=>b.onclick=()=>{const j=+b.dataset.p;if(q.pick[j]){q.pick.splice(j,1);renderQ()}});$('#ok').onclick=()=>{if(q.pick.length===q.a.length)judge(q.pick.map(w=>w.x))}}
  if(q.t==='o'){p.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick.push(q.w.find(w=>w.i===+b.dataset.w));renderQ()});p.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.pick.splice(+b.dataset.p,1);renderQ()});$('#ok').onclick=()=>{if(q.pick.length===q.w.length)judge(q.pick.map(w=>w.x))}}
+ if(X){X.bind(q,p.querySelector('.qt'),renderQ);$('#ok').onclick=()=>{if(X.ready&&!X.ready(q))return toast('還沒填完','每一格都要填');judge(q.pick)}}
  $('#hb').onclick=()=>{if(q.hint<3){q.hint++;if(q.hint===3&&q.t==='c'){q.gone=SH(q.ch.map((_,i)=>i).filter(i=>i!==q.a)).slice(0,2)}renderQ()}};
  if(canSpeak)$('#sp').onclick=()=>q.say?speak(q.say,'en-US'):speak(plain(q.q),'zh-TW');
 }
@@ -1955,9 +2011,10 @@ function judge(v,timeout){
  else if(q.t==='o')ok=v.join(' ')===q.a.join(' ');
  else if(q.t==='l'){const d=Math.abs(v-q.a);q.r=d===0?1:d>=OPQ.line.miss?0:Math.max(0,1-d*OPQ.line.step);ok=q.r>0}
  else if(q.t==='s'){let m=0;for(let i=0;i<q.a.length;i++)if(v[i]===q.a[i])m++;q.r=m/q.a.length;ok=q.r>0}
+ else if(QT[q.t]){q.r=Math.round(QT[q.t].score(q)*1000)/1000;ok=q.r>0}
  // full：整題都對（算進精熟度、連對）；操作題部分對時 ok 是「有打中」，威力照比例（12-23a）
  const full=q.r==null?ok:q.r===1;
- const secs=(Date.now()-q.t0)/1000,fast=full&&secs<=(q.t==='o'||q.t==='s'?15:10);
+ const secs=(Date.now()-q.t0)/1000,fast=full&&secs<=(QT[q.t]?20:q.t==='o'||q.t==='s'?15:10);
  const ctx=B.ctx;
  if(!ctx.ward){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(full)st.c++;if(full&&!q.hint)st.clean++;
   const m=S.mast[q.uid]||(S.mast[q.uid]={streak:0,c:0,t:0});m.t++;if(full){if(crackOf(m))setTimeout(()=>toast('裂痕修好了',`「${q.uname}」的星星亮回來了`),700);m.last=Date.now();m.c++;if(!q.hint)m.streak++}else m.streak=0;
@@ -1967,9 +2024,9 @@ function judge(v,timeout){
   if(!full&&q.bi!=null&&ctx.unit&&ctx.unit.back){ctx.unit.back(q.bi);B.seen.delete(q.sig)}}
  const p=$('#panel');if(!p)return;
  if(q.t==='c'){p.querySelectorAll('.ch').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('ok');else if(i===v)b.classList.add('no')})}
- p.querySelectorAll('.pad button,.w,#ok,#hb,.olb button,.slot').forEach(b=>b.disabled=true);
+ p.querySelectorAll('.pad button,.w,#ok,#hb,.olb button,.slot,.qt button').forEach(b=>b.disabled=true);
  if(q.t==='l'){const ol=$('#ol');if(ol&&q.r!==1){const k=document.createElement('div');k.className='olok';k.style.left=(q.a/q.n*100).toFixed(3)+'%';ol.appendChild(k)}}
- const ansTxt=q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
+ const ansTxt=QT[q.t]?QT[q.t].ans(q):q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
  if(ok&&ctx.tac&&!ctx.cap){tacHit(ctx);tAtkFx(ctx)}
  if(ok&&ctx.wb){wbHit(ctx);const fo=$('#foe');if(fo){fo.style.position=fo.style.position||'relative';atkFx(fo,'50%','45%',Math.max(90,Math.min(200,(fo.offsetWidth||240)*.6)),ctx,0)}}
@@ -1995,7 +2052,7 @@ function pop(where,txt,color){const st=$('#stage');if(!st)return;const el=docume
 function toast(h,s){const el=document.createElement('div');el.className='toast';el.innerHTML=h+(s?`<small>${s}</small>`:'');app.appendChild(el);setTimeout(()=>el.remove(),1800)}
 /* ---------- 區域精英 ---------- */
 function eliteDay(){if(!S.eliteDay||S.eliteDay.k!==dayNow())S.eliteDay={k:dayNow(),n:0};return S.eliteDay}
-function eliteFresh(){if(S.elite&&S.elite.k!==dayNow())S.elite=null;return S.elite}
+function eliteFresh(){if(S.elite&&(S.elite.k!==dayNow()||!openAt(S.elite.a)||!openAt(S.elite.b)))S.elite=null;return S.elite}
 function eliteLv(e){const g=S.grade,lv=[e.a,e.b].flatMap(id=>UNITS[ukey(W(id),g)].map(u=>qLv(g,u.id)));return Math.round(lv.reduce((x,y)=>x+y,0)/lv.length)+MON.elite.lvPlus}
 function makeElite(aId,bId){
  // 外型：兩個世界的宿敵合體，名字各取一半，身上有兩個世界顏色的裂縫光
@@ -2028,7 +2085,7 @@ function result(win,left){
 /* ---------- 世界頭目 ---------- */
 function wbStart(){
  clearTimers();wbTick();
- const g=S.grade,keys=['m'+g,'e'+g];for(const k of keys)for(const u of UNITS[k])if(u.back)used[u.id]=[];
+ const g=S.grade,keys=keysOf(g,'all');for(const k of keys)for(const u of UNITS[k])if(u.back)used[u.id]=[];
  B={mode:'wb',g,keys,qn:0,qmax:8,combo:0,best:0,dmg:0,others:0,correct:0,total:0,hints:0,stats:{},seen:new Set(),exp:0,q:null,team:[]};
  wbRender(`${WBOSS[S.wb.i][0]}正在攻擊${GAME.city}！一共 8 題，答對就打它一下，連續答對傷害更高。`);
 }
@@ -2103,16 +2160,16 @@ function squad(){
 /* ---------- 排行榜 ---------- */
 let RK=null;
 function rank(){
- if(!RK)RK={g:S.grade,s:'all',m:'gain'};
+ if(!RK)RK={g:S.grade,s:'all',m:'gain'};if(RK.s!=='all'&&!keysOf(RK.g,RK.s).length)RK.s='all';
  const {g,s,m}=RK,keys=keysOf(g,s);
- const r=rng(wkNow()*1000+g*10+(s==='m'?1:s==='e'?2:0)+(m==='gain'?5:0)),f=weekFrac();
+ const r=rng(wkNow()*1000+g*10+(s==='all'?0:s==='m'?1:s==='e'?2:s.charCodeAt(0))+(m==='gain'?5:0)),f=weekFrac();
  const rows=BOTS.filter(b=>b.g===g).map(b=>({b,v:m==='gain'?Math.floor(r()*140*f):Math.floor(r()*b.rate*1.6*f*(s==='all'?1:.55))}));
  const mineV=m==='gain'?gainOf(keys):weekCorrect(keys);
  if(g===S.grade||mineV>0)rows.push({me:1,v:mineV});
  rows.sort((a,b)=>b.v-a.v);
  const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
  shell(`<div class="sec"><h2>排行榜</h2>
- ${seg('rg',[[3,'小三'],[5,'小五'],[7,'國一']],g)}${seg('rs',[['all','全部'],['m','數學'],['e','英語']],s)}${seg('rm',[['gain','本週進步最多'],['c','本週答對題數']],m)}
+ ${seg('rg',[[3,'小三'],[5,'小五'],[7,'國一']],g)}${seg('rs',[['all','全部'],...WORLDS.filter(w=>playable(w)&&g>=w.from).map(w=>[w.set,w.short||w.subj])],s)}${seg('rm',[['gain','本週進步最多'],['c','本週答對題數']],m)}
  <div class="card2">${rows.slice(0,12).map((x,i)=>`<div class="rk ${x.me?'mine':''}"><span class="n">${i+1}</span>${x.me?av(S.name,'#e0702a'):av(x.b.name,x.b.col)}<span class="grow">${x.me?esc(fullName())+' <span class="bot me-tag">你</span>':botLabel(x.b)}</span><span class="v">${x.v}${m==='gain'?' 分':' 題'}</span></div>`).join('')}</div>
  <p class="note">${m==='gain'?'「進步最多」看的是這週各單元精熟度一共提升了多少，不只看答對幾題。':'答對題數只算這一週。'}排行榜依年級分開，其他玩家的分數是電腦模擬的。</p></div>`,'rank');
  [['rg','g',Number],['rs','s',String],['rm','m',String]].forEach(([id,k,cv])=>$('#'+id).querySelectorAll('button').forEach(b=>b.onclick=()=>{RK[k]=cv(b.dataset.v);rank()}));
@@ -2124,16 +2181,19 @@ function canPay(c){if(!c)return false;return Object.entries(c).every(([k,v])=>ha
 function pay(c){for(const [k,v] of Object.entries(c)){if(k==='gem')S.gem-=v;else S.mat[k]-=v}}
 const equipped=it=>it.type==='card'?true:it.type==='cape'?S.cape===it.color:it.type==='title'?S.title===it.id:S.pet===it.id;
 function equip(it,on){if(it.type==='card')return;if(it.type==='cape')S.cape=on?it.color:'';else if(it.type==='title')S.title=on?it.id:'';else S.pet=on?it.id:''}
-const walletHtml=()=>`<div class="wallet"><span>${img(ART.cost.gem,'ico')}${GAME.gem} <b>${S.gem}</b></span><span>${img(ART.cost.gear,'ico')}齒輪零件 <b>${have('gear')}</b></span><span>${img(ART.cost.tide,'ico')}潮汐貝殼 <b>${have('tide')}</b></span><span>${img(ART.cost.rift,'ico')}裂晶 <b>${have('rift')}</b></span></div>`;
+const matW=()=>WORLDS.filter(w=>playable(w)&&(openAt(w.id)||have(w.id)));   // 有素材可以拿的世界
+const walletHtml=()=>`<div class="wallet"><span>${img(ART.cost.gem,'ico')}${GAME.gem} <b>${S.gem}</b></span>${matW().map(w=>`<span>${img(ART.cost[w.id],'ico')}${esc(w.mat)} <b>${have(w.id)}</b></span>`).join('')}<span>${img(ART.cost.rift,'ico')}裂晶 <b>${have('rift')}</b></span></div>`;
+let XCH={a:'gear',b:'tide'};   // 素材互換：拿哪一種（a）換哪一種（b）
 function shop(){
  shell(`<div class="sec"><h2>交易所</h2>${walletHtml()}
  <p class="note" style="margin:8px 0 12px">交易所只收遊戲裡的${GAME.gem}和素材，沒有任何現實金錢，也不能儲值。${GAME.gem}和素材靠打倒宿敵、完成任務取得；裂晶只有區域精英會掉。</p>
  <div class="shop">${SHOP.map(it=>{const own=S.own.includes(it.id),eq=own&&equipped(it);return `<div class="item"><span class="ib">${img(it.id==='t_elite'?'i_rift':it.icon||ART.shop[it.type],'',)}${it.type==='cape'?`<i style="background:${it.color}"></i>`:''}</span><b>${it.name}</b><small>${it.desc}</small><small>${it.type==='use'?`背包裡有 ${S.bag[it.bag]||0} 個・需要：${costTxt(it.cost)}`:own?'已擁有':it.cost?'需要：'+costTxt(it.cost):'打倒區域精英後取得'}</small><button class="btn2 ${own?'alt':''}" data-i="${it.id}" ${(!own&&!canPay(it.cost))||(own&&it.type==='card')?'disabled':''}>${own?(it.type==='card'?'已合成':eq?'卸下':'裝備'):it.type==='card'?'合成':'交換'}</button></div>`}).join('')}</div>
  <h2 style="margin:18px 0 10px">素材互換</h2>
- <div class="card2"><div class="row"><span class="grow">3 個齒輪零件 → 1 個潮汐貝殼</span><button class="btn2" id="x1" ${have('gear')<3?'disabled':''}>換</button></div><div class="row" style="margin-top:8px"><span class="grow">3 個潮汐貝殼 → 1 個齒輪零件</span><button class="btn2" id="x2" ${have('tide')<3?'disabled':''}>換</button></div></div></div>`,'shop');
+ <div class="card2 xch"><div class="row"><span>3 個</span><select id="xa" aria-label="拿哪一種素材去換">${matW().map(w=>`<option value="${w.id}" ${XCH.a===w.id?'selected':''}>${esc(w.mat)}（有 ${have(w.id)}）</option>`).join('')}</select><span>→ 1 個</span><select id="xb" aria-label="換成哪一種素材">${matW().map(w=>`<option value="${w.id}" ${XCH.b===w.id?'selected':''}>${esc(w.mat)}</option>`).join('')}</select></div><button class="btn2" id="x1" style="width:100%;margin-top:8px" ${have(XCH.a)<3||XCH.a===XCH.b?'disabled':''}>換</button></div></div>`,'shop');
  app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const it=SHOP.find(x=>x.id===b.dataset.i);if(it.type==='use'){if(canPay(it.cost)){pay(it.cost);S.bag[it.bag]=(S.bag[it.bag]||0)+1;toast('交換成功',it.name+'放進背包了')}}else if(S.own.includes(it.id))equip(it,!equipped(it));else if(canPay(it.cost)){pay(it.cost);S.own.push(it.id);equip(it,true);toast('交換成功',it.name)}save();const y=$('#view').scrollTop;shop();$('#view').scrollTop=y});
- $('#x1').onclick=()=>{if(have('gear')>=3){S.mat.gear-=3;S.mat.tide=have('tide')+1;save();shop()}};
- $('#x2').onclick=()=>{if(have('tide')>=3){S.mat.tide-=3;S.mat.gear=have('gear')+1;save();shop()}};
+ const xre=()=>{const y=$('#view').scrollTop;shop();$('#view').scrollTop=y};
+ $('#xa').onchange=e=>{XCH.a=e.target.value;xre()};$('#xb').onchange=e=>{XCH.b=e.target.value;xre()};
+ $('#x1').onclick=()=>{const {a,b}=XCH;if(a!==b&&have(a)>=3){S.mat[a]-=3;S.mat[b]=have(b)+1;save();xre()}};
 }
 
 /* ---------- 野外地圖：自由走動和遭遇戰 ---------- */
@@ -2153,7 +2213,7 @@ const FOBJ={
   // 東方城鎮：建築用斜角素材（ISOART），腳下對齊格子。門口只能朝畫面左下（+y）或右下（+x），flip:1 左右翻面；
   // 建築都放在路的左上側，門口朝向道路或廣場
   {n:'c_pagoda',b:[15,14,3,3],act:'guild'},
-  {n:'c_hall',b:[20,13,3,3],act:'forge',say:'工坊主：「機巧界的路還在修，國中以後才會開放。先去齒輪界和潮港界練練手吧。」'},
+  {n:'c_hall',b:[20,13,3,3],act:'forge',say:'工坊主：「出城門的大路通往各個世界，挑一個先練練手吧。機巧界要到國中才開放。」'},
   {n:'c_shop',flip:1,b:[10,18,3,3],act:'shop'},
   {n:'b_board',x:19.9,by:19,w:2,b:[20,19,2,1],act:'wb'},
   {n:'b_well',x:10.9,by:22,w:1.2,b:[11,22,1,1],act:'talk',id:'well',say:'井邊的告示寫著：「在野外受了傷，回到交界城就會恢復。戰鬥中站到戰場最左邊那排石板撤退格才能逃跑。」'},
@@ -2168,7 +2228,7 @@ const FOBJ={
   // 北邊住宅區：房子面向第 10–11 列的大路或第 6 行的路
   {n:'c_house2',b:[1,6,3,4],act:'talk',say:'門上貼著：「越界者之家，歡迎回來休息。」'},
   {n:'c_shop2',flip:1,b:[8,6,3,3]},
-  {n:'c_temple',b:[12,6,3,3],act:'talk',say:'書院裡傳來念英文單字的聲音：apple、banana、cat……'},
+  {n:'c_temple',b:[12,6,3,3],act:'talk',say:'書院裡傳來念書的聲音：「床前明月光……」過一會兒又變成：「apple、banana、cat……」'},
   {n:'c_pond',b:[21,3,3,4],act:'talk',say:'池邊的木牌：「蓮花的英文是 lotus，青蛙是 frog。」'},
   {n:'c_house2',flip:1,b:[27,6,4,3]},
   {n:'c_cherry',b:[4,2,1,1]},
@@ -2305,7 +2365,7 @@ function enterWorld(wid,cost){
  for(let i=0;i<FIELD.mons;i++)spawnMon();
  chestSpawn();
  const w=W(wid);
- F.msg=`你走進了${esc(w.name)}。草叢裡的${esc(w.foe)}都看得到，走過去碰到就開打。打贏 ${FIELD.wins} 場就能打開北邊的結界，往南走出去就回${GAME.city}。`+(MECH[wid]?`<br>這裡有${MECH[wid].map(m=>m.name).join('、')}：拖曳它，或點地上的刻度盤，就會轉動，把斷掉的路接起來。`:'')+(cost?`<br>傳送陣用掉 ${cost} 點靈力。`:cost===0?'<br>算對了傳送陣的題目，這次傳送不耗靈力。':'');
+ F.msg=`你走進了${esc(w.name)}。草叢裡的${esc(w.foe)}都看得到，走過去碰到就開打。打贏 ${FIELD.wins} 場就能打開北邊的結界，往南走出去就回${GAME.city}。`+(MECH[wid]?`<br>這裡有${MECH[wid].map(m=>m.name).join('、')}：${MECH[wid].some(m=>m.k==='pads')?'先看石碑上的提示，再照順序一塊一塊停在石板上，橋就會浮出來。':'拖曳它，或點地上的刻度盤，就會轉動，把斷掉的路接起來。'}`:'')+(cost?`<br>傳送陣用掉 ${cost} 點靈力。`:cost===0?'<br>算對了傳送陣的題目，這次傳送不耗靈力。':'');
  show('map');
 }
 function backToField(msg){if(!F||F.map==='town'||!B){show('map');return}F.run=B;F.busy=false;F.msg=msg||'';show('map')}
@@ -2479,14 +2539,14 @@ function groundModel(M,id,gskip){
  const ch=(x,y)=>{if(x>=0&&y>=0&&x<Wd&&y<H){const c=M[y][x];if(farm.has(x+','+y))return 'f';if(c!=='#')return c;if(gskip&&gskip.has(x+','+y))return '.';return raisedW(M,x,y)?'W':'O'}return ext.get(x+','+y)||'O'};
  const wet=c=>c==='~'||sea&&c==='O',grassy=c=>c===','||c===';'||!sea&&c==='O',stone=c=>c==='.'||c===':'||c==='='||c==='-'||c==='f';
  const land=c=>!wet(c)&&c!=='W';
- const OUT={town:['t_grass','rgba(14,44,20,.3)'],gear:['t_grass2','rgba(44,34,14,.34)'],tide:['t_water',null]}[id]||['t_grass',null];
+ const TH=THEME[id]||{},OUT={town:['t_grass','rgba(14,44,20,.3)'],gear:['t_grass2','rgba(44,34,14,.34)'],tide:['t_water',null]}[id]||TH.out||['t_grass',null];
  // 沙路不分直橫都用同一張純沙地（t_sand），和草地交界由程式畫邊；菜圃是 t_soil
- const TX={'.':'t_cobble',':':'t_cobble2',',':'t_grass',';':'t_grass2','=':'t_sand','-':'t_sand','|':'t_cobble2','f':'t_soil'};
+ const TX={'.':'t_cobble',':':'t_cobble2',',':'t_grass',';':'t_grass2','=':'t_sand','-':'t_sand','|':'t_cobble2','f':'t_soil'};Object.assign(TX,TH.tx||{});
  // 草地每格隨機轉向、深草混一些淺草，遠看不會排成一格一格的格子花紋
  const hsh=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return (h^(h>>>16))>>>0};
- const WILD=id==='gear'?'rgba(16,64,24,.2)':id==='tide'?'rgba(10,60,70,.22)':null;
- const look=(c,x,y)=>{const h=hsh(x,y),rot=h&3;if(c==='O'||c==='W'){const t=OUT[0];return {t,ov:OUT[1],rot:t==='t_water'?0:rot}}const inM=x>=0&&y>=0&&x<Wd&&y<H;let t=TX[c]||'t_cobble';if(c===';'&&(h>>>3)%5<3)t='t_grass';return {t,ov:inM&&(c===','||c===';')?WILD:null,rot:grassy(c)?rot:0}};
- const G=id==='gear'?'104,140,64':'112,160,74';
+ const WILD=id==='gear'?'rgba(16,64,24,.2)':id==='tide'?'rgba(10,60,70,.22)':TH.wild||null;
+ const look=(c,x,y)=>{const h=hsh(x,y),rot=h&3;if(c==='O'||c==='W'){const t=OUT[0];return {t,ov:OUT[1],rot:t==='t_water'?0:rot}}const inM=x>=0&&y>=0&&x<Wd&&y<H;let t=TX[c]||'t_cobble';if(c===';'&&(h>>>3)%5<3)t=TX[','];return {t,ov:inM&&(c===','||c===';')?WILD:null,rot:grassy(c)?rot:0}};
+ const G=id==='gear'?'104,140,64':TH.edge||'112,160,74';
  const N=[[0,-1],[1,0],[0,1],[-1,0]];// 上 右 下 左
  const cells=[],bars=[];
  for(let y=-P;y<H+P;y++)for(let x=-P;x<Wd+P;x++){const c=ch(x,y);
@@ -2503,7 +2563,7 @@ function groundModel(M,id,gskip){
   }
   cells.push({x,y,t:lk.t,ov:lk.ov,e,rot:lk.rot});
  }
- return {Wd,H,P,G,cells,bars,out:OUTC[id]||'#557a3c'};
+ return {Wd,H,P,G,wt:TH.water||'t_water',cells,bars,out:OUTC[id]||'#557a3c'};
 }
 // 地面畫在一張畫布上（螢幕座標、斜角投影），整張一起畫，格子之間不會有縫
 const GIMG={};
@@ -2517,7 +2577,7 @@ const GMG=140;// 畫布比地圖框多出去的邊
 function paintGround(){
  const g=F.gm,wd=$('#wd');if(!g||!wd)return;
  if(/jsdom/i.test(navigator.userAgent||''))return;// 測試環境沒有畫布
- const names=[...new Set(g.cells.map(c=>c.t).concat(['t_water']))],imgs=names.map(gImg);
+ const names=[...new Set(g.cells.map(c=>c.t).concat([g.wt]))],imgs=names.map(gImg);
  const go=()=>{if(F.gm!==g||!wd.isConnected)return;
   const cols=g.Wd+2*g.P,rows=g.H+2*g.P,T=Math.max(24,Math.min(48,Math.floor(Math.sqrt(9e6/(cols*rows))))),off=document.createElement('canvas');off.width=cols*T;off.height=rows*T;
   const o=off.getContext('2d');if(!o)return;o.imageSmoothingEnabled=false;
@@ -2528,7 +2588,7 @@ function paintGround(){
    if(c.wa){const w=c.wa,any=w.ld.some(v=>v);
     if(any){o.save();rr(X,Y,T,T,R,w.r);o.clip();w.rc.forEach((col,i)=>{if(!col)return;o.fillStyle=col;if(i===0)o.fillRect(X,Y,T,T/2);if(i===1)o.fillRect(X+T/2,Y,T/2,T);if(i===2)o.fillRect(X,Y+T/2,T,T/2);if(i===3)o.fillRect(X,Y,T/2,T)});o.restore()}
     o.save();const b=w.ld.map(v=>v?rim:0);if(any){rr(X+b[3],Y+b[0],T-b[1]-b[3],T-b[0]-b[2],R-rim,w.r);o.clip()}
-    o.drawImage(GIMG.t_water,X,Y,T,T);o.restore();
+    o.drawImage(GIMG[g.wt],X,Y,T,T);o.restore();
     // 內凹的角：岸邊在這裡收成圓弧，水池不會一階一階
     (w.f||[]).forEach((col,k)=>{if(!col)return;const cx=k===1||k===2?X+T:X,cy=k>1?Y+T:Y,sx=k===1||k===2?-1:1,sy=k>1?-1:1,r=15;
      o.beginPath();o.moveTo(cx,cy);o.lineTo(cx+r*sx,cy);o.arcTo(cx,cy,cx,cy+r*sy,r);o.closePath();o.fillStyle=col;o.fill()})}
@@ -2578,7 +2638,7 @@ function mapView(){
    return h}
   const fp=o.b?{cx:o.b[0]+o.b[2]/2-.5,cy:o.b[1]+o.b[3]/2-.5,fx:o.b[0]+o.b[2]-.5,fy:o.b[1]+o.b[3]-.5}:{cx:o.x+o.w/2-.5,cy:o.by,fx:o.x+o.w/2-.5,fy:o.by};
   if(o.act)hits.push({o,i});
-  const src=A(o.boss?w.foes[3][5]:o.n);
+  const src=A(o.boss?bossOf(w)[5]:o.n);
   if(o.gate){// 城門嵌在城牆裡：沿著牆的斜線站好
    const g=o.gate,L=isoPos(g[0]-.5,g[2]),R=isoPos(g[1]+.5,g[2]),gw=R.x-L.x;
    return `<img class="ob gate" data-oi="${i}" src="${src}" alt="" aria-hidden="true" draggable="false" style="left:${L.x.toFixed(1)}px;width:${gw.toFixed(1)}px;bottom:${(WH-L.y-TS*.05).toFixed(1)}px;transform:skewY(${(Math.atan2(ISO.b,ISO.a)*180/Math.PI).toFixed(2)}deg);z-index:${zOf(g[1]+.5,g[2])+2}">`}
@@ -2592,7 +2652,7 @@ function mapView(){
  // 每個建築和擺設腳下的影子（畫在地面層，自動變成菱形）
  const fps=(FOBJ[id]||[]).filter(o=>o.b&&(o.n||o.boss)&&!o.gate&&!o.edge&&!ISOART[o.n]).map(o=>{const pad=o.w>=2.5?-.08:.12;return `<i class="fp" style="left:${((o.b[0]+pad)*TS).toFixed(1)}px;top:${((o.b[1]+pad)*TS).toFixed(1)}px;width:${((o.b[2]-2*pad)*TS).toFixed(1)}px;height:${((o.b[3]-2*pad)*TS).toFixed(1)}px"></i>`}).join('');
  const gskip=new Set();(FOBJ[id]||[]).forEach(o=>{if(o.gate)for(let x=o.gate[0];x<=o.gate[1];x++)gskip.add(x+','+Math.round(o.gate[2]))});
- const NPCSPR={gear:[SCHOOLS.gear.npc,'none',`${SCHOOLS.gear.master}<em>${SCHOOLS.gear.name}</em>`],tide:[SCHOOLS.tide.npc,'none',`${SCHOOLS.tide.master}<em>${SCHOOLS.tide.name}</em>`],quest:['npc_guild','none','冒險公會接待<em>委託</em>']};
+ const NPCSPR={...Object.fromEntries(Object.entries(SCHOOLS).map(([k,c])=>[k,[c.npc,'none',`${c.master}<em>${c.name}</em>`]])),quest:['npc_guild','none','冒險公會接待<em>委託</em>']};
  const mk=(FOBJ[id]||[]).filter(o=>o.npc).map(o=>{const [sp,fl,tag]=NPCSPR[o.npc],p=isoPos(o.b[0],o.b[1]);return `<div class="ac npc" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;z-index:${zOf(o.b[0],o.b[1])+3}"><img src="${A(sp)}" alt="" aria-hidden="true" draggable="false" style="filter:${fl}"><span class="nt">${tag}</span></div>`}).join('');
  const ac=(cls,src,tag)=>`<div class="ac ${cls}"><img src="${src}" alt="" aria-hidden="true" draggable="false">${tag?`<span class="nt">${tag}</span>`:''}</div>`;
  const acts=ac('me" id="hero',heroSrc(S.grade,heroPose()))+PARTY.map(b=>ac('fol',heroSrc(b.g,'f'),`${esc(b.name)}<em>電腦控制</em>`)).join('')+F.bots.map(x=>ac('bt',heroSrc(x.b.g,x.d),`${esc(x.b.name)}<em>電腦控制</em>`)).join('');
@@ -2664,7 +2724,7 @@ function fieldTick(){
  }
  if(F.mv&&now-F.mv>=90){F.mv=0;F.walk=0;drawActors()}   // 停下來：身體回正、換回站姿
  if(F.chest&&F.chestLock&&Math.hypot(F.chest.x-F.x,F.chest.y-F.y)>1.1)F.chestLock=0;
- promptTick();
+ padTick();promptTick();
  if(F.map!=='town'&&now>(F.calm||0)){const m=F.mons.find(m=>!(m.elite&&!eliteFresh())&&Math.hypot(m.x-F.x,m.y-F.y)<.75);if(m)return engage(m)}
 }
 function moveHero(v,dt){
@@ -2717,6 +2777,7 @@ function actTip(o){
  if(k==='quest')return ['要和冒險公會接待說話嗎？','說話'];
  if(k==='sign')return ['要看告示牌嗎？','查看'];
  if(k==='boss')return ['要上前面對守關頭目嗎？','上前'];
+ if(k==='pads')return ['要看石碑上的提示嗎？','查看'];
  if(k==='relic')return ['要看看界痕石嗎？','查看'];
  if(k==='talk')return sayer?[`要和${esc(sayer)}說話嗎？`,'說話']:['要看看這裡嗎？','查看'];
  return ['要互動嗎？','好'];
@@ -2768,8 +2829,9 @@ function doAct(o){
  if(o.act==='master')return masterTalk(o.sid);
  if(o.act==='quest')return dlg(`<b>冒險公會接待</b>：「歡迎！這裡可以接委託，做完會自動領獎。一次最多接 3 個。」`,[['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
  if(o.act==='sign')return dlg(`告示牌：「草叢裡的${esc(w.foe)}看得到也躲得開，碰到才會開打。打贏 ${FIELD.wins} 場，北邊的結界就會打開，守關頭目在最裡面。往南走出去就回${GAME.city}。」`);
+ if(o.act==='pads'){const m=F.pads;if(!m)return;return dlg(m.open?`石碑上的字亮著：<b>${m.st.it.map(esc).join(m.st.sep||' → ')}</b><br>${m.st.ex||''}`:`石碑上刻著：「${esc(m.st.q)}」<br>照順序停在石板上，石板就會亮（目前 ${m.at}/${m.st.it.length}）。順序錯了會全部暗掉，可以一直重試。`)}
  if(o.act==='relic'){S.relic=S.relic||{};if(S.relic[F.map]===dayNow())return dlg('界痕石今天已經亮過了，明天再來看看。');S.relic[F.map]=dayNow();S.gem+=MECHA.relic.gem;const up=gainExp(MECHA.relic.exp);save();hud();return dlg(`界痕石亮了起來：獲得 ${MECHA.relic.gem} ${GAME.gem}、${MECHA.relic.exp} 經驗值。${up?'你升級了！':''}<br>每個界的界痕石每天可以拿一次。`)}
- if(o.act==='boss'){const f=w.foes[3];return dlg(`守關頭目「${esc(f[0])}」（Lv ${(B.g-1)*10+10}）擋在前面，大約要答對 ${needOf(MON.bossNeed,B.g)} 題才打得倒。`,[['開戰',()=>fight(mkFoe(true))],['先不要']])}
+ if(o.act==='boss'){const f=bossOf(w);return dlg(`守關頭目「${esc(f[0])}」（Lv ${(B.g-1)*10+10}）擋在前面，大約要答對 ${needOf(MON.bossNeed,B.g)} 題才打得倒。`,[['開戰',()=>fight(mkFoe(true))],['先不要']])}
 }
 function botTalk(bt){
  const b=bt.b;bt.d=poseOf(F.x-bt.x,F.y-bt.y);drawActors();
@@ -2837,11 +2899,13 @@ const MECHA={
  ms:280,         // 每轉 90 度（滑一格）的動畫毫秒（減少動態時不跑動畫）
  drag:.8,        // 拖滑筏時手指在地圖上移動幾格算滑一格
  dialR:.6,       // 站在刻度盤上（離它幾格內）才跳「轉動」提示，路過旁邊不會一直跳
+ padExp:8,        // 石板機關第一次全亮的經驗值（每次進這一界一次）
+ padMiss:3,       // 石板順序錯幾次就提示開頭
  relic:{gem:3,exp:12}  // 界痕石：每天每個界一次的獎勵
 };
 function mechInit(){
- if(!F||F.mech!==undefined&&F.mechMap===F.map)return;F.mechMap=F.map;F.mech={};
- for(const d of MECH[F.map]||[])F.mech[d.id]={d,v:d.k==='turn'?d.r:d.p,a:d.k==='turn'?d.r:d.p,mv:0,dir:1,prev:null};
+ if(!F||F.mech!==undefined&&F.mechMap===F.map)return;F.mechMap=F.map;F.mech={};padInit();
+ for(const d of (MECH[F.map]||[]).filter(d=>d.k!=='pads'))F.mech[d.id]={d,v:d.k==='turn'?d.r:d.p,a:d.k==='turn'?d.r:d.p,mv:0,dir:1,prev:null};
  mechMap();
 }
 // 機關停在 v 的時候佔哪些格
@@ -2858,9 +2922,32 @@ function mechMap(){
  for(const id in F.mech){const m=F.mech[id];
   if(m.mv){for(const [x,y] of mechSweep(m))if(!mo.has(x+','+y))mo.set(x+','+y,2)}else for(const [x,y] of mechCells(m))mo.set(x+','+y,1);
   if(m.d.k==='turn')mo.set(m.d.p.join(','),1)}
+ if(F.pads&&F.pads.open)for(const c of F.pads.d.cells)mo.set(c.join(','),1);
 }
+/* ----- 順序石板（12-24a）-----
+ 地上幾塊石板各刻著一段文字，照正確的順序一塊一塊停上去就會亮；全部亮了，橋就浮出水面。順序錯了石板全部暗掉，可以一直重試，錯 MECHA.padMiss 次會提示下一塊。
+ pads 石板的格子、cells 橋的格子、stone 石碑（FOBJ 裡 act:'pads'）的格子；sets 照年級分：q 石碑上的提示、it 正確順序、ex 全部亮了之後的說明。每次進這一界隨機挑一組，石板位置也隨機。 */
+function padInit(){
+ const d=(MECH[F.map]||[]).find(d=>d.k==='pads');if(!d){F.pads=null;return}
+ const st=P(d.sets[S.grade]||d.sets[5]);F.pads={d,st,ord:SH(st.it.map((_,i)=>i)),at:0,miss:0,open:0,on:-1};
+}
+function padHTML(){const m=F.pads;if(!m)return '';const box=(x,y,g)=>`left:${((x+g)*TS).toFixed(1)}px;top:${((y+g)*TS).toFixed(1)}px;width:${((1-2*g)*TS).toFixed(1)}px;height:${((1-2*g)*TS).toFixed(1)}px`;
+ return m.ord.map((_,i)=>`<i class="spad" data-pad="${i}" style="${box(...m.d.pads[i],.06)}"></i>`).join('')+m.d.cells.map(([x,y])=>`<i class="sbrg" style="${box(x,y,0)}"></i>`).join('')}
+function padDraw(){
+ const m=F&&F.pads,wd=$('#wd');if(!m||!wd)return;
+ wd.querySelectorAll('.spad').forEach(e=>e.classList.toggle('on',m.open||m.ord[+e.dataset.pad]<m.at));wd.querySelectorAll('.sbrg').forEach(e=>e.classList.toggle('up',!!m.open));
+ m.ord.forEach((k,i)=>{let l=wd.querySelector(`.padl[data-pad="${i}"]`);if(!l){l=document.createElement('span');l.className='mkl padl';l.dataset.pad=i;l.textContent=m.st.it[k];wd.appendChild(l);const [x,y]=m.d.pads[i],q=isoPos(x,y);l.style.left=q.x.toFixed(1)+'px';l.style.top=(q.y+TS*.52).toFixed(1)+'px';l.style.zIndex=zOf(x,y)+1}l.classList.toggle('on',!!m.open||k<m.at)});
+}
+function padStep(i){
+ const m=F.pads,k=m.ord[i];if(m.open||k==null||k<m.at)return;
+ if(k===m.at){m.at++;if(m.at===m.st.it.length){m.open=1;mechMap();padDraw();gainExp(MECHA.padExp);save();hud();return dlg(`石板全部亮了，${esc(m.d.bridge||'橋')}從水裡浮了上來！<br><b>${m.st.it.map(esc).join(m.st.sep||' → ')}</b><br>${m.st.ex||''}`)}bubble(`亮了 ${m.at}/${m.st.it.length} 塊`)}
+ else{m.miss++;m.at=0;bubble(m.miss>=MECHA.padMiss?`石板暗了。第一塊是「${m.st.it[0]}」，再來是「${m.st.it[1]}」`:'順序不對，石板都暗了，從第一塊重新來')}
+ padDraw();
+}
+// 停在石板上才算（路過不算）
+function padTick(){const m=F&&F.pads;if(!m||m.open)return;const x=hx(),y=hy(),i=m.ord.findIndex((_,j)=>m.d.pads[j][0]===x&&m.d.pads[j][1]===y);if(i<0){m.on=-1;return}if(m.on===i||F.path.length||moving())return;m.on=i;padStep(i)}
 function mechHTML(){
- if(!F.mech)return '';let h='';
+ if(!F.mech)return '';let h=padHTML();
  for(const id in F.mech){const m=F.mech[id],d=m.d,[qx,qy]=d.dial;
   h+=`<div class="mech mk ${d.k}" data-m="${id}" data-part="dial" style="left:${((qx-.3)*TS).toFixed(1)}px;top:${((qy-.3)*TS).toFixed(1)}px;width:${(1.6*TS).toFixed(1)}px;height:${(1.6*TS).toFixed(1)}px"><i class="mkr"></i></div>`;
   const cs=d.k==='turn'?d.arm.concat([[0,0]]):d.cells,x0=Math.min(...cs.map(c=>c[0])),y0=Math.min(...cs.map(c=>c[1])),w=Math.max(...cs.map(c=>c[0]))-x0+1,hh=Math.max(...cs.map(c=>c[1]))-y0+1;
@@ -2881,7 +2968,7 @@ function mechDraw(m){
  if(!lb){lb=document.createElement('span');lb.className='mkl';lb.dataset.m=id;lb.setAttribute('aria-hidden','true');wd.appendChild(lb);const q=isoPos(m.d.dial[0],m.d.dial[1]);lb.style.left=q.x.toFixed(1)+'px';lb.style.top=(q.y-TS*.42).toFixed(1)+'px';lb.style.zIndex=zOf(m.d.dial[0],m.d.dial[1])+1}
  lb.textContent=mechLabel(m);lb.classList.toggle('on',!!m.mv);
 }
-function mechDrawAll(){if(F&&F.mech)for(const id in F.mech)mechDraw(F.mech[id])}
+function mechDrawAll(){padDraw();if(F&&F.mech)for(const id in F.mech)mechDraw(F.mech[id])}
 // 開始轉（滑）：記下站在上面的人；正在走的路線如果經過機關就停下
 function mechGrab(m){
  const k=hx()+','+hy(),sw=mechSweep(m),swk=new Set(sw.map(c=>c.join(',')));
@@ -2932,7 +3019,7 @@ function mechDragMove(m,wx,wy){
 function mechDragEnd(m){if(!m.dg)return;m.dg=null;const to=Math.round(m.a);if(m.d.k==='slide'&&to!==m.v)m.dir=to>m.v?1:-1;mechAnim(m,to)}
 // 點地面走不過去時：如果把機關都接上就走得到，提示去轉機關
 function mechHelps(gx,gy){
- if(!F.mech||!Object.keys(F.mech).length)return false;const any=new Set();for(const id in F.mech)for(const c of mechSweep(F.mech[id]))any.add(c.join(','));
+ if(!F.mech||!Object.keys(F.mech).length&&!(F.pads&&!F.pads.open))return false;const any=new Set(F.pads?F.pads.d.cells.map(c=>c.join(',')):[]);for(const id in F.mech)for(const c of mechSweep(F.mech[id]))any.add(c.join(','));
  const fN=(x,y)=>!solidT(x,y)&&!botAt(x,y),fM=(x,y)=>any.has(x+','+y)||fN(x,y);
  // 點的是能站的地方就以那格為目標；點的是東西（例如界痕石）就以它旁邊的格為目標
  const tg=new Set();if(fM(gx,gy))tg.add(gx+','+gy);else if(objAt(gx,gy))for(const d in DIR){const x=gx+DIR[d][0],y=gy+DIR[d][1];if(fM(x,y))tg.add(x+','+y)}
@@ -2944,7 +3031,7 @@ function mechHelps(gx,gy){
 function tapNo(tx,ty){
  const wd=$('#wd');if(!wd)return;const gx=Math.round(tx),gy=Math.round(ty),M=MAPS[F.map];if(gy<0||gy>=M.length||gx<0||gx>=M[0].length)return;
  const old=$('.tapm');if(old)old.remove();const p=isoPos(gx,gy),m=document.createElement('i');m.className='tapm no';m.style.left=p.x+'px';m.style.top=p.y+'px';wd.appendChild(m);setTimeout(()=>m.remove(),700);
- if(mechHelps(gx,gy))bubble('路還沒接上，轉動附近的機關看看');
+ if(mechHelps(gx,gy))bubble(F.pads?'路還沒接上，先照順序踩亮附近的石板':'路還沒接上，轉動附近的機關看看');
 }
 // 路線小點：點地面後沿路亮出來，走過就消失
 function clearDots(){document.querySelectorAll('#wd .pdot').forEach(d=>d.remove());if(F)F.dots=0}
@@ -2986,13 +3073,15 @@ const heroSpd=()=>10+(AT().agi-10)*.5;
 const heroMv=()=>2+(AT().agi>=16?1:0);
 const atkMul=()=>(1+(AT().str-10)*.05)*(1+gearLv('w')*FORGE.atk+(FORGE.on&&S.gear&&S.gear.w&&S.gear.w.pf||0)*FORGE.perfect);
 const learnMul=()=>Math.max(.6,1-(AT().wis-10)*.04);
+const masterIds=()=>Object.keys(SCHOOLS).filter(id=>openAt(id));
+const masterList=()=>`${GAME.city}裡有 ${masterIds().length} 位師父：${masterIds().map(id=>`${SCHOOLS[id].at}的${esc(SCHOOLS[id].master)}（${esc(SCHOOLS[id].name)}，${esc(W(id).subj)}）`).join('、')}。`;
 const SKS=sid=>SCHOOLS[sid].skills;
 const skKey=(sid,i)=>sid+':'+i;
 const skLv=(sid,i)=>(S.sk[skKey(sid,i)]||{}).lv||0;
-const skUnit=(sid,i)=>UNITS[ukey(W(sid),S.grade)][SKS(sid)[i].u];
+const skUnit=(sid,i)=>unitsOf(sid,S.grade)[SKS(sid)[i].u];
 const myRank=sid=>{const c=(S.contrib||{})[sid]||0;let r=TACS.ranks[0][1];for(const [m,n] of TACS.ranks)if(c>=m)r=n;return r};
 const learnCost=(sid,i)=>{const s=SKS(sid)[i],lv=skLv(sid,i);return Math.round(((s.pot||0)+(lv?TACS.lvUp*lv:0))*learnMul())};
-const mySkills=()=>S.school?SKS(S.school).map((s,i)=>({...s,sid:S.school,i,lv:skLv(S.school,i)})).filter(s=>s.lv>0).map(runeApply):[];
+const mySkills=()=>S.school&&openAt(S.school)?SKS(S.school).map((s,i)=>({...s,sid:S.school,i,lv:skLv(S.school,i)})).filter(s=>s.lv>0).map(runeApply):[];
 
 /* ----- 開戰 ----- */
 function fight(foe){startTac([foe,...(foe.boss&&PARTY.length>=2?[mkFoe(false)]:[])],{boss:foe.boss})}
@@ -3143,7 +3232,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-23e';
+const BUILD='12-24a';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3289,7 +3378,7 @@ function tBoard(){
  for(const t of tiles){
   const c=TP.base(t.x,t.y),cx=c.x,cy=c.y-tLift(t)*s*TCAM.hz;
   const top=[[cx,cy-a],[cx+hw,cy-b],[cx+hw,cy+b],[cx,cy+a],[cx-hw,cy+b],[cx-hw,cy-b]];
-  const im=`<image class="hx" href="${A(ART.hex[t.t]||ART.hex.g)}" x="${fx(cx-hw)}" y="${fx(cy-a)}" width="${fx(TP.w)}" height="${fx((t.t==='h'?ihh:ih)*k)}" preserveAspectRatio="none"/>`;
+  const im=`<image class="hx" href="${A(hexArt(t.t,B.wid))}" x="${fx(cx-hw)}" y="${fx(cy-a)}" width="${fx(TP.w)}" height="${fx((t.t==='h'?ihh:ih)*k)}" preserveAspectRatio="none"/>`;
   if(t.dec){out+=`<g class="tdt">${im}</g>`;continue}
   out+=im+`<polygon class="tc ${t.t==='e'?'esc':''} ${t.t==='r'?'rock':''} ${t.t==='h'?'high':''} ${t.t==='w'?'water':''}" role="button" tabindex="-1" aria-label="${tLabel(t.x,t.y)}" points="${pts(top)}" data-x="${t.x}" data-y="${t.y}"/>`;
   if(t.t==='h')out+=`<text class="hi" x="${fx(cx)}" y="${fx(cy+3)}">▲</text>`;
@@ -3506,16 +3595,16 @@ function atkKind(ctx){
  if(ctx.ward)return 'ring';if(ctx.elq)return 'thrust';
  const sk=ctx.sk;if(!sk)return 'slash';
  if(sk.t==='area')return 'ring';if(sk.t!=='hit')return null;
- return sk.r>1?(B.wid==='tide'?'arrow':'wheel'):(B.wid==='tide'?'slash':'thrust');
+ const fk=(THEME[B.wid]||{}).fx||(B.wid==='tide'?['slash','arrow']:['thrust','wheel']);return fk[sk.r>1?1:0];
 }
 function atkFx(host,x,y,size,ctx,delay){
  if(!host||calmOn())return;const k=atkKind(ctx);if(!k)return;
  const crit=!!(B.q&&B.q.r===1)||!!(ctx.q&&ctx.q.r===1),el=document.createElement('div');
- el.className=`afx k-${k} w-${B.wid==='tide'?'tide':'gear'}${crit?' crit':''}`;el.setAttribute('aria-hidden','true');
+ el.className=`afx k-${k} w-${B.wid==='tide'||THEME[B.wid]?B.wid:'gear'}${(THEME[B.wid]||{}).pt?' gl':''}${crit?' crit':''}`;el.setAttribute('aria-hidden','true');
  el.style.cssText=`left:${x};top:${y};--s:${size}px;--d:${delay||0}s`;
  const main={slash:'<i class="sl"></i><i class="sl b"></i>',thrust:'<i class="th"></i>',wheel:'<i class="wh"></i>',arrow:'<i class="ar"></i>',ring:'<i class="rg"></i><i class="rg b"></i>'}[k];
  const t={slash:.1,thrust:.14,wheel:.3,arrow:.24,ring:.05}[k];el.style.setProperty('--t',t+'s');
- let pts='';const n=crit?ATKFX.critN:ATKFX.n;for(let i=0;i<n;i++){const a=Math.round(360*i/n+R(-12,12));pts+=`<i class="pt" style="--a:${a}deg;--vx:${(Math.cos(a*Math.PI/180)*.6).toFixed(2)};animation-duration:${(.4+Math.random()*.2).toFixed(2)}s"></i>`}
+ const gp=(THEME[B.wid]||{}).pt;let pts='';const n=crit?ATKFX.critN:ATKFX.n;for(let i=0;i<n;i++){const a=Math.round(360*i/n+R(-12,12));pts+=`<i class="pt" style="--a:${a}deg;--vx:${(Math.cos(a*Math.PI/180)*.6).toFixed(2)};animation-duration:${(.4+Math.random()*.2).toFixed(2)}s">${gp?P(gp):''}</i>`}
  el.innerHTML=main+'<i class="im"></i>'+pts+(crit?'<i class="ck">暴擊！</i>':'');
  host.appendChild(el);setTimeout(()=>el.remove(),ATKFX.ms+(delay||0)*1000);
 }
@@ -3663,7 +3752,7 @@ function tacWin(){
  $('#panel').innerHTML=`<div class="say">${petArt('win',40)}<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}獲得 ${xp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。${lines.join('')}${up?`<b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b>`:''}${boss||elite?'':left===0?'<b>北邊的結界打開了！</b>':left>0?`再打贏 ${left} 場，北邊的結界就會打開。`:''}</p></div>${cardPickHTML(1)}<button class="big" id="nx">${boss?'守住這一層，看結算':'回到地圖'}</button>`;
  if(up)toast('升級！Lv '+S.lv,`拿到 ${3*up} 點屬性點`);
  cardPickMount($('#panel'),null,1);$('#panel').classList.toggle('kp',!!$('#kpick'));
- $('#nx').onclick=()=>{B.mode='run';B.tac=null;boss?result(true):backToField(left===0&&!elite?`北邊的結界打開了，守關頭目「${esc(W(B.wid).foes[3][0])}」在最裡面。`:'')};
+ $('#nx').onclick=()=>{B.mode='run';B.tac=null;boss?result(true):backToField(left===0&&!elite?`北邊的結界打開了，守關頭目「${esc(bossOf(W(B.wid))[0])}」在最裡面。`:'')};
 }
 function tacLose(){
  const T=B.tac;if(T.over)return;T.over=1;clearTimers();tSync();
@@ -3687,16 +3776,17 @@ function cardS(){
  S.dust=S.dust||0;S.cpick=S.cpick||0;return S.cards;
 }
 const cardLv=id=>(cardS()[id]||{}).lv||0;
-function cardUnit(c){const g=(B&&B.g)||S.grade,us=UNITS[ukey(W(c.w),g)]||UNITS[ukey(W(c.w),5)];return us[Math.min(c.u,us.length-1)]}
+function cardUnit(c){const g=(B&&B.g)||S.grade,us=unitsOf(c.w,g);return us[Math.min(c.u,us.length-1)]}
+const cardOpen=c=>!!c&&openAt(c.w);   // 這張卡的世界在目前年級開放了沒
 function cardFaded(c){const u=cardUnit(c);return !!u&&crackOf(S.mast[u.id])}
 function cardOf(id){const d=cDef(id);if(!d)return null;const lv=Math.max(1,cardLv(id));return {...d,lv,m:+(1+CARD.lvStep*(lv-1)).toFixed(2)}}
 function deckReso(){cardS();const n={};for(const id of S.deck){const d=cDef(id);if(d)n[d.w]=(n[d.w]||0)+1}return Object.keys(n).find(w=>n[w]>=CARD.reso)||''}
-const cardPool=()=>CARDDEF.filter(c=>!c.src);
+const cardPool=()=>CARDDEF.filter(c=>!c.src&&cardOpen(c));
 function cardGive(id){cardS();const d=cDef(id);if(!d)return '';
  if(S.cards[id]){S.dust+=CARD.dupDust;save();return `「${d.n}」已經有了，化成 ${CARD.dupDust} 卡塵。`}
  S.cards[id]={lv:1};if(S.deck.length<CARD.deck)S.deck.push(id);save();return `得到新卡「${d.n}」${S.deck.includes(id)?'，已經放進牌組':''}。`}
 // 三選一：還沒有的卡機會大三倍；選項存起來，重新整理也不會換
-function cardOffer(){cardS();if(!S.cpick)return null;if(Array.isArray(S.coffer)&&S.coffer.length&&S.coffer.every(cDef))return S.coffer;
+function cardOffer(){cardS();if(!S.cpick)return null;if(Array.isArray(S.coffer)&&S.coffer.length&&S.coffer.every(id=>cardOpen(cDef(id))))return S.coffer;
  const pool=cardPool().slice(),out=[];
  while(out.length<3&&pool.length){const w=pool.map(c=>S.cards[c.id]?1:3);let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;for(;i<pool.length-1;i++)if((r-=w[i])<0)break;out.push(pool.splice(i,1)[0].id)}
  S.coffer=out;save();return out}
@@ -3713,7 +3803,7 @@ function cardPickHTML(row){const o=cardOffer();if(!o)return '';const cs=o.map(id
 function cardPickMount(root,after,row){const k=root.querySelector('#kpick');if(!k)return;
  k.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const msg=cardChoose(b.dataset.pick);if(msg)toast('選好了',msg);if(after)return after();const h=cardPickHTML(row);if(h){k.outerHTML=h;cardPickMount(root,after,row)}else k.outerHTML=`<p class="note" id="kdone">${msg}打開選單的「卡牌」可以調整牌組、強化卡牌。</p>`})}
 // 戰鬥：洗牌、抽牌、用掉
-function cardInit(T){cardS();T.cdraw=SH(S.deck.filter(cDef));T.hand=[];T.cdisc=[];T.reso=deckReso();T.ce=Math.min(CARD.maxE,CARD.startE+(T.reso?1:0));T.combo=0;T.safe=0;T.boost=0;T.card=null;cardDraw(T,Math.max(0,CARD.hand-CARD.draw))}
+function cardInit(T){cardS();T.cdraw=SH(S.deck.filter(id=>cardOpen(cDef(id))));T.hand=[];T.cdisc=[];T.reso=deckReso();T.ce=Math.min(CARD.maxE,CARD.startE+(T.reso?1:0));T.combo=0;T.safe=0;T.boost=0;T.card=null;cardDraw(T,Math.max(0,CARD.hand-CARD.draw))}
 function cardDraw(T,n){for(let i=0;i<n;i++){if(T.hand.length>=CARD.handMax)break;if(!T.cdraw.length){T.cdraw=SH(T.cdisc);T.cdisc=[]}if(!T.cdraw.length)break;T.hand.push(T.cdraw.pop())}}
 function cardSpent(T,id){const i=T.hand.indexOf(id);if(i>=0)T.hand.splice(i,1);T.cdisc.push(id);S.cuse=(S.cuse||0)+1}
 function cardPanel(T){const hand=T.hand.filter(id=>{const c=cDef(id);return c&&c.t!=='hit'}),na=T.hand.length-hand.length;const pip=`<span class="kpip" aria-hidden="true">${Array.from({length:CARD.maxE},(_,i)=>`<i class="${i<T.ce?'on':''}"></i>`).join('')}</span>`;
@@ -3806,7 +3896,7 @@ function eliteFoe(){
  const e=eliteFresh(),g=S.grade,ik=[e.a,e.b].sort().join('+');
  for(const id of [e.a,e.b])for(const u of UNITS[ukey(W(id),g)])if(u.back)used[u.id]=[];
  B.elInteg=INTEG[ik]&&INTEG[ik][g]||null;
- const card=SHOP.find(it=>it.type==='card'&&it.id==='d_'+[e.a,e.b].sort().map(x=>x[0]).join('')),free=card&&S.own.includes(card.id)?1:0;
+ const card=SHOP.find(it=>it.type==='card'&&it.pair===ik),free=card&&S.own.includes(card.id)?1:0;
  const n=MON.elite.perWorld*2;
  return {name:e.name,lv:eliteLv(e),elite:1,e,max:n,hp:n-free,atk:MON.elite.atk,spd:MON.elite.spd,src:eliteSrc(e),need:n};
 }
@@ -3871,7 +3961,7 @@ function quests(){
  const sq=S.sq,sc=S.school&&SCHOOLS[S.school];
  shell(`<div class="sec"><div class="card2"><h3>進行中的委託（${act.length}/3）</h3>${act.length?`<div class="plist">${act.map(a=>{const d=qDef(a.id);return `<div class="p"><span class="grow"><b>${esc(d.txt)}</b><small>進度 ${a.p}/${d.n}・獎勵：潛能 ${d.rw.pot}、${GAME.gem} ${d.rw.gem}、經驗值 ${d.rw.exp}</small></span>${QBOARD?`<button class="btn2 alt" data-drop="${a.id}">放棄</button>`:''}</div>`}).join('')}</div>`:`<p class="note" style="margin:0">還沒有接委託。${QBOARD?'':`到${GAME.city}找冒險公會接待接委託。`}</p>`}</div>
  ${QBOARD?`<div class="card2"><h3>冒險公會接待：可以接的委託</h3><div class="plist">${can.map(q=>`<div class="p"><span class="grow"><b>${esc(q.txt)}</b><small>獎勵：潛能 ${q.rw.pot}、${GAME.gem} ${q.rw.gem}、經驗值 ${q.rw.exp}${S.qdone&&S.qdone[q.id]?`・做過 ${S.qdone[q.id]} 次`:''}</small></span><button class="btn2" data-take="${q.id}" ${act.length>=3?'disabled':''}>接下</button></div>`).join('')||'<p class="note" style="margin:0">全部都接了。</p>'}</div><p class="note" style="margin:8px 0 0">做完會自動領獎，同一個委託做完可以再接。</p></div>`:''}
- <div class="card2"><h3>流派任務</h3>${sc?(sq?`<p style="margin:0;font-size:14px">${esc(sc.master)}：「用本門招式命中敵人 ${TACS.sq.n} 次。」進度 ${sq.p}/${TACS.sq.n}</p>`:`<p class="note" style="margin:0">到${esc(sc.master)}那裡接流派任務，做完可以拿流派貢獻和潛能。</p>`):`<p class="note" style="margin:0">還沒有拜師。${GAME.city}裡有兩位師父：西北角的${esc(SCHOOLS.gear.master)}（${esc(SCHOOLS.gear.name)}）和東邊的${esc(SCHOOLS.tide.master)}（${esc(SCHOOLS.tide.name)}）。</p>`}</div></div>`,'quests');
+ <div class="card2"><h3>流派任務</h3>${sc?(sq?`<p style="margin:0;font-size:14px">${esc(sc.master)}：「用本門招式命中敵人 ${TACS.sq.n} 次。」進度 ${sq.p}/${TACS.sq.n}</p>`:`<p class="note" style="margin:0">到${esc(sc.master)}那裡接流派任務，做完可以拿流派貢獻和潛能。</p>`):`<p class="note" style="margin:0">還沒有拜師。${masterList()}</p>`}</div></div>`,'quests');
  app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{S.quests=S.quests||[];if(S.quests.length<3){S.quests.push({id:b.dataset.take,p:0});save();toast('接下委託',qDef(b.dataset.take).txt)}quests()});
  app.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{S.quests=S.quests.filter(a=>a.id!==b.dataset.drop);save();quests()});
 }
@@ -3879,13 +3969,14 @@ function quests(){
 /* ----- 流派（師父那裡） ----- */
 function masterTalk(sid){
  const sc=SCHOOLS[sid];
+ if(!openAt(sid))return dlg(`<b>${esc(sc.master)}</b>：「${esc(W(sid).name)}要到${GNAME[W(sid).from]||W(sid).from+' 年級'}才開放，等你升上去，我們再好好聊。」`);
  if(S.school===sid)return dlg(`<b>${esc(sc.master)}</b>：「${myRank(sid)}來啦。今天想學什麼？」`,[['學招式',()=>show('school')],[S.sq?'流派任務進行中':'接流派任務',()=>{if(!S.sq){S.sq={sid,p:0};save();dlg(`<b>${esc(sc.master)}</b>：「去用本門招式命中敵人 ${TACS.sq.n} 次，回來我記你一功。」`)}else dlg(`流派任務進度 ${S.sq.p}/${TACS.sq.n}。`)}],['離開']]);
  if(S.school)return dlg(`<b>${esc(sc.master)}</b>：「你已經是${esc(SCHOOLS[S.school].name)}的弟子了，一個人只能拜一個師父。」${sc.intro}`);
  if(S.lv<TACS.join)return dlg(`<b>${esc(sc.master)}</b>：「${sc.intro}等你到冒險等級 ${TACS.join} 再來拜師吧。」先到野外打幾隻怪升級。`);
  dlg(`<b>${esc(sc.master)}</b>：「${sc.intro}想入門的話，先接我一場試煉，答對 ${TACS.trial} 題就收你。」`,[['接受試煉',()=>startTrial(sid)],['再想想']]);
 }
 function school(){
- const sid=S.school;if(!sid)return show('map');
+ const sid=S.school;if(!sid||!openAt(sid))return show('map');
  const sc=SCHOOLS[sid],c=(S.contrib||{})[sid]||0;
  shell(`<div class="sec"><div class="card2"><div class="row" style="align-items:flex-start">${img(sc.npc,'cface')}<div class="grow"><b style="font-size:18px">${esc(sc.name)}</b><br><small style="color:var(--soft)">師父：${esc(sc.master)}・你的輩分：${myRank(sid)}・流派貢獻 ${c}</small><br><small style="color:var(--soft)">潛能 <b>${S.pot||0}</b>（悟性越高，學招式花的潛能越少）</small></div></div></div>
  <h2 style="margin:12px 0 8px">本門招式</h2>
@@ -3900,7 +3991,7 @@ function school(){
 function skills(){
  const ss=mySkills(),sc=S.school&&SCHOOLS[S.school];
  shell(`<div class="sec"><div class="card2"><h3>基本動作</h3><p style="margin:0;font-size:14px">攻擊：打相鄰的敵人，出這一界的題目。<br>防禦：這回合受到的傷害減半，回 2 點靈力。<br>調息：回復 ${6+Math.max(0,Math.floor((AT().wis-10)/2))} 點靈力。<br>逃跑：站到戰場最左邊那排石板撤退格才能逃。<br>高地：有 ▲ 的六邊形比地面高一層，站在上面出招威力 +20%（敵人也一樣）。</p></div>
- <div class="card2"><h3>${sc?esc(sc.name)+'・'+myRank(S.school):'流派招式'}</h3>${ss.length?`<div class="plist">${ss.map(s=>{const k=skKey(s.sid,s.i),cur=(S.slot||{})[k]||'',opts=Object.keys(RUNES).filter(id=>runeFree(id,k)>0||cur===id);return `<div class="p" style="flex-wrap:wrap"><span class="grow"><b>${s.n}</b> <span class="lvt">${s.lv} 級</span><small>${SKT[s.t]}・射程 ${s.r||'自己'}・靈力 ${s.mp}・出「${esc(skUnit(s.sid,s.i).name)}」的題目${cur?`・${RUNES[cur][0]}`:''}</small></span><label class="rsel">符紋<select data-rs="${k}" aria-label="${s.n}的符紋"><option value="">不裝</option>${opts.map(id=>`<option value="${id}" ${cur===id?'selected':''}>${RUNES[id][0]}（${RUNES[id][1]}）</option>`).join('')}</select></label></div>`}).join('')}</div>`:`<p class="note" style="margin:0">${sc?'還沒學會招式。':`還沒有拜師。${GAME.city}裡有兩位師父可以拜，冒險等級 ${TACS.join} 就能去接入門試煉。`}</p>`}</div>
+ <div class="card2"><h3>${sc?esc(sc.name)+'・'+myRank(S.school):'流派招式'}</h3>${ss.length?`<div class="plist">${ss.map(s=>{const k=skKey(s.sid,s.i),cur=(S.slot||{})[k]||'',opts=Object.keys(RUNES).filter(id=>runeFree(id,k)>0||cur===id);return `<div class="p" style="flex-wrap:wrap"><span class="grow"><b>${s.n}</b> <span class="lvt">${s.lv} 級</span><small>${SKT[s.t]}・射程 ${s.r||'自己'}・靈力 ${s.mp}・出「${esc(skUnit(s.sid,s.i).name)}」的題目${cur?`・${RUNES[cur][0]}`:''}</small></span><label class="rsel">符紋<select data-rs="${k}" aria-label="${s.n}的符紋"><option value="">不裝</option>${opts.map(id=>`<option value="${id}" ${cur===id?'selected':''}>${RUNES[id][0]}（${RUNES[id][1]}）</option>`).join('')}</select></label></div>`}).join('')}</div>`:`<p class="note" style="margin:0">${sc?'還沒學會招式。':`還沒有拜師。${masterList()}冒險等級 ${TACS.join} 就能去接入門試煉。`}</p>`}</div>
  <div class="card2"><h3>符紋袋</h3>${Object.keys(RUNES).map(id=>`<div class="row" style="font-size:14px">${rIco(id)}<span class="grow"><b>${RUNES[id][0]}</b> <small style="color:var(--soft)">${RUNES[id][1]}</small></span><span>× ${(S.runes||{})[id]||0}</span></div>`).join('')}<p class="note" style="margin:6px 0 0">一個招式裝一枚符紋，隨時可以換，不會消耗。符紋從謎匣和裂隙潮的精英身上拿到。</p></div>
  <p class="note">招式都綁著一個課綱單元：答對那個單元的題目，招式才會發動。</p></div>`,'skills');
  app.querySelectorAll('[data-rs]').forEach(sel=>sel.onchange=()=>{S.slot=S.slot||{};if(sel.value)S.slot[sel.dataset.rs]=sel.value;else delete S.slot[sel.dataset.rs];save();skills()});
@@ -4124,16 +4215,376 @@ function report(){
  const worlds=WORLDS.filter(w=>playable(w)&&g>=w.from);
  shell(`<div class="sec"><h2>學習報告・${GNAME[g]}</h2><p class="note" style="margin:0 0 12px">本週答對 ${weekCorrect(keysOf(g,'all'))} 題，精熟度一共提升 ${gainOf(keysOf(g,'all'))} 分。</p>${crackCard()}
  ${worlds.map(w=>`<h2 style="margin:14px 0 8px">${esc(w.name)}・${esc(w.subj)}</h2>${unitRows(ukey(w,g))}`).join('')}
- <p class="note">精熟度看的是「不用提示連續答對」：同一單元連對 8 題就算精熟，答錯會重新累積。其他世界還沒開放，所以沒有資料。</p>
+ <p class="note">精熟度看的是「不用提示連續答對」：同一單元連對 8 題就算精熟，答錯會重新累積。${WORLDS.some(w=>!playable(w))?'其他世界還沒開放，所以沒有資料。':''}</p>
  <button class="ghost" id="bk">回到地圖</button></div>`,'report');
  $('#bk').onclick=()=>show('map');
 }
 
+/* ================================================================
+   各界內容（12-24a 起）：一個世界一個 addWorld 區塊，地圖、怪、題庫、流派、操作題、卡牌、機關、配色都寫在裡面。
+   要加世界就照抄一塊改內容；WORLDS 那一行先要有（名稱、科目、幾年級開放、怪物圖）。
+   set 科目代號（一個字母，不能重複；單元 id 開頭是「代號＋年級」），mat/icon 素材名稱和圖，foes 前三隻一般怪、第 4 隻起是守關頭目
+   units {年級:[單元]}（每個年級 5 個，順序對應五招和卡牌的 u），seg 每個單元排在學年第幾段，lit 頭目素養題（每個年級 2 題）
+   map 36×49 地圖、objs 擺設、mech 機關；school 流派（at 站在城裡哪裡、x y 位置），ops 操作題出題函式，sk 招式用哪種操作題 {第幾招:名稱}，cap 契印石用哪種
+   cards 裂紋卡、page 故事殘頁、title 稱號、theme 配色、integ 和其他界的整合題
+   ================================================================ */
+function addWorld(id,o){
+ const w=W(id);Object.assign(w,{set:o.set,mat:o.mat,foes:o.foes});ART.cost[id]=o.icon;COSTN[id]=o.mat;
+ for(const g in o.units)UNITS[o.set+g]=o.units[g];Object.assign(UNIT_SEG,o.seg);for(const g in o.lit)LIT[o.set+g]=o.lit[g];
+ MAPS[id]=o.map;FOBJ[id]=o.objs;MECH[id]=o.mech;
+ SCHOOLS[id]=Object.assign({npc:'npc_'+id,fl:''},o.school);FOBJ.town.push({npc:id,b:[o.school.x,o.school.y,1,1],act:'master',sid:id});
+ Object.assign(OPK,o.ops);for(const i in o.sk)OPQ.sk[id+':'+i]=o.sk[i];(OPQ.cap||(OPQ.cap={}))[id]=o.cap;
+ CARDDEF.push(...o.cards.map(c=>Object.assign({w:id},c)));PAGES.push(...(o.pages||[]));
+ QUESTS.splice(QUESTS.findIndex(q=>q.id==='letter'),0,{id:'k_'+id,k:'kill',w:id,n:3,txt:`在${w.name}打倒 3 隻怪`,rw:{pot:20,gem:3,exp:30}});
+ if(o.title)SHOP.splice(SHOP.findIndex(x=>x.id==='t_boss'),0,{id:'t_'+id,type:'title',name:`稱號「${o.title}」`,cost:{gem:20,[id]:5},desc:'顯示在名字前面'});
+ if(o.shop)SHOP.splice(SHOP.findIndex(x=>x.id==='x_potion'),0,...o.shop);
+ Object.assign(INTEG,o.integ||{});PHRASES.push('我去'+w.name);STATUS.push(`在${w.name}組隊中`);
+ // 配色：地磚用 tools/world_assets.py 染好的 t_<界>_a–d、hx_<界>_g/h/r
+ const t=o.theme,h=A;THEME[id]=Object.assign({out:[`t_${id}_b`,t.dark],tx:{',':`t_${id}_a`,';':`t_${id}_b`,'.':`t_${id}_c`,':':`t_${id}_d`,'|':`t_${id}_d`},hex:{g:`hx_${id}_g`,h:`hx_${id}_h`,r:`hx_${id}_r`}},t);OUTC[id]=t.bg;
+ const bi=WMAP.biome[id];if(bi&&(bi.tile==='hx_grass'||bi.tile==='hx_high')){bi.tile=bi.tile==='hx_high'?`hx_${id}_h`:`hx_${id}_g`;bi.fl=''}
+ const st=document.createElement('style');st.dataset.world=id;st.textContent=`.fv.${id}{background:${t.bg}}.fv.${id} .wblk{filter:${t.wall||'none'}}
+.tstage.${id}{background:radial-gradient(ellipse 70% 60% at 50% 55%,${t.stage[0]},${t.stage[1]} 75%,${t.stage[2]})}.tduel.${id}{background:linear-gradient(${t.duel[0]} 0,${t.duel[1]} 55%,${t.duel[2]} 100%)}
+.kcard.${id}{--kc:${t.card[0]};--kb:${t.card[1]}}.afx.w-${id}{--c:${t.atk[0]};--c2:${t.atk[1]};--ck:${t.atk[2]||'#1b1430'}}`;document.head.appendChild(st);
+}
+// 題庫的一題：題目、[正確答案, 錯的…]、答完的說明
+const zq=(q,c,ex)=>({q,c,ex});
+/* ===== 符文界（國語文，12-24a）：合字、標點、接句都是操作題 ===== */
+// 合字斬：[字, 排法, 部件, 干擾部件, 句子（＿是要拼的字）, 說明]
+const RZ={
+ 3:[['晴','lr','日青','氵言','太陽出來了，天氣很＿朗。','太陽出來是晴天，左邊是「日」。'],['請','lr','言青','日氵','有問題的時候，可以說「老師，＿問……」。','「請」是用說的，左邊是「言」。'],['清','lr','氵青','忄日','這條溪的水很＿，看得到小魚。','水很乾淨，左邊是三點水。'],['跑','lr','足包','火食','體育課大家在操場上＿步。','跑步用腳，左邊是「足」。'],['飽','lr','食包','口足','晚餐吃得好＿，吃不下點心了。','吃東西才會飽，左邊是「食」。'],['泡','lr','氵包','火食','爺爺用熱水＿茶。','泡茶要用水，左邊是三點水。'],['炒','lr','火少','口扌','媽媽在廚房＿青菜。','炒菜要用火，左邊是「火」。'],['吵','lr','口少','火女','走廊太＿了，聽不到廣播。','吵是嘴巴發出聲音，左邊是「口」。'],['抄','lr','扌少','口火','記得把功課＿在聯絡簿上。','抄寫用手，左邊是提手旁。'],['花','tb','艹化','竹日','公園裡開了好多漂亮的＿。','花是植物，上面是草字頭。'],['星','tb','日生','月艹','晚上抬頭看，天上有好多＿星。','上面是「日」，下面是「生」。'],['問','in','門口','耳日','不會的地方可以舉手＿老師。','用嘴巴問，裡面是「口」。'],['聞','in','門耳','口日','站在麵包店外面就＿到香味。','「聞」本來是聽到的意思，所以裡面是「耳」。'],['間','in','門日','口耳','下課時＿只有十分鐘。','門縫裡看得到日光，裡面是「日」。'],['蚊','lr','虫文','父口','夏天晚上，＿子一直在耳邊飛。','蚊子是昆蟲，左邊是「虫」。'],['休','lr','亻木','本氵','走累了，靠著大樹＿息一下。','人靠著樹木，就是「休」。']],
+ 5:[['辯','lmr','辛言辛','糸瓜','班上要舉行＿論比賽，兩隊輪流說理由。','用言語爭論，中間是「言」。'],['辮','lmr','辛糸辛','言瓜','妹妹把長頭髮綁成兩條＿子。','頭髮像絲線一樣編起來，中間是「糸」。'],['瓣','lmr','辛瓜辛','糸言','媽媽剝開橘子，分給我一＿。','瓜果可以分成一片一片，中間是「瓜」。'],['湖','lmr','氵古月','米虫','日月潭是臺灣有名的＿泊。','湖裡都是水，左邊是三點水。'],['糊','lmr','米古月','氵虫','勞作課要用漿＿把紙黏起來。','漿糊用米或麵粉做成，左邊是「米」。'],['蝴','lmr','虫古月','米氵','花園裡飛來一隻＿蝶。','蝴蝶是昆蟲，左邊是「虫」。'],['謝','lmr','言身寸','木口','收到同學的卡片，要說一聲「＿＿」。','道謝用說的，左邊是「言」。'],['想','tb','相心','木田','一到下雨天，我就會＿起外婆。','用心想，下面是「心」。'],['忘','tb','亡心','目忄','出門前檢查一下，別＿記帶鑰匙。','不在心裡了，下面是「心」。'],['盲','tb','亡目','心日','路上的導＿磚可以幫助看不見的人走路。','眼睛看不見，下面是「目」。'],['忙','lr','忄亡','目心','年底大掃除，全家人都很＿。','左邊是「心」變成的豎心旁。'],['袋','tb','代衣','心巾','去市場買菜，記得自己帶購物＿。','袋子用布做，下面是「衣」。'],['愁','tb','秋心','火禾','比賽快到了還沒練熟，哥哥＿得吃不下飯。','心裡煩惱，下面是「心」。'],['國','in','囗或','玉韋','世界上有很多不同的＿家。','外面的「囗」像四周的疆界。'],['圍','in','囗韋','或元','大家＿成一圈，幫老師唱生日歌。','外面的「囗」就是包起來的樣子。']],
+ 7:[['男','tb','田力','心目','會意字：在「田」裡出「力」的人。','「男」由「田」和「力」合成，是會意字。'],['炎','tb','火火','山水','會意字：火光一層疊著一層往上燒。','兩個「火」疊起來，是會意字。'],['尖','tb','小大','木山','會意字：下面大、上面小，前端又細又銳利。','上「小」下「大」，是會意字。'],['歪','tb','不正','止一','會意字：放得「不正」。','「不」加「正」，是會意字。'],['囚','in','囗人','木口','會意字：人被關在四面圍起來的地方。','「人」在「囗」裡，是會意字。'],['析','lr','木斤','禾刂','會意字：用斧頭（斤）把木頭劈開，引申為分開來看清楚。','「斤」是斧頭，「析」是會意字。'],['鳴','lr','口鳥','言虫','會意字：鳥張開嘴巴叫。','「口」加「鳥」，是會意字。'],['苗','tb','艹田','竹力','會意字：田裡剛長出來的草本植物。','「艹」加「田」，是會意字。'],['江','lr','氵工','可忄','形聲字：意思和水有關，聲音來自「工」。','形符是水，聲符是「工」，是形聲字。'],['河','lr','氵可','工扌','形聲字：意思和水有關，聲音來自「可」。','形符是水，聲符是「可」，是形聲字。'],['銅','lr','金同','木可','形聲字：一種金屬，聲音和「同」一樣。','形符是「金」，聲符是「同」。'],['悶','in','門心','口耳','形聲字：心裡不痛快，聲音來自「門」。','部首是「心」，聲符是「門」。'],['聞','in','門耳','口心','形聲字：本義是用耳朵聽到，聲音來自「門」。','部首是「耳」，聲符是「門」。'],['固','in','囗古','人木','形聲字：四面圍得很牢，聲音來自「古」。','形符是「囗」，聲符是「古」。'],['箱','tb','竹相','艹心','形聲字：竹子做的容器，聲音來自「相」。','形符是「竹」，聲符是「相」。']]
+};
+const gg3=g=>g<=3?3:g<=5?5:7;   // 題庫分三階：小三、小五、國一
+function opGlyph(g){
+ const k=gg3(g),[ch,ly,a,d,s,ex]=P(RZ[k]),A2=[...a];
+ return {t:'glyph',uid:'c'+k+'zi',q:`${s}<br>${k===7?'拼出這個字。':'把部件放進字框，拼出「＿」的字。'}`,ch,ly,a:A2,w:tok([...A2,...d]),sig:'gl'+ch+k,h1:k===7?'會意字是把幾個字的意思合起來；形聲字一半表示意思、一半表示聲音。':'先想這個字的意思，再想哪個部首和意思有關。',h2:'例：「洗」和水有關，所以左邊是三點水。',h3:`其中一個部件是「${A2[A2.length-1]}」。`,ex:`${A2.join('＋')}＝<b>${ch}</b>。${ex}`};
+}
+// 標點鏢：[句子（□是要填標點的地方）, 正確標點, 可以選的標點, 說明]
+const RP={
+ 3:[['媽媽說□□記得帶雨傘。□',['：','「','」'],['：','「','」','，'],'說話前面用冒號，說的話用引號框起來。'],['早餐店有漢堡□蛋餅□飯糰和豆漿。',['、','、'],['、','。','？','！'],'同一類的東西一個一個列出來，中間用頓號。'],['你的鉛筆盒放在哪裡□我幫你一起找□',['？','。'],['？','。','、','：'],'前一句是問句，用問號；後一句說完了，用句號。'],['下雨了□我們改在教室裡玩□',['，','。'],['，','。','、','？'],'話還沒說完用逗號，說完了用句號。'],['老師問□□誰願意幫忙搬書□□',['：','「','？','」'],['：','「','」','？','。'],'老師問的是問句，引號裡要用問號。'],['好漂亮的彩虹□快拿相機來拍□',['！','！'],['！','？','、','：'],'心情很激動，用驚嘆號。'],['我的書包裡有課本□水壺□手帕和雨衣□',['、','、','。'],['、','。','？','！'],'列東西用頓號，最後說完用句號。'],['姊姊問弟弟□□你要不要一起去游泳□□',['：','「','？','」'],['：','「','」','？','！'],'「要不要」是在問，用問號。'],['因為感冒了□所以我今天要早點睡□',['，','。'],['，','。','、','！'],'「因為」那半句還沒說完，用逗號。'],['我最近在讀□西遊記□，孫悟空好厲害。',['《','》'],['《','》','（','）'],'書名要用書名號。']],
+ 5:[['哥哥喜歡爬山□姊姊喜歡游泳□我喜歡在家看書□',['；','；','。'],['；','。','？','：'],'三個句子一樣長、地位相同，用分號隔開。'],['臺灣最高的山□玉山□海拔三千九百五十二公尺。',['——','——'],['——','？','；','：'],'破折號把補充說明「玉山」夾在中間。'],['阿公的菜園裡有番茄□小黃瓜□茄子□，種類多得數不完。',['、','、','……'],['、','……','？','：'],'還有很多沒列出來，用刪節號。'],['臺灣黑熊□又叫月熊□胸前有一道淺色的V字花紋。',['（','）'],['（','）','。','？'],'補充說明放在夾注號裡。'],['「我□我把花瓶打破了□」弟弟小聲地說。',['……','。'],['……','。','？','、'],'吞吞吐吐、說不下去，用刪節號。'],['他說□□我三點到□□結果五點才出現。',['：','「','。','」'],['：','「','」','。','？'],'引號裡的話說完了，句號放在引號裡面。'],['你想吃牛肉麵□還是想吃水餃□',['，','？'],['，','？','、','。'],'整句都在問，問號放在最後。'],['天啊□你怎麼淋得全身都濕了□',['！','？'],['！','？','、','；'],'先驚訝，再發問。'],['圖書館有四項規定□不飲食□不奔跑□不喧譁□愛惜圖書。',['：','、','、','、'],['：','、','。','？'],'冒號後面開始一項一項說明，中間用頓號。'],['我最想去的地方是阿里山□因為可以看日出□還可以坐小火車□',['，','，','。'],['，','。','？','、'],'一件事還沒說完用逗號，整段說完用句號。']],
+ 7:[['子曰□□學而時習之□不亦說乎□□',['：','「','，','？','」'],['：','「','」','，','？'],'出自《論語》。「不亦說乎」是反問，用問號。'],['知之為知之□不知為不知□是知也□',['，','，','。'],['，','。','？','！'],'出自《論語》：知道就說知道，不知道就說不知道，這才是真正的知道。'],['閱讀是一扇窗□讓我們看見遠方□閱讀也是一面鏡□讓我們看見自己□',['，','；','，','。'],['，','；','。','？'],'前後兩組句子結構相同，中間用分號。'],['他終於開口了□□我□我願意試試看□□',['：','「','……','。','」'],['：','「','」','……','。'],'刪節號寫出猶豫的停頓。'],['窗外下著雨□那種下了一整天也不肯停的雨□',['——','。'],['——','。','？','；'],'破折號後面進一步說明是什麼樣的雨。'],['圖書館二樓□電腦區□今天暫停開放□',['（','）','。'],['（','）','。','？'],'夾注號補充說明二樓是什麼地方。'],['小說□散文□新詩□我都喜歡讀□',['、','、','，','。'],['、','，','。','？'],'並列的詞用頓號，接下去的句子用逗號。'],['食物里程是指食物從產地到餐桌的距離□里程越長□運送時排放的碳通常越多□',['。','，','。'],['，','。','、','？'],'第一句已經把定義說完，用句號。'],['三人行□必有我師焉□',['，','。'],['，','。','？','、'],'出自《論語》：幾個人同行，裡面一定有值得我學習的人。'],['有朋自遠方來□不亦樂乎□',['，','？'],['，','？','、','：'],'出自《論語》。「不亦……乎」是反問句，用問號。']]
+};
+function opPun(g){const k=gg3(g),i=R(0,RP[k].length-1),[tx,a,w,ex]=RP[k][i];return {t:'gap',big:1,uid:'c'+k+'pun',q:'這段話的標點掉光了。把標點放回正確的位置，標點鏢才射得準。',tx,a,w,sig:'pu'+k+'.'+i,h1:'先唸一次，想想哪裡停一下、哪裡說完了、哪裡在問問題。',h2:'例：列出好幾樣東西用頓號「、」，問問題用問號「？」。',h3:`第 1 格是「${a[0]}」。`,ex}}
+// 接句瀑：把打散的句子接成通順的一段
+const RS={
+ 3:[['放學以後，','我先回家寫功課，','寫完功課以後，','才去公園玩球。'],['因為昨天下大雨，','操場上都是水，','所以今天的體育課，','改在教室裡上。'],['媽媽把蛋打進碗裡，','用筷子攪拌均勻，','再倒進熱鍋裡，','煎成一片香香的蛋皮。'],['毛毛蟲吃了很多葉子，','長大以後變成蛹，','過了一陣子，蛹裂開了，','飛出一隻漂亮的蝴蝶。'],['我在路上撿到一個錢包，','馬上拿到派出所交給警察，','警察找到了失主，','失主特地打電話來謝謝我。'],['今天是外婆的生日，','我們買了蛋糕去看她，','大家一起唱完生日快樂歌，','外婆開心地吹熄蠟燭。'],['天空忽然變得很暗，','接著打了一聲大雷，','沒多久就下起大雨，','我只好躲進騎樓等雨停。'],['我把種子埋進土裡，','每天幫它澆水，','過了五天，土裡冒出小芽，','小芽又慢慢長出葉子。']],
+ 5:[['外婆家的屋簷下有一個燕子窩，','每年春天，','燕子都會飛回來修補舊窩；','等到秋天，小燕子早已長大，','就跟著爸媽一起飛向南方過冬。'],['許多人覺得塑膠袋很方便，','用完就隨手丟掉，','這些塑膠袋流進海裡，','被海龜當成水母吃下肚，','反而害死了海裡的生物。'],['起初我連換氣都不會，','一把頭放進水裡就嗆到，','教練教我先在岸邊練習吐氣，','練了兩個星期之後，','我終於能游完二十五公尺。'],['與其抱怨天氣太熱，','不如找個方法讓自己涼快。','我們在陽臺種了爬藤植物，','葉子長滿以後擋住了陽光，','房間果然涼了不少。'],['這座老橋已經八十歲了，','兩年前的颱風沖斷了橋墩，','居民擔心它會被拆掉，','於是一起寫信請求修復，','今年它又能讓行人通過了。'],['做蔥油餅不難：','先用溫水和麵，揉成麵糰，','讓麵糰休息三十分鐘，','再擀平、撒上蔥花捲起來，','最後壓扁放進鍋裡煎熟。']],
+ 7:[['人們常說時間不夠用，','然而仔細記錄一天的行程後，','往往會發現零碎的空檔不少，','如果能善用這些片段，','積少成多，也能完成一件大事。'],['一座城市的記憶，','不只保存在博物館裡，','也藏在老街的招牌與市場的叫賣聲中；','當老屋一間間拆除，','那些記憶也就跟著失去了依靠。'],['古人把字寫在竹簡上，','竹簡又重又占地方，攜帶不便；','後來有人改良造紙的方法，','書寫的材料變得又輕又便宜，','知識才能更快地流傳開來。'],['網路上的訊息傳得很快，','其中有些內容卻未必正確，','所以看到聳動的標題時，','不妨先查證來源再決定要不要分享，','才不會成為散布謠言的人。'],['他第一次上臺演講時，','緊張得連稿子都拿不穩。','臺下的老師對他點了點頭，','他深吸一口氣，看著老師慢慢說下去，','講完時，掌聲比他想像的還要熱烈。'],['茶葉採下來以後，','要先攤開來讓水分散失，','接著反覆揉捻，讓茶葉捲曲，','最後烘乾，把香氣留住；','等到熱水一沖，那股香氣便散了開來。']]
+};
+function opSent(g){const k=gg3(g),i=R(0,RS[k].length-1),a=RS[k][i];return {t:'seq',uid:'c'+k+'sent',sep:'',q:'這段話被打散了。照順序點，接成通順的一段。',a,w:tok(a),sig:'st'+k+'.'+i,h1:'先找開頭：說出時間、地點或主角的那一句。',h2:'再看連接的詞：「所以」接在原因後面，「最後」放在結尾。',h3:`開頭是「${a[0]}」。`,ex:a.join('')}}
+
+const C3=[
+ bank('c3zi','字形與部件','Ab-Ⅱ-3',[
+  zq('便條寫著：「媽媽，我口很＿，想喝水。」空格要寫哪一個字？',['渴','喝','歇','揭'],'「渴」是想要水，所以是水部；「喝」是用嘴巴，所以是口部。'),
+  zq('同樂會的海報寫著：「天氣很＿朗，我們去放風箏！」空格是哪一個字？',['晴','清','情','睛'],'「晴」和太陽有關，左邊是「日」；「睛」是眼睛，左邊是「目」。'),
+  zq('日記寫著：「弟弟＿著球跑回來。」空格是哪一個字？',['抱','跑','飽','泡'],'用手抱，左邊是提手旁。'),
+  zq('聯絡簿寫著：「上課不要太＿，才聽得到老師說話。」空格是哪一個字？',['吵','炒','抄','秒'],'「吵」是嘴巴發出聲音，是口部。'),
+  zq('姊姊寫生日卡：「祝你天天開＿！」空格是哪一個字？',['心','必','沁','芯'],'「開心」的心，表示心情。'),
+  zq('查字典要找「蝴蝶」的「蝴」，應該查哪一個部首？',['虫','月','古','口'],'蝴蝶是昆蟲，「蝴」是虫部。'),
+  zq('「鯉、鮭、鮪」這幾個字都有「魚」，可以猜到它們和什麼有關？',['魚類','天氣','衣服','火'],'部件「魚」告訴我們，這些字都是魚的名字。'),
+  zq('食譜上有「煎、煮、熱」，下面的四點「灬」代表什麼？',['火','水','雨','豆子'],'「灬」是「火」放在下面時的樣子，所以都和火、溫度有關。'),
+  zq('作業簿寫：「我幫忙把桌子＿乾淨。」空格是哪一個字？',['擦','察','蔡','祭'],'用手擦，左邊是提手旁；「察」是觀察。'),
+  zq('遊客寫：「山上的空氣很＿新。」空格是哪一個字？',['清','青','晴','情'],'「清新」是乾淨、舒服，用三點水的「清」。'),
+  zq('哪一個字的部首和「手」有關？',['拍','柏','怕','伯'],'「拍」左邊是提手旁，拍手要用手。'),
+  zq('校外教學通知單：「請穿運動＿。」空格是哪一個字？',['鞋','街','佳','桂'],'以前的鞋子常用皮革做，所以「鞋」是革部。')
+ ],'先想這個字的意思，再看部首：三點水和水有關、提手旁和手有關、口部和嘴巴有關。','例：「洗」要用水，所以是三點水。'),
+ bank('c3pun','標點符號','Ac-Ⅱ-1',[
+  zq('傳訊息約同學：「你星期六有空嗎□」□要放哪一個標點？',['？','。','、','：'],'有「嗎」，是在問問題，用問號。'),
+  zq('寫購物清單：「我要買鉛筆□橡皮擦和尺。」□要放哪一個標點？',['、','。','？','！'],'列出同一類的東西，中間用頓號。'),
+  zq('日記寫：「哥哥說□『記得帶雨傘。』」□要放哪一個標點？',['：','。','、','！'],'後面接說的話，用冒號。'),
+  zq('看到煙火時寫下：「哇，好漂亮啊□」□最適合放哪一個標點？',['！','、','：','？'],'語氣很強、很驚喜，用驚嘆號。'),
+  zq('「下課了□大家都跑去操場玩。」□要放哪一個標點？',['，','。','、','？'],'整句話還沒說完，停一下，用逗號。'),
+  zq('「我把功課寫完了□」這句話說完了，□要放哪一個標點？',['。','，','、','：'],'一句話說完了，用句號。'),
+  zq('要把別人說的話框起來，應該用哪一個標點？',['「」','（）','、','！'],'引號「」用來標出別人說的話。'),
+  zq('作文裡寫到一本書的名字，書名可以用哪一個標點？',['《》','「。','！','、'],'書名號《》標出書的名字。'),
+  zq('哪一句的標點用對了？',['你要吃麵，還是吃飯？','你要吃麵？還是吃飯，','你要吃麵。還是吃飯、','你要吃麵、還是吃飯！'],'整句是在問二選一，中間用逗號，最後用問號。'),
+  zq('哪一句的標點用對了？',['公園裡有鳥、松鼠和蝴蝶。','公園裡有鳥。松鼠和蝴蝶、','公園裡有、鳥松鼠和蝴蝶？','公園裡，有鳥松鼠：和蝴蝶。'],'列出來的動物中間用頓號，最後用句號。')
+ ],'先唸唸看：停一下用逗號，說完了用句號，在問問題用問號，很驚訝用驚嘆號。','例：「你好嗎？」是問句，用問號。'),
+ bank('c3word','量詞與語詞','Ab-Ⅱ-9',[
+  zq('車棚裡停著一＿腳踏車。',['輛','張','朵','雙'],'車子用「輛」。'),zq('奶奶送我一＿新鞋子。',['雙','輛','朵','頭'],'鞋子兩隻一組，用「雙」。'),
+  zq('牧場裡有三＿牛在吃草。',['頭','張','朵','把'],'大型的動物常用「頭」。'),zq('雨停了，我收起一＿雨傘。',['把','頭','輛','朵'],'手可以握住的東西常用「把」。'),
+  zq('這條河上有一＿很長的橋。',['座','雙','朵','本'],'橋、山、大型建築用「座」。'),zq('郵差送來一＿信。',['封','座','頭','把'],'信用「封」。'),
+  zq('音樂課我們學了一＿新歌。',['首','座','雙','輛'],'歌和詩用「首」。'),zq('牆上掛著一＿鏡子。',['面','本','朵','封'],'鏡子、旗子這種平平的東西用「面」。'),
+  zq('下課了，教室裡一點聲音也沒有，可以說教室裡＿。',['靜悄悄','亮晶晶','熱騰騰','溼答答'],'「靜悄悄」形容很安靜。'),zq('剛出爐的包子＿，要小心燙。',['熱騰騰','靜悄悄','冷冰冰','綠油油'],'「熱騰騰」形容很熱、冒著煙。'),
+  zq('春天的稻田看起來＿的一大片。',['綠油油','金黃黃','靜悄悄','熱呼呼'],'春天的稻子還是綠色的，用「綠油油」。'),zq('「他做事很仔細。」和「仔細」意思相反的是哪一個？',['粗心','認真','小心','專心'],'「仔細」的相反是「粗心」。')
+ ],'想想看：這樣東西是什麼樣子？平平的、長長的，還是兩個一組？','例：一「張」紙、一「朵」花、一「本」書。'),
+ bank('c3read','短文大意','Ad-Ⅱ-2',[
+  zq('<span class="ctx">小安看到路邊的小貓在發抖，就把牠帶回家，用毛巾幫牠擦乾，又餵牠吃東西。</span>這段話主要在說什麼？',['小安照顧一隻小貓','小安喜歡洗澡','小貓不喜歡下雨','毛巾的用處'],'每一句都在說小安怎麼照顧小貓。'),
+  zq('<span class="ctx">螞蟻找到食物時，會在路上留下氣味。其他螞蟻聞到氣味，就能排成一列找到食物。</span>螞蟻為什麼能排成一列？',['牠們跟著氣味走','牠們眼睛很好','牠們聽到聲音','有螞蟻在前面拉繩子'],'第二句說：聞到氣味，就能排成一列找到食物。'),
+  zq('<span class="ctx">早上還出著大太陽，中午卻下起大雨。小美沒帶傘，只好在便利商店門口等。</span>小美為什麼在便利商店門口等？',['下大雨又沒帶傘','想買飲料','在等同學','迷路了'],'因為下大雨、沒帶傘。'),
+  zq('<span class="ctx">紅豆湯的做法：先把紅豆洗乾淨，泡水一個晚上，再加水煮到軟，最後加糖。</span>什麼時候加糖？',['紅豆煮軟之後','洗紅豆之前','泡水的時候','睡覺以前'],'「最後加糖」，也就是煮到軟之後。'),
+  zq('<span class="ctx">阿德每天練習跳繩。一開始只能跳五下，過了一個月，他可以連續跳一百下。</span>這段話想告訴我們什麼？',['每天練習就會進步','跳繩很便宜','一個月有三十天','阿德跑得很快'],'從五下到一百下，是每天練習的結果。'),
+  zq('<span class="ctx">圖書館公告\n星期一休館\n星期二到星期日　上午九點到下午五點開放</span>哪一天不能去圖書館借書？',['星期一','星期二','星期六','星期日'],'公告寫「星期一休館」。'),
+  zq('<span class="ctx">海龜會游回自己出生的沙灘產卵。牠用後腳挖一個洞，把蛋埋進沙裡，再慢慢爬回大海。</span>海龜把蛋放在哪裡？',['沙子裡','海水裡','樹上','石頭上'],'文章說「把蛋埋進沙裡」。'),
+  zq('<span class="ctx">奶奶的眼鏡不見了，全家一起找。最後弟弟笑著說：「奶奶，眼鏡在您的頭上啊！」</span>大家最後可能會有什麼反應？',['一起笑出來','非常生氣','繼續找眼鏡','去買新的眼鏡'],'原來眼鏡就在奶奶頭上，這是好笑的事。'),
+  zq('<span class="ctx">小鳥學飛時，常常從樹枝上掉下來。可是牠拍拍翅膀，又飛上去再試一次。</span>可以用哪一個詞形容小鳥？',['不放棄','很膽小','很懶惰','很生氣'],'掉下來還一直試，就是不放棄。'),
+  zq('<span class="ctx">「垃圾分類」就是把可以回收的紙、瓶子、鐵罐和一般垃圾分開。這樣做可以減少垃圾，還能把資源再拿來用。</span>這段話主要在介紹什麼？',['垃圾分類的做法和好處','怎麼買瓶子','紙是怎麼做的','垃圾車幾點來'],'先說怎麼分，再說有什麼好處。')
+ ],'先找出每一句都在說的那個人或那件事。','例：每句都在講小狗怎麼找到家，大意就是「小狗回家」。'),
+ bank('c3sent','句子接一接','Ac-Ⅱ-3',[
+  zq('＿下雨了，＿運動會改到下星期。',['因為……所以','雖然……但是','不但……還','只要……就'],'下雨是原因，改期是結果。'),
+  zq('弟弟＿年紀小，＿會自己穿衣服。',['雖然……但是','因為……所以','如果……就','一邊……一邊'],'年紀小卻會自己穿，前後意思轉了彎。'),
+  zq('姊姊＿會彈琴，＿會畫畫。',['不但……還','雖然……但是','因為……所以','如果……就'],'兩件事都會，而且再多說一件，用「不但……還」。'),
+  zq('＿你按時睡覺，明天早上＿不會爬不起來。',['只要……就','雖然……但是','不但……還','一邊……一邊'],'做到前面的條件，就會有後面的結果。'),
+  zq('爸爸＿開車，＿聽廣播。',['一邊……一邊','因為……所以','雖然……但是','不但……就'],'兩件事同時做，用「一邊……一邊」。'),
+  zq('＿明天放晴，我們＿去爬山。',['如果……就','雖然……但是','因為……還','不但……還'],'還不知道會不會放晴，用「如果」。'),
+  zq('哪一句話最通順？',['我把杯子洗乾淨了。','我洗乾淨把杯子了。','杯子我把洗乾淨了。','把我杯子了洗乾淨。'],'「把」後面先放東西，再放動作。'),
+  zq('哪一句話最通順？',['花園裡開滿了紅色的玫瑰。','紅色的開滿了花園裡玫瑰。','玫瑰花園裡紅色的開滿了。','開滿了紅色的花園裡玫瑰。'],'先說地方，再說怎麼了。'),
+  zq('「小狗追著球跑。」把它改成「被」字句，哪一句對？',['球被小狗追著跑。','小狗被球追著跑。','球把小狗追著跑。','小狗被追著球跑。'],'被追的是球，球放在「被」前面。'),
+  zq('「媽媽，可以幫我拿一下書包嗎？」這句話的語氣是什麼？',['有禮貌地請求','生氣地命令','難過地道歉','驚訝地大叫'],'用「可以……嗎」來拜託別人，很有禮貌。')
+ ],'想想前半句和後半句的關係：是原因和結果，還是意思轉彎了？','例：「因為生病，所以請假。」生病是原因，請假是結果。')
+];
+const C5=[
+ bank('c5zi','多音字','Ab-Ⅲ-4',[['班長','長','成長',['長度','長方形','長頸鹿']],['重複','重','重新',['重量','沉重','體重']],['銀行','行','行業',['行人','步行','旅行']],['音樂','樂','樂隊',['快樂','樂園','樂觀']],['好奇','好','愛好',['好看','美好','好人']],['數不清','數','數數看',['數學','數字','數量']],['便宜','便','大腹便便',['方便','便當','順便']],['寶藏','藏','西藏',['躲藏','收藏','捉迷藏']],['種樹','種','耕種',['種子','種類','品種']],['調味','調','調皮',['調查','強調','曲調']],['彈琴','彈','彈跳',['子彈','炸彈','彈珠']],['到處','處','好處',['相處','處理','處罰']]].map(([a,z,c,w])=>zq(P(['播報員練習念稿子，','朗讀比賽前要查清楚讀音，','說故事給弟弟聽以前先查字典，'])+`哪一個詞裡的「${z}」，和「${a}」的「${z}」念一樣？`,[c,...w],`「${a}」和「${c}」的「${z}」讀音相同，另外三個是另一個讀音。`)),'同一個字讀音不同，意思也不同。先小聲念念看題目裡的詞。','例：「長大」和「校長」的「長」念ㄓㄤˇ，「長度」的「長」念ㄔㄤˊ。'),
+ bank('c5pun','標點的作用','Ac-Ⅲ-1',[
+  zq('「叮——」鈴聲響了好久才停。這裡的破折號有什麼作用？',['表示聲音拉長','表示有人說話','分開並列的詞','表示疑問'],'破折號可以表示聲音延長。'),
+  zq('「他就是我們學校的游泳冠軍——林小海。」這裡的破折號有什麼作用？',['說明前面說的是誰','表示聲音拉長','表示話沒說完','表示驚訝'],'破折號後面說明「游泳冠軍」是誰。'),
+  zq('「我……我不是故意的。」這裡的刪節號有什麼作用？',['表示說話吞吞吐吐','表示後面還有很多東西','強調書名','分開並列的句子'],'說話斷斷續續，用刪節號寫出來。'),
+  zq('「攤子上有芒果、荔枝、鳳梨……，看得我好想吃。」這裡的刪節號有什麼作用？',['表示還有很多沒列出來','表示說話吞吞吐吐','表示聲音拉長','表示引用別人的話'],'水果還有很多，沒有全部寫出來。'),
+  zq('「弟弟說他『只吃一口』，結果整塊蛋糕都不見了。」這裡的引號有什麼作用？',['特別標出來，有開玩笑的意思','標出書名','分開並列的詞','表示聲音拉長'],'「只吃一口」和事實不符，引號讓人注意到這個好笑的地方。'),
+  zq('「臺灣黑熊（又叫月熊）是保育類動物。」這裡的夾注號有什麼作用？',['補充說明','表示反問','表示驚訝','標出人物說的話'],'夾注號裡是補充的資料。'),
+  zq('「哥哥喜歡打籃球；姊姊喜歡游泳；我喜歡騎車。」這裡的分號有什麼作用？',['分開並列的句子','表示話說完了','標出書名','表示疑問'],'三個句子地位相同，用分號隔開。'),
+  zq('古時候有張紙條沒有標點：「下雨天留客天留我不留」。哪一種標點是歡迎客人留下來？',['下雨天，留客天，留我不？留。','下雨，天留客；天留，我不留。','下雨天，留客，天留，我不留。','下雨天，留客天，留我不留？'],'「留我不？留。」自問自答，答案是「留」。標點不同，意思就不同。'),
+  zq('校刊投稿：「你要喝紅茶□還是喝綠茶□」兩個□依序是什麼標點？',['，和？','？和，','。和？','、和。'],'整句是選擇問句，問號放最後。'),
+  zq('「比賽開始了！」和「比賽開始了。」有什麼不同？',['前一句的心情比較激動','前一句在問問題','後一句還沒說完','兩句意思相反'],'驚嘆號讓語氣更強、更激動。')
+ ],'把句子念出來，想想這個標點讓你停頓、拉長，還是改變了語氣。','例：「你來了。」很平靜，「你來了！」很高興。'),
+ bank('c5word','成語與語詞','Ab-Ⅲ-6',[
+  zq('大明平常不念書，考試前一晚才熬夜苦讀。這種情形可以用哪一個成語？',['臨時抱佛腳','守株待兔','畫蛇添足','亡羊補牢'],'平時不準備，到時候才急忙應付，叫「臨時抱佛腳」。'),
+  zq('海報已經很好看了，小華又加上一堆貼紙，反而變醜。可以用哪一個成語？',['畫蛇添足','井底之蛙','一舉兩得','半途而廢'],'多做了不必要的事，反而弄壞，叫「畫蛇添足」。'),
+  zq('騎腳踏車上學，可以運動又可以省車錢，真是＿。',['一舉兩得','自相矛盾','半途而廢','畫蛇添足'],'做一件事得到兩種好處，叫「一舉兩得」。'),
+  zq('學吉他學了兩個星期就不學了，這樣就是＿。',['半途而廢','持之以恆','一舉兩得','恍然大悟'],'做到一半就放棄，叫「半途而廢」。'),
+  zq('錢包掉了以後，他馬上把書包的破洞補好，這是＿，還不算太晚。',['亡羊補牢','守株待兔','井底之蛙','對牛彈琴'],'出了錯再想辦法補救，叫「亡羊補牢」。'),
+  zq('他只看過自己家附近的小溪，就說那是世界上最大的河，真是＿。',['井底之蛙','亡羊補牢','一舉兩得','馬到成功'],'見識很少卻自以為是，叫「井底之蛙」。'),
+  zq('他一面說自己最守時，一面又遲到了一小時，說的和做的＿。',['自相矛盾','一舉兩得','津津有味','恍然大悟'],'前後互相衝突，叫「自相矛盾」。'),
+  zq('聽了老師的解釋，我才＿，原來是這個道理。',['恍然大悟','津津有味','守株待兔','自相矛盾'],'忽然明白了，叫「恍然大悟」。'),
+  zq('不努力練習，只等著好運得第一名，就像＿。',['守株待兔','持之以恆','亡羊補牢','馬到成功'],'不努力只想等好運，叫「守株待兔」。'),
+  zq('爺爺說起以前的故事，我們都聽得＿。',['津津有味','半途而廢','自相矛盾','對牛彈琴'],'很有興趣，叫「津津有味」。'),
+  zq('新聞說：「地震後，各地的物資＿送到災區。」空格填哪一個詞最適合？',['陸續','居然','難怪','偶爾'],'「陸續」是一批接著一批。'),
+  zq('「他的個性很謙虛。」和「謙虛」意思相反的是哪一個？',['驕傲','客氣','誠實','活潑'],'「謙虛」的相反是「驕傲」。')
+ ],'先想想故事的情形：是多做了、少做了，還是等著不做？','例：「雪中送炭」是在別人最需要的時候幫忙。'),
+ bank('c5read','古詩與說明文','Ad-Ⅲ-4',[
+  zq('<span class="ctx">鋤禾日當午，汗滴禾下土。\n誰知盤中飧，粒粒皆辛苦。\n（李紳〈憫農〉）</span>這首詩想告訴我們什麼？',['珍惜食物，感謝農夫','中午不要出門','種田很好玩','飯要煮熟再吃'],'每一粒米都是農夫流汗種出來的。'),
+  zq('<span class="ctx">白日依山盡，黃河入海流。\n欲窮千里目，更上一層樓。\n（王之渙〈登鸛雀樓〉）</span>「更上一層樓」常用來鼓勵人什麼？',['再努力，追求進步','多爬樓梯','不要看太遠','早點回家'],'想看得更遠，就要站得更高，比喻再求進步。'),
+  zq('<span class="ctx">春眠不覺曉，處處聞啼鳥。\n夜來風雨聲，花落知多少。\n（孟浩然〈春曉〉）</span>詩人是怎麼知道昨晚有風雨的？',['聽到聲音','出門去看','鄰居告訴他','看報紙'],'「夜來風雨聲」，是夜裡聽到的。'),
+  zq('<span class="ctx">松下問童子，言師採藥去。\n只在此山中，雲深不知處。\n（賈島〈尋隱者不遇〉）</span>詩人這次有沒有見到要找的人？',['沒有，他去採藥了','有，在松樹下見到','有，在家裡見到','沒有，他搬家了'],'童子說師父去採藥，在山裡卻不知道在哪裡。'),
+  zq('<span class="ctx">千山鳥飛絕，萬徑人蹤滅。\n孤舟蓑笠翁，獨釣寒江雪。\n（柳宗元〈江雪〉）</span>這首詩給人什麼感覺？',['安靜、孤單','熱鬧、擁擠','炎熱、煩躁','緊張、害怕'],'沒有鳥、沒有人，只有一個老人在雪中釣魚。'),
+  zq('<span class="ctx">床前明月光，疑是地上霜。\n舉頭望明月，低頭思故鄉。\n（李白〈靜夜思〉）</span>詩人看到月光，想起了什麼？',['自己的家鄉','冬天的雪','天上的星星','以前的老師'],'「低頭思故鄉」，想念家鄉。'),
+  zq('<span class="ctx">五言絕句每句五個字，一共四句。</span>下面哪一首詩是五言絕句的樣子？',['白日依山盡，黃河入海流……（共四句）','兩個黃鸝鳴翠柳……（共四句）','三個字一句，共四句','五個字一句，共八句'],'每句五個字、共四句，就是五言絕句；八句的是律詩。'),
+  zq('<span class="ctx">颱風是在溫暖海面上形成的強烈天氣系統，會帶來強風和豪雨。臺灣每年夏天到秋天最容易受到影響。</span>這段文字的寫法是哪一種？',['說明一件事物','寫自己的心情','說一個故事','寫一封信'],'介紹颱風是什麼、什麼時候來，是說明文字。'),
+  zq('<span class="ctx">獼猴媽媽會把孩子抱在胸前。孩子長大一點，就改成趴在媽媽背上。等到大約一歲，小獼猴就能自己跟著隊伍走。</span>這段話是照什麼順序寫的？',['小獼猴長大的時間順序','從遠到近','從大到小','從原因到結果'],'從剛出生、長大一點到一歲，是時間順序。'),
+  zq('<span class="ctx">有些人覺得下雨天很討厭，我卻喜歡。雨打在屋頂上，像有人在輕輕敲鼓。</span>作者把雨聲比喻成什麼？',['敲鼓的聲音','唱歌的聲音','風鈴的聲音','鬧鐘的聲音'],'「像有人在輕輕敲鼓」，用了譬喻。')
+ ],'先看題目問什麼，再回到詩句或文章裡找那一句。','例：問「為什麼」就找原因，問「感覺」就看用了哪些詞。'),
+ bank('c5sent','複句的關係','Ac-Ⅲ-3',[
+  zq('「＿路途遙遠，我們＿要準時趕到。」空格填什麼最通順？',['儘管……還是','因為……所以','要是……就','與其……不如'],'路遠和準時到有衝突，用「儘管……還是」。'),
+  zq('「＿坐在家裡抱怨，＿出門走一走。」空格填什麼最通順？',['與其……不如','不但……而且','因為……所以','雖然……但是'],'兩件事比較後選後面那一個，用「與其……不如」。'),
+  zq('「他＿自己認真學，＿常常教同學。」空格填什麼最通順？',['不但……還','要是……就','與其……不如','雖然……但是'],'後面比前面更進一步。'),
+  zq('「＿大家一起動手，＿能在天黑前收拾完。」空格填什麼最通順？',['只有……才','雖然……卻','因為……但是','不是……就是'],'少了這個條件就做不到，用「只有……才」。'),
+  zq('「我明天＿去游泳，＿去打球，還沒決定。」空格填什麼最通順？',['不是……就是','因為……所以','雖然……但是','不但……而且'],'兩個裡面會選一個，用「不是……就是」。'),
+  zq('「因為鋒面通過，所以今天各地都會下雨。」前後兩句是什麼關係？',['原因和結果','條件和結果','二選一','意思相反'],'「因為……所以」是因果關係。'),
+  zq('「要是太陽下山前還沒到，就先在這裡搭帳篷。」前後兩句是什麼關係？',['假設和結果','原因和結果','二選一','先後發生的兩件事'],'「要是」表示假設，事情還沒發生。'),
+  zq('「雖然這道菜看起來普通，但是味道非常好。」重點在哪裡？',['味道非常好','看起來普通','菜很貴','菜很難煮'],'「雖然……但是」的重點在「但是」後面。'),
+  zq('「天氣這麼冷，難道你還要穿短袖？」這句話真正的意思是什麼？',['你不應該穿短袖','想知道你穿什麼','叫你穿短袖','天氣其實很熱'],'「難道」是反問，用問的方式表達自己的看法。'),
+  zq('把「小明打破了窗戶。」改成「被」字句，哪一句正確？',['窗戶被小明打破了。','小明被窗戶打破了。','窗戶把小明打破了。','小明把窗戶被打破了。'],'受到動作的是窗戶，放在「被」的前面。')
+ ],'看看前後兩句：有沒有原因？有沒有轉彎？是不是在比較或假設？','例：「如果下雨，就改期。」是假設；「因為下雨，所以改期。」是因果。')
+];
+const C7=[
+ bank('c7zi','造字原則','Ab-Ⅳ-3',[
+  zq('「日、月、山」這幾個字，最早是照著東西的樣子畫出來的。這種造字方法叫什麼？',['象形','指事','會意','形聲'],'畫出物體的形狀，叫「象形」。'),
+  zq('「上、下」用一條線當基準，再加記號表示位置。這種造字方法叫什麼？',['指事','象形','會意','形聲'],'用記號表示抽象的概念，叫「指事」。'),
+  zq('「木」的下面加一短橫，指出樹根的位置，就成了「本」。「本」是哪一種造字方法？',['指事','象形','會意','形聲'],'在「木」上加記號指出位置，是「指事」。'),
+  zq('「休」是人靠著樹木休息。把兩個字的意思合起來，叫什麼造字方法？',['會意','象形','指事','形聲'],'「人」加「木」，合起來表示休息，是「會意」。'),
+  zq('「江、河、湖」左邊表示和水有關，右邊表示讀音。這是哪一種造字方法？',['形聲','象形','指事','會意'],'一半表意思、一半表聲音，叫「形聲」。'),
+  zq('藥袋上寫著「胃、肝、腸」，這些字都有「月（肉）」，可以推測它們和什麼有關？',['身體的部位','月亮','時間','衣服'],'這裡的「月」是「肉」的變形，和身體有關。'),
+  zq('「問、聞、悶」都念起來和「門」相近。「門」在這三個字裡擔任什麼角色？',['聲符，表示讀音','形符，表示意思','只是裝飾','表示數量'],'三個字的部首分別是口、耳、心，「門」是聲符。'),
+  zq('「刀」的刀口上加一點，成了「刃」，指出最鋒利的地方。這是哪一種造字方法？',['指事','會意','形聲','象形'],'加一點當記號，是「指事」。'),
+  zq('三個「木」合起來是「森」，表示樹木很多。這是哪一種造字方法？',['會意','指事','象形','形聲'],'把字合起來產生新的意思，是「會意」。'),
+  zq('下面哪一組「全部」都是象形字？',['日、木、魚','上、下、本','江、河、銅','休、明、森'],'日、木、魚都是照著東西的樣子畫的。'),
+  zq('「銅、鋁、鐵」的部首是「金」。看到沒學過的「鎳」字，可以先推測它是什麼？',['一種金屬','一種植物','一種動物','一種食物'],'形符「金」提示它和金屬有關。')
+ ],'象形是畫圖，指事是加記號，會意是把意思合起來，形聲是一半意思一半聲音。','例：「明」是日加月，會意；「請」是言加青，形聲。'),
+ bank('c7pun','標點的效果','Ac-Ⅳ-1',[
+  zq('「他說他會來。」改成「他說他會來？」語氣有什麼改變？',['從敘述變成懷疑','從高興變成難過','從懷疑變成肯定','沒有改變'],'同樣的字，換成問號就有了懷疑的語氣。'),
+  zq('「夜，靜悄悄的。」在「夜」後面加逗號，有什麼效果？',['停頓一下，讓人感受到安靜','表示疑問','表示列舉','表示引用'],'逗號讓節奏慢下來，突顯「夜」的安靜。'),
+  zq('「他真是個『大好人』，借了錢從來不還。」引號有什麼效果？',['表示諷刺，說的是反話','表示書名','表示強調他真的很好','表示他說過的話'],'後文說他借錢不還，可見「大好人」是反話。'),
+  zq('「我等了又等，等了又等……」刪節號有什麼效果？',['讓人感覺等了很久','表示聲音拉長','表示東西很多','表示話是別人說的'],'省略的部分讓讀者自己去體會等待的漫長。'),
+  zq('「這是一個小鎮——一個時間走得特別慢的小鎮。」破折號後面的內容有什麼作用？',['進一步說明前面的小鎮','轉到別的話題','表示聲音延長','表示說話中斷'],'後半句補充說明是怎樣的小鎮。'),
+  zq('「不，不，不！」和「不不不」相比，前一種寫法有什麼效果？',['每一個「不」都更有力','比較溫柔','比較像在問問題','表示還沒說完'],'逗號分開每一次拒絕，驚嘆號加強語氣。'),
+  zq('校刊編輯要在兩組結構相同的長句中間放標點：「春天，花開滿山□秋天，葉落滿地。」□最適合放什麼？',['；','、','？','：'],'並列的分句中間用分號。'),
+  zq('「老師宣布：明天不用上課。」這裡的冒號有什麼作用？',['提示後面是宣布的內容','表示句子結束','表示疑問','分開並列的詞'],'冒號提起下文。'),
+  zq('「你、真、的、很、棒！」每個字中間都加上頓號，有什麼效果？',['讓每個字都念得慢而有力，加強語氣','表示列出五種東西','表示話還沒說完','表示在問問題'],'頓號讓每個字都停一下，像是一字一字用力說出來。'),
+  zq('新聞標題寫：「冠軍？他還差得遠。」這裡的問號有什麼作用？',['表示不同意','真的在請教別人','表示列舉','表示句子結束'],'先提出再否定，問號帶出不同意的語氣。')
+ ],'把標點拿掉再念一次，比比看少了什麼感覺。','例：「你走！」和「你走？」字一樣，意思完全不同。'),
+ bank('c7word','文言字詞','Ab-Ⅳ-7',[
+  zq('《論語》：「學而時習之，不亦<b>說</b>乎？」「說」是什麼意思？',['高興','說話','說明','勸告'],'這裡的「說」通「悅」，是高興的意思。'),
+  zq('〈桃花源記〉：「率<b>妻子</b>邑人來此絕境。」「妻子」是什麼意思？',['妻子和兒女','太太','妻子的朋友','媽媽'],'古代「妻子」指妻和子女，和現在不同。'),
+  zq('〈桃花源記〉：「阡陌<b>交通</b>，雞犬相聞。」「交通」是什麼意思？',['交錯相通','車輛來往','互相講話','運送貨物'],'田間小路彼此相通，不是現在說的交通。'),
+  zq('〈木蘭詩〉：「雙兔傍地<b>走</b>，安能辨我是雄雌？」「走」是什麼意思？',['跑','慢慢走','離開','走路'],'古文的「走」多半是「跑」。'),
+  zq('《列子》：「及其日中如探<b>湯</b>。」「湯」是什麼意思？',['熱水','菜湯','藥水','河水'],'「探湯」是把手伸進熱水，形容中午很熱。'),
+  zq('《論語》：「<b>逝</b>者如斯夫，不舍晝夜。」孔子說的「逝」是指什麼？',['時間像流水一樣過去','有人去世','河水很深','走路很快'],'孔子在河邊感嘆時間不停流走。'),
+  zq('《呂氏春秋》：「舟已行矣，而劍不行，求劍若此，不亦<b>惑</b>乎？」「惑」是什麼意思？',['糊塗','疑問','迷路','害怕'],'用刻在船上的記號找劍，不是很糊塗嗎？'),
+  zq('《論語》：「己所不<b>欲</b>，勿施於人。」「欲」是什麼意思？',['想要','必須','能夠','知道'],'自己不想要的，不要加在別人身上。'),
+  zq('《列子》：「北山愚公長<b>息</b>曰。」「息」是什麼意思？',['嘆氣','休息','消息','停止'],'「長息」是長長地嘆一口氣。'),
+  zq('〈五柳先生傳〉：「每有<b>會意</b>，便欣然忘食。」「會意」是什麼意思？',['對書中的意思有所體會','一種造字方法','開會討論','看懂別人的眼神'],'讀書有了體會，高興得忘了吃飯。'),
+  zq('《孟子》：「填然鼓之，兵刃既接，棄甲曳兵而<b>走</b>。」這裡的「走」是什麼意思？',['逃跑','散步','前進','走路回家'],'丟下盔甲、拖著兵器逃跑。')
+ ],'先看上下文，再想想這個字現在的意思合不合理；不合理就可能是古今不同。','例：古文的「去」常常是「離開」，不是「前往」。'),
+ bank('c7read','詩詞與古文','Ad-Ⅳ-3',[
+  zq('<span class="ctx">故人西辭黃鶴樓，煙花三月下揚州。\n孤帆遠影碧山盡，惟見長江天際流。\n（李白〈黃鶴樓送孟浩然之廣陵〉）</span>後兩句寫出什麼心情？',['目送朋友，捨不得離開','急著趕路','欣賞風景的快樂','看不到船的生氣'],'一直看到帆影消失，表示送別時的不捨。'),
+  zq('<span class="ctx">君問歸期未有期，巴山夜雨漲秋池。\n何當共剪西窗燭，卻話巴山夜雨時。\n（李商隱〈夜雨寄北〉）</span>詩人希望將來能做什麼？',['見面後一起聊起今晚的雨夜','再去一次巴山','一個人看雨','去池邊釣魚'],'「何當……卻話」是期待重逢時再聊這一夜。'),
+  zq('<span class="ctx">月落烏啼霜滿天，江楓漁火對愁眠。\n姑蘇城外寒山寺，夜半鐘聲到客船。\n（張繼〈楓橋夜泊〉）</span>哪一個詞直接說出詩人的心情？',['愁','霜','鐘聲','漁火'],'「對愁眠」直接寫出憂愁。'),
+  zq('絕句和律詩都是近體詩。一首詩每句七個字，一共八句，叫什麼？',['七言律詩','七言絕句','五言律詩','五言絕句'],'八句是律詩，四句是絕句；每句七字是七言。'),
+  zq('〈如夢令〉、〈水調歌頭〉、〈浣溪沙〉這些名稱是什麼？',['詞牌','書名','作者的號','地名'],'詞牌規定一首詞的字數、句數和押韻。'),
+  zq('<span class="ctx">空山新雨後，天氣晚來秋。\n明月松間照，清泉石上流。\n（王維〈山居秋暝〉）</span>這四句寫的是什麼時候的景色？',['秋天雨後的傍晚到夜裡','春天的早晨','夏天的中午','冬天下雪時'],'「新雨後」「晚來秋」「明月」都是線索。'),
+  zq('<span class="ctx">學而不思則罔，思而不學則殆。\n（《論語》）</span>孔子認為應該怎麼學習？',['一邊學習一邊思考','只要多讀書','只要多思考','學會了就不必複習'],'只學不想會迷惑，只想不學也危險，兩者要一起做。'),
+  zq('<span class="ctx">一日不見，如三秋兮。\n（《詩經》）</span>這兩句用了什麼寫法？',['誇飾，形容非常想念','說明一年有幾個季節','反問','排比'],'才一天沒見，卻像過了很久，是誇飾。'),
+  zq('<span class="ctx">山不在高，有仙則名；水不在深，有龍則靈。斯是陋室，惟吾德馨。\n（劉禹錫〈陋室銘〉）</span>作者想說明什麼？',['房子簡陋，但主人的品德讓它不凡','山越高越有名','房子要蓋在水邊','有龍的地方才漂亮'],'用山和水來襯托：重要的是住的人的品德。'),
+  zq('<span class="ctx">慈母手中線，遊子身上衣。\n臨行密密縫，意恐遲遲歸。\n（孟郊〈遊子吟〉）</span>母親為什麼把衣服縫得很密？',['擔心孩子很久才回來，要讓衣服耐穿','想快點縫完','孩子喜歡這種花樣','天氣很熱'],'「意恐遲遲歸」：怕孩子很晚才回來。')
+ ],'先找出寫景的句子和寫心情的詞，再想兩者有什麼關係。','例：看到「愁、淚、思」這類字，常常就是心情的線索。'),
+ bank('c7sent','四種基本句型','Ac-Ⅳ-2',[
+  zq('「颱風吹倒了路邊的大樹。」是哪一種句型？',['敘事句','有無句','判斷句','表態句'],'說出一件發生的事，有動作「吹倒」，是敘事句。'),
+  zq('「冰箱裡有三顆蛋。」是哪一種句型？',['有無句','敘事句','判斷句','表態句'],'用「有」或「沒有（無）」表示存在，是有無句。'),
+  zq('「臺北是臺灣的首都所在地。」這種用「是」來判斷的句子，是哪一種句型？',['判斷句','有無句','敘事句','表態句'],'用「是、非」判斷事物是什麼，是判斷句。'),
+  zq('「夜市的人潮非常擁擠。」是哪一種句型？',['表態句','敘事句','有無句','判斷句'],'用形容詞「擁擠」描寫狀態，是表態句。'),
+  zq('〈桃花源記〉：「林盡水源，便得一山。」「便得一山」是哪一種句型？',['敘事句','表態句','判斷句','有無句'],'「得」是動作，寫出發生的事，是敘事句。'),
+  zq('〈陋室銘〉：「談笑有鴻儒，往來無白丁。」是哪一種句型？',['有無句','判斷句','表態句','敘事句'],'用「有」和「無」，是有無句。'),
+  zq('〈愛蓮說〉：「蓮，花之君子者也。」是哪一種句型？',['判斷句','有無句','敘事句','表態句'],'意思是「蓮是花中的君子」，文言用「……者也」表示判斷。'),
+  zq('下面哪一句是表態句？',['今晚的月亮又圓又亮。','今晚我看了月亮。','今晚有月亮。','月亮是地球的衛星。'],'「又圓又亮」是形容詞，描寫月亮的樣子。'),
+  zq('下面哪一句是敘事句？',['妹妹把玩具收進箱子。','妹妹很乖。','妹妹有很多玩具。','她是我的妹妹。'],'「收」是動作，寫一件事。'),
+  zq('下面哪一句是判斷句？',['鯨魚不是魚。','鯨魚很大。','鯨魚游過海面。','海裡有鯨魚。'],'用「不是」做出判斷。')
+ ],'找句子的重點：有動作是敘事句，有「有、無」是有無句，有「是、非」是判斷句，用形容詞描寫是表態句。','例：「天空很藍。」是表態句；「他跑了。」是敘事句。')
+];
+addWorld('rune',{
+ set:'c',mat:'墨玉碎片',icon:'i_gem_ink',
+ foes:[['錯字蛾','bird','#8a78b8','#5b3f86','ㄨ','rune_moth'],['墨點蟲','slime','#4a4f78','#2a2d4a','、','rune_drop'],['噬字族','ghost','#5a4a8a','#33285a','文','rune_ink'],['斷句蛇','ghost','#3d5a8f','#24375c','。','rune_snake']],
+ units:{3:C3,5:C5,7:C7},
+ seg:{c3zi:2,c3word:3,c3pun:5,c3sent:8,c3read:9,c5zi:2,c5word:4,c5pun:6,c5sent:8,c5read:9,c7zi:2,c7pun:4,c7word:6,c7sent:8,c7read:9},
+ lit:{
+  3:[{t:'c',q:'<span class="ctx">失物招領\n昨天在操場撿到一個藍色水壺，上面貼著恐龍貼紙。\n請失主到學務處領回。</span>哪一位同學應該去學務處？',ch:['掉了藍色水壺，上面有恐龍貼紙的人','掉了紅色水壺的人','掉了恐龍玩具的人','撿到水壺的人'],a:0,h1:'先看撿到什麼、長什麼樣子。',h2:'「失主」是丟掉東西的人。',ex:'「失主」就是東西不見的人，要到學務處把水壺領回。'},{t:'c',q:'<span class="ctx">親愛的奶奶：\n謝謝您寄來的毛線帽，我每天都戴著上學，耳朵一點都不冷了。放寒假時，我會去看您。\n孫女　小雨　敬上</span>小雨寫這封信，最主要是為了什麼？',ch:['謝謝奶奶送的毛線帽','請奶奶再織一頂帽子','告訴奶奶學校很遠','問奶奶什麼時候放假'],a:0,h1:'看看信的第一句說什麼。',h2:'信裡大部分在說帽子讓她不冷。',ex:'第一句就說「謝謝您」，主要是道謝。'}],
+  5:[{t:'c',q:'<span class="ctx">社區公告\n一、週六上午八點停水，預計下午四點恢復。\n二、請住戶提前儲水。\n三、若延後恢復，另行廣播通知。</span>如果週六下午五點還沒有水，住戶最應該怎麼做？',ch:['注意聽社區的廣播','馬上搬家','再等到下週六','把公告撕掉'],a:0,h1:'找一找：公告哪一條提到「延後」？',h2:'「若延後恢復」就是比四點還晚。',ex:'第三條：若延後恢復，另行廣播通知。'},{t:'c',q:'<span class="ctx">有人說：「失敗為成功之母。」但是，如果只是一直失敗，卻不找出原因，失敗就只是失敗。</span>作者的主要看法是什麼？',ch:['失敗後要找出原因才有幫助','失敗越多次越好','不應該失敗','成功靠運氣'],a:0,h1:'「但是」後面常常是作者真正想說的。',h2:'注意「卻不找出原因」這幾個字。',ex:'重點在「但是」之後：要找出失敗的原因。'}],
+  7:[{t:'c',q:'<span class="ctx">宋人有耕者，田中有株，兔走觸株，折頸而死。因釋其耒而守株，冀復得兔。兔不可復得，而身為宋國笑。\n（《韓非子》）</span>這個農夫錯在哪裡？',ch:['把偶然的好運當成一定會發生','不會種田','跑得比兔子慢','不該吃兔子'],a:0,h1:'「兔走觸株」是兔子跑來撞上樹樁。',h2:'「冀復得兔」是希望再得到兔子。',ex:'兔子撞樹是偶然，他卻放下工作一直等，這就是「守株待兔」。'},{t:'n',q:'<span class="ctx">某校調查 200 位學生最常用的閱讀方式：\n紙本書 45%　手機 35%　平板 15%　其他 5%</span>最常用手機閱讀的學生有幾位？',a:70,unit:'位',h1:'先找到手機的百分比。',h2:'35% 就是每 100 人有 35 人。',h3:'200 × 0.35 = ？',ex:'200 × 35% = 70 位。圖表和文字要一起讀，才抓得到重點。'}]
+ },
+ map:[
+  '####################################',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#::::::::::::::::::::::::::::::::::#',
+  '#################||#################',
+  '#;;;;;;;;;;;;;;;...;;;;;;;;;;~~~~~;#',
+  '#;;;;;;;;;;;;;;;...;;;;;;;;;;~~~~~;#',
+  '#;;;:::::;;;;;;;...;;;;;;;;;;~~~~~;#',
+  '#;;;:::::;;;;;;;...;;;;;;;;;~~~~~~;#',
+  '#;;;:::::..........;;,,,;;;~~~~~~;;#',
+  '#;;;:::::.........,,,,;,,,~~~~~~~;;#',
+  '#;;;;;..;;;;;;;;.,,;;;;;~,,,~~~~~;;#',
+  '#;;;;;..;;;;;;;;...;;;;~~~~,,,~~;;;#',
+  '#;;;;;..;;;;;;;;...;;~~~~~~~~,,;;;;#',
+  '#;;;;;..;;;;;;;;...~~~~~~~~~~~;;;;;#',
+  '#;;;;;..;;;;;;;;...~~~~~~~~...;;;;;#',
+  '#;;;;;..;;;;;;~~...~~~~~~~~....;;;;#',
+  '#;;;;;..;;;;;~~~...~~~~~~;;;....;;;#',
+  '#;;;;;..;;;;~~~~...~~~;;;;;;;...;;;#',
+  '#;;;;;..;;;~~~~~....;;;;;;;;;;..;;;#',
+  '#;;;;;..;;~~~~~~.....;;;;;;;;;..;;;#',
+  '#;;;;;..;~~~~~:::::::::;;;;;;;..;;;#',
+  '#;;;;;..;~~~~~:::::::::;;;;;;;..;;;#',
+  '#;;;;;..~~~~~~:::::::::;;;;;:::::;;#',
+  '#;;;;;;~~~~~~~:::::::::;;;;;:::::;;#',
+  '#;;;;;~~~~~~~;:::::::::.....:::::;;#',
+  '#;;;;;~~~~~~;;;;;;;;........:::::;;#',
+  '#;;;;~~~~~~~,,,;;;;;...;;;;;:::::;;#',
+  '#;;;~~~~~~~;,,,,;;;;...;;;;;;;;;;;;#',
+  '#;;;~~~~~~;;;,,,,,;....;;;~~~;;;;;;#',
+  '#;;;~~~~~~;;;;;,,,,....;~~~~~~~;;;;#',
+  '#;;;~~~~~;;;;;;;,,,...;~~~~~~~~~;;;#',
+  '#;;;~~~~;;;;;;;;.....;~~~~...~~~~;;#',
+  '#;;~~~~~;;;;;;;.....;;~~~~...~~~~;;#',
+  '#;;~~~~~;;;........;;;~~~~...~~~~;;#',
+  '#;;~~~~~;..........;;;;~~~~~~~~~;;;#',
+  '#;;~~~~~;....;;;...;;;;;~~~~~~~;;;;#',
+  '#;;~~~~;;..;;;;;...;;;;;;;~~~;;;;;;#',
+  '#;;~~~~;;..;;;;;...;;;;;;;;;;;;;;;;#',
+  '#..................................#',
+  '#..................................#',
+  '#..................................#',
+  '#..................................#',
+  '#..................................#',
+  '#################..#################',
+  '#################..#################'],
+ objs:[
+  {boss:1,x:17,by:2,w:2,b:[17,2,2,1],act:'boss'},
+  {n:'i_core',x:27.1,by:36,w:.8,b:[27,36,1,1],act:'relic'},
+  {n:'p_slip',x:21.1,by:34,w:.8,b:[21,34,1,1],act:'pads'},
+  {n:'b_sign',x:15.05,by:44,w:.9,b:[15,44,1,1],act:'sign'},
+  {n:'p_rune_book',x:3.8,by:3,w:1.4,b:[4,3,1,1]},
+  {n:'p_rune_pillar',x:9.1,by:2,w:0.8,b:[9,2,1,1]},
+  {n:'p_rune_pillar',x:13.1,by:4,w:0.8,b:[13,4,1,1]},
+  {n:'p_rune_pillar',x:22.1,by:4,w:0.8,b:[22,4,1,1]},
+  {n:'p_rune_pillar',x:26.1,by:2,w:0.8,b:[26,2,1,1]},
+  {n:'p_rune_book',x:30.8,by:3,w:1.4,b:[31,3,1,1]},
+  {n:'p_rune_ink',x:7,by:5,w:1,b:[7,5,1,1]},
+  {n:'p_rune_ink',x:28,by:5,w:1,b:[28,5,1,1]},
+  {n:'p_rune_ink',x:3,by:43,w:1,b:[3,43,1,1]},
+  {n:'p_brush',x:9,by:45,w:1,b:[9,45,1,1]},
+  {n:'p_rune_book',x:24.8,by:45,w:1.4,b:[25,45,1,1]},
+  {n:'p_jar',x:31.05,by:43,w:0.9,b:[31,43,1,1]},
+  {n:'b_lamp',x:14.25,by:42,w:0.5,b:[14,42,1,1]},
+  {n:'b_lamp',x:21.25,by:42,w:0.5,b:[21,42,1,1]},
+  {n:'b_lamp',x:16.25,by:3,w:0.5,b:[16,3,1,1]},
+  {n:'b_lamp',x:19.25,by:3,w:0.5,b:[19,3,1,1]},
+  {n:'p_rune_pillar',x:15.1,by:25,w:0.8,b:[15,25,1,1]},
+  {n:'p_rune_pillar',x:21.1,by:25,w:0.8,b:[21,25,1,1]},
+  {n:'p_rune_ink',x:15,by:28,w:1,b:[15,28,1,1]},
+  {n:'p_rune_book',x:4.8,by:11,w:1.4,b:[5,11,1,1]},
+  {n:'p_brush',x:7,by:13,w:1,b:[7,13,1,1]},
+  {n:'p_rune_book',x:28.8,by:29,w:1.4,b:[29,29,1,1]},
+  {n:'p_rune_ink',x:31,by:27,w:1,b:[31,27,1,1]},
+  {n:'p_slip',x:13.1,by:39,w:0.8,b:[13,39,1,1]},
+  {n:'b_flowers',x:13,by:15,w:1,b:[13,15,1,1]},
+  {n:'p_jar',x:12.1,by:9,w:0.8,b:[12,9,1,1]},
+  {n:'p_brush',x:4,by:21,w:1,b:[4,21,1,1]},
+  {n:'p_rune_pillar',x:20.1,by:40,w:0.8,b:[20,40,1,1]},
+  {n:'b_sapling',x:22.1,by:23,w:0.8,b:[22,23,1,1]},
+  {n:'p_rune_pillar',x:20.1,by:10,w:0.8,b:[20,10,1,1]},
+  {n:'p_brush',x:3,by:9,w:1,b:[3,9,1,1]},
+  {n:'p_rune_pillar',x:19.1,by:30,w:0.8,b:[19,30,1,1]},
+  {n:'p_brush',x:9,by:17,w:1,b:[9,17,1,1]},
+  {n:'p_rune_pillar',x:8.1,by:9,w:0.8,b:[8,9,1,1]},
+  {n:'p_slip',x:10.1,by:35,w:0.8,b:[10,35,1,1]},
+  {n:'b_bush',x:15,by:9,w:1,b:[15,9,1,1]},
+  {n:'p_brush',x:4,by:18,w:1,b:[4,18,1,1]},
+  {n:'p_jar',x:2.1,by:30,w:0.8,b:[2,30,1,1]},
+  {n:'b_sapling',x:31.1,by:17,w:0.8,b:[31,17,1,1]},
+  {n:'p_rune_pillar',x:8.1,by:15,w:0.8,b:[8,15,1,1]},
+  {n:'b_flowers',x:27,by:25,w:1,b:[27,25,1,1]},
+  {n:'b_sapling',x:33.1,by:27,w:0.8,b:[33,27,1,1]},
+  {n:'b_bush',x:10,by:14,w:1,b:[10,14,1,1]},
+  {n:'b_bush',x:10,by:37,w:1,b:[10,37,1,1]},
+  {n:'p_rune_pillar',x:10.1,by:11,w:0.8,b:[10,11,1,1]}],
+ mech:[{id:'r1',k:'pads',name:'詩句石板',bridge:'墨石橋',pads:[[14,33],[17,30],[12,36],[20,38],[24,32]],cells:[[22,36],[23,36],[24,36],[25,36]],sets:{
+  3:[{q:'李白〈靜夜思〉，照詩句的順序',sep:'，',it:['床前明月光','疑是地上霜','舉頭望明月','低頭思故鄉'],ex:'李白看見月光，想起了家鄉。'},{q:'孟浩然〈春曉〉，照詩句的順序',sep:'，',it:['春眠不覺曉','處處聞啼鳥','夜來風雨聲','花落知多少'],ex:'春天的早晨，詩人醒來聽見鳥叫，想起昨夜的風雨。'}],
+  5:[{q:'李紳〈憫農〉，照詩句的順序',sep:'，',it:['鋤禾日當午','汗滴禾下土','誰知盤中飧','粒粒皆辛苦'],ex:'每一粒米都是農夫流汗種出來的。'},{q:'柳宗元〈江雪〉，照詩句的順序',sep:'，',it:['千山鳥飛絕','萬徑人蹤滅','孤舟蓑笠翁','獨釣寒江雪'],ex:'大雪中只有一位老人獨自釣魚。'}],
+  7:[{q:'李白〈黃鶴樓送孟浩然之廣陵〉，照詩句的順序',sep:'，',it:['故人西辭黃鶴樓','煙花三月下揚州','孤帆遠影碧山盡','惟見長江天際流'],ex:'詩人目送朋友的船，直到帆影消失在天邊。'},{q:'張繼〈楓橋夜泊〉，照詩句的順序',sep:'，',it:['月落烏啼霜滿天','江楓漁火對愁眠','姑蘇城外寒山寺','夜半鐘聲到客船'],ex:'旅人在秋夜的船上聽見寺裡的鐘聲，睡不著。'}]}}],
+ school:{name:'墨契流',master:'文契師 墨衡',at:'北邊書院門口',x:14,y:9,intro:'墨契流講究一筆一畫都有力氣，招式靠拼字、標點和接句發動。',
+  skills:[{n:'合字斬',t:'hit',r:1,mp:3,pow:1.5,u:0,pot:0,need:0},{n:'標點鏢',t:'hit',r:3,mp:4,pow:1,u:1,pot:25,need:0},{n:'詞盾',t:'guard',r:0,mp:5,u:2,pot:30,need:0},{n:'詩泉',t:'heal',r:2,mp:5,u:3,pot:40,need:10},{n:'接句瀑',t:'area',r:2,mp:8,pow:1.3,u:4,pot:60,need:30}]},
+ ops:{glyph:opGlyph,pun:opPun,sent:opSent},sk:{0:'glyph',1:'pun',4:'sent'},cap:'glyph',
+ cards:[{id:'c_zi',n:'一字千鈞',u:0,c:2,t:'hit',v:1.9,r:1,dr:2,ic:'p_brush',d:'造成 190% 傷害'},{id:'c_pun',n:'頓號連環',u:1,c:2,t:'hit',v:.6,hits:3,bonus:.3,r:3,dr:7,ic:'p_rune_ink',d:'射程 3，連打 3 下各 60%，三成機會多打第 4 下'},{id:'c_word',n:'成語護陣',u:2,c:1,t:'shield',v:7,dr:4,ic:'p_slip',d:'你和所有隊友各得到 7 點護盾'},{id:'c_poem',n:'詩泉長流',u:3,c:2,t:'heal',v:16,team:1,dr:5,ic:'p_rune_book',d:'你和所有隊友各回復 16 點血量'}],
+ pages:['符文界的契約神殿裡，每一個寫對的字都會亮起來，變成照路的燈。','噬字族吃掉的第一個詞是「約定」。從那天起，大家開始忘記自己答應過的事。'],
+ title:'落筆成章',
+ integ:{'rune+tide':{
+  3:()=>choice({q:'圖書館門口有一張英文告示：<span class="ctx en">No food or drinks, please.</span>要幫它寫一張中文告示，哪一句最適合？',h1:'food 是食物，drinks 是飲料。',h2:'No 加上東西，常常是「不可以」。',ex:'No food or drinks. = 請勿飲食。',sig:'irt3'},'請勿飲食',['歡迎用餐','請多喝水','請勿說話']),
+  5:()=>choice({q:'外國朋友傳來訊息：<span class="ctx en">It is raining, but we are going to the park.</span>翻成中文，哪一句意思對又通順？',h1:'but 是「但是」。',h2:'前面說下雨，後面說還是要去公園，意思轉了彎。',ex:'雖然下雨，我們還是要去公園。',sig:'irt5'},'雖然下雨，我們還是要去公園。',['因為下雨，所以我們要去公園。','如果下雨，我們就不去公園。','我們去公園，不但下雨。']),
+  7:()=>choice({q:'公車站的提醒：<span class="ctx en">If you don\'t hurry, you will miss the bus.</span>翻成中文，哪一句意思對又通順？',h1:'If 是「如果」，miss 在這裡是「錯過」。',h2:'前半句是條件，後半句是結果。',ex:'再不快一點，你就會錯過公車。',sig:'irt7'},'再不快一點，你就會錯過公車。',['因為你很快，所以想念公車。','雖然不快，你還是趕上公車。','你快一點，公車就會想念你。'])}},
+ theme:{bg:'#33406b',dark:'rgba(16,20,48,.38)',wild:'rgba(20,24,70,.16)',edge:'77,95,147',wall:'hue-rotate(10deg) saturate(.7)',
+  stage:['#5d6ea6','#38456f','#262f50'],duel:['#2b3566','#6477b4','#38456f'],card:['#4a5fa5','#eef1fb'],atk:['#6c86ff','#eef2ff','#1a2250'],fx:['slash','arrow'],pt:['文','字','詩','墨','句','言','書'],
+  scene:['#2b2f63','#c9b8ec','#5b6aa0','#e2d3a8'],prop:'<g fill="#3a3560" fill-opacity=".7"><rect x="290" y="96" width="14" height="110"/><rect x="330" y="96" width="14" height="110"/><rect x="370" y="96" width="14" height="110"/><path d="M276 96 L336 66 L398 96Z"/></g><g fill="#fff4cf" fill-opacity=".85" font-size="20" font-weight="900" font-family="serif"><text x="60" y="80">詩</text><text x="110" y="120">文</text><text x="220" y="70">字</text></g>'}
+});
 /* ---------- boot ---------- */
-function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。廣場西北角和東邊站著兩位師父，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
