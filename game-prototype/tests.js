@@ -2552,7 +2552,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
   const codes=new Set();
   for(const gr of gs){const us=g.UNITS[x.set+gr];ok(us&&us.length===5,T(gr+' 年級有 5 個單元'));if(!us)continue;
    ok(us.every(u=>u.id.startsWith(x.set+gr)&&g.UNIT_SEG[u.id]>=1&&g.UNIT_SEG[u.id]<=10),T(gr+' 年級單元代號和單元段'));
-   if(mine)ok(us.every(u=>/^[A-Z][a-z]?-[ⅡⅢⅣ]-\d+$|^[1-9A-Za-zⅡⅢⅣ-]+$/.test(u.code||'')),T(gr+' 年級每個單元都有課綱條目：'+us.map(u=>u.code).join()));
+   if(mine)ok(us.every(u=>/^[A-Z][a-z]?-[ⅡⅢⅣ]-\d+$|^[\u4e00-\u9fff]{0,2}[1-9A-Za-zⅡⅢⅣ-]+$/.test(u.code||'')),T(gr+' 年級每個單元都有課綱條目：'+us.map(u=>u.code).join()));
    const lit=g.LIT[x.set+gr];ok(lit&&lit.length===2,T(gr+' 年級有 2 題素養題'));
    for(const u of us){const seen=new Set(),dup=new Set();
     for(let i=0;i<60;i++){const q=u.gen();seen.add(q.sig);
