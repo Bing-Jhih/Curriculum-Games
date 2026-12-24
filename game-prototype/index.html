@@ -767,7 +767,7 @@ html,body{height:100vh;height:100dvh}
 .gly .gs.on{border-style:solid;background:#fff}
 .gly.g-in .gs.s0{position:absolute;inset:5px;font-size:min(128px,34vw);line-height:1;color:#6a3a2a}.gly.g-in .gs.s1{position:absolute;left:29%;right:29%;top:40%;bottom:12%;z-index:1;font-size:clamp(22px,7vw,34px);background:#fffaf0}
 .gapt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:8px;font:700 18px/2 "LXGW WenKai TC","Noto Sans TC",serif}
-.gapt .gb{min-width:36px;height:34px;margin:0 2px;padding:0 5px;border:2px dashed var(--sea2);border-radius:8px;background:#f3f8f9;color:#9ab0b6;font:inherit;line-height:1;vertical-align:middle}.gapt .gb.on{border-style:solid;color:var(--ink);background:#e3eef0}.gapt .gb.act{box-shadow:0 0 0 3px var(--lamp)}
+.gapt .gslot{display:inline-block;min-width:36px;height:34px;margin:0 2px;padding:0 5px;border:2px dashed var(--sea2);border-radius:8px;background:#f3f8f9;color:#9ab0b6;font:inherit;line-height:1;vertical-align:middle}.gapt .gslot.on{border-style:solid;color:var(--ink);background:#e3eef0}.gapt .gslot.act{box-shadow:0 0 0 3px var(--lamp)}
 .sqo{list-style:none;counter-reset:q;margin:0 0 8px;padding:6px 8px;background:#fff;border:2px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;min-height:44px}
 .sqo li{counter-increment:q;display:flex;align-items:center;gap:6px}.sqo li::before{content:counter(q);flex:0 0 22px;height:22px;border-radius:50%;background:var(--sea);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}.sqo .nx{color:var(--soft);font-size:14px}
 .sqo .w,.sqw .w{font:inherit;font-size:16px;line-height:1.35;min-height:38px;text-align:left;padding:4px 10px}
@@ -1368,7 +1368,7 @@ const QT={
   ready:q=>q.a.every((_,j)=>q.pick[j]),score:q=>q.a.filter((x,j)=>q.pick[j]&&q.pick[j].x===x).length/q.a.length,ans:q=>`${q.a.map(esc).join('＋')}＝${esc(q.ch)}`},
  // 填空：tx 是文字，□ 是要填的格子；a 是每一格的答案，w 是可以重複用的選項
  gap:{
-  body(q){if(q.act==null)q.act=0;let k=0;return `<div class="gapt${q.big?' big':''}">${q.tx.split('□').map((t,i,all)=>{const j=k++;return esc(t).replace(/\n/g,'<br>')+(i<all.length-1?`<button type="button" class="gb${q.pick[j]?' on':''}${q.act===j?' act':''}" data-p="${j}" aria-label="第 ${j+1} 格${q.pick[j]?'：'+esc(q.pick[j]):'，空的'}">${q.pick[j]?esc(q.pick[j]):j+1}</button>`:'')}).join('')}</div><div class="words">${q.w.map((x,i)=>`<button type="button" class="w zi" data-w="${i}">${esc(x)}</button>`).join('')}</div>`},
+  body(q){if(q.act==null)q.act=0;let k=0;return `<div class="gapt${q.big?' big':''}">${q.tx.split('□').map((t,i,all)=>{const j=k++;return esc(t).replace(/\n/g,'<br>')+(i<all.length-1?`<button type="button" class="gslot${q.pick[j]?' on':''}${q.act===j?' act':''}" data-p="${j}" aria-label="第 ${j+1} 格${q.pick[j]?'：'+esc(q.pick[j]):'，空的'}">${q.pick[j]?esc(q.pick[j]):j+1}</button>`:'')}).join('')}</div><div class="words">${q.w.map((x,i)=>`<button type="button" class="w zi" data-w="${i}">${esc(x)}</button>`).join('')}</div>`},
   bind(q,root,re){root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{q.act=+b.dataset.p;re()});root.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{q.pick[q.act]=q.w[+b.dataset.w];const n=q.a.length;for(let k=1;k<=n;k++){const j=(q.act+k)%n;if(!q.pick[j]){q.act=j;break}}re()})},
   ready:q=>q.a.every((_,j)=>q.pick[j]),score:q=>q.a.filter((x,j)=>q.pick[j]===x).length/q.a.length,ans:q=>{let k=0;return esc(q.tx).replace(/\n/g,'<br>').replace(/□/g,()=>`<u>${esc(q.a[k++])}</u>`)}},
  // 排順序：a 是正確順序的文字，w 是打散的塊；alt 是也算對的其他順序
@@ -2658,7 +2658,7 @@ function mapView(){
  const acts=ac('me" id="hero',heroSrc(S.grade,heroPose()))+PARTY.map(b=>ac('fol',heroSrc(b.g,'f'),`${esc(b.name)}<em>電腦控制</em>`)).join('')+F.bots.map(x=>ac('bt',heroSrc(x.b.g,x.d),`${esc(x.b.name)}<em>電腦控制</em>`)).join('');
  app.classList.remove('asking');
  app.innerHTML=`<div class="fv ${id}" id="fv" style="--t:${TS}px;--ah:${ACTS.h};--am:${ACTS.mon}" aria-label="${id==='town'?esc(GAME.city):esc(w.name)}地圖（斜角視角）。點地面會自動走過去，按住拖動是搖桿，方向鍵或 WASD 往任何方向走，Enter 調查，Esc 打開選單">
-  <div class="wd" id="wd" data-w="${WW.toFixed(0)}" data-h="${WH.toFixed(0)}" style="width:${WW.toFixed(0)}px;height:${WH.toFixed(0)}px"><div class="gnd" style="left:${F.L.OX.toFixed(1)}px;top:${F.L.OY.toFixed(1)}px">${groundHTML(M,id,gskip)}${fps}${mechHTML()}</div>${wallBlocks(M,gskip)}${ob}${mk}${acts}</div>
+  <div class="wd" id="wd" ${PEEK?'aria-hidden="true" ':''}data-w="${WW.toFixed(0)}" data-h="${WH.toFixed(0)}" style="width:${WW.toFixed(0)}px;height:${WH.toFixed(0)}px"><div class="gnd" style="left:${F.L.OX.toFixed(1)}px;top:${F.L.OY.toFixed(1)}px">${groundHTML(M,id,gskip)}${fps}${mechHTML()}</div>${wallBlocks(M,gskip)}${ob}${mk}${acts}</div>
   <div class="hud" id="hud"></div>
   <div class="mm">${minimap()}<button class="mbtn" id="menu">選單</button></div>
   <div class="banner" aria-hidden="true">${id==='town'?esc(GAME.city):esc(w.name)}</div>
@@ -3232,7 +3232,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-24b';
+const BUILD='12-24c';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3419,7 +3419,7 @@ function tacRender(msg){
  const units=T.units.map(u=>`<div data-u="${u.id}" class="tu ${u.side} ${u.hp<=0?'down':''} ${T.turn===u?'now':''} ${u.f&&u.f.elite?'elg':''}" style="${ust(u)}"><img src="${usrc(u)}" alt="" aria-hidden="true" draggable="false" ${u.f&&u.f.fl?`style="filter:${u.f.fl}"`:''}><span class="th${u.side==='me'?' vst':''}">${u.side==='me'?vBars():u.f&&(u.f.elite||u.f.trial)?`<i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(u.hp,u.max)}</span><span class="tn">${u.side==='me'?'你':esc(u.name)}${u.side==='ally'?'<em>電腦控制</em>':''}${u.def?'<em>防禦</em>':''}${u.shield?`<em>盾 ${u.shield}</em>`:''}${u.f&&u.f.ward?'<em>結界</em>':''}</span></div>`).join('');
  const order=ordHTML(usrc);
  app.innerHTML=`<div class="tbat${T.cmd&&T.turn&&T.turn.side==='me'&&T.mode==='menu'?' cmdon':''}"><div class="thead"><div class="top"><div class="where"><b>${T.o.trial?esc(SCHOOLS[T.o.trial].name)+'・入門試煉':esc(w.name)+'・'+LAYER[B.g]}</b>${T.o.trial?'答對就算通過':f0.boss?'守關頭目':f0.elite?'區域精英':'陣戰'}・${B.team.length?'組隊':'單人'}</div><div>Lv ${S.lv}<small class="tver">版本 ${BUILD}</small></div></div><div class="trec" id="trec" role="status" hidden></div></div>
- <div class="tstage ${esc(B.wid||'')}" id="stage"><div class="tgrid${T.cam?'':' fresh'}" id="tgrid" style="width:${SW}px;height:${SH}px;--sh2:${SH}px${T.cam?`;transform:translate(${T.cam.x.toFixed(1)}px,${T.cam.y.toFixed(1)}px) scale(${TZ.toFixed(3)})`:''}" aria-label="戰場：24×24 的六邊形格子，從前方斜上往下看，可以拖曳移動。你和隊友在左邊，敵人在右邊，最左邊一排石板是撤退格">${units}</div></div>
+ <div class="tstage ${esc(B.wid||'')}" id="stage"><div class="tgrid${T.cam?'':' fresh'}" id="tgrid" style="width:${SW}px;height:${SH}px;--sh2:${SH}px${T.cam?`;transform:translate(${T.cam.x.toFixed(1)}px,${T.cam.y.toFixed(1)}px) scale(${TZ.toFixed(3)})`:''}" ${PEEK?'aria-hidden="true" ':''}aria-label="戰場：24×24 的六邊形格子，從前方斜上往下看，可以拖曳移動。你和隊友在左邊，敵人在右邊，最左邊一排石板是撤退格">${units}</div></div>
  <button class="tme" id="tme" type="button" aria-label="把畫面移回你的位置">⌖ 回到自己</button>
  <div class="thud" id="thud" aria-hidden="${T.cmd?'false':'true'}">${vBars()}</div><button type="button" class="tcmdb" id="t_open" hidden>${T.cmd?'收起指令':'展開指令'}</button><div class="tord" aria-label="行動順序">${order}</div><div class="tlog" id="tlog" role="log" aria-live="polite" aria-label="戰鬥紀錄">${tlogHTML(T)}</div>
  <div class="panel" id="panel"></div></div>`;
@@ -4240,7 +4240,7 @@ function addWorld(id,o){
  if(o.shop)SHOP.splice(SHOP.findIndex(x=>x.id==='x_potion'),0,...o.shop);
  Object.assign(INTEG,o.integ||{});PHRASES.push('我去'+w.name);STATUS.push(`在${w.name}組隊中`);
  // 配色：地磚用 tools/world_assets.py 染好的 t_<界>_a–d、hx_<界>_g/h/r
- const t=o.theme,h=A;THEME[id]=Object.assign({out:[`t_${id}_b`,t.dark],tx:{',':`t_${id}_a`,';':`t_${id}_b`,'.':`t_${id}_c`,':':`t_${id}_d`,'|':`t_${id}_d`},hex:{g:`hx_${id}_g`,h:`hx_${id}_h`,r:`hx_${id}_r`}},t);OUTC[id]=t.bg;
+ const t=o.theme,h=A;THEME[id]=Object.assign({out:[`t_${id}_b`,t.dark],tx:{',':`t_${id}_a`,';':`t_${id}_b`,'.':`t_${id}_c`,':':`t_${id}_d`,'|':`t_${id}_d`},hex:{g:`hx_${id}_g`,h:`hx_${id}_h`,r:`hx_${id}_r`,...(t.water?{w:`hx_${id}_w`}:{})}},t);OUTC[id]=t.bg;
  const bi=WMAP.biome[id];if(bi&&(bi.tile==='hx_grass'||bi.tile==='hx_high')){bi.tile=bi.tile==='hx_high'?`hx_${id}_h`:`hx_${id}_g`;bi.fl=''}
  const st=document.createElement('style');st.dataset.world=id;st.textContent=`.fv.${id}{background:${t.bg}}.fv.${id} .wblk{filter:${t.wall||'none'}}
 .tstage.${id}{background:radial-gradient(ellipse 70% 60% at 50% 55%,${t.stage[0]},${t.stage[1]} 75%,${t.stage[2]})}.tduel.${id}{background:linear-gradient(${t.duel[0]} 0,${t.duel[1]} 55%,${t.duel[2]} 100%)}
@@ -4576,7 +4576,7 @@ addWorld('rune',{
   3:()=>choice({q:'圖書館門口有一張英文告示：<span class="ctx en">No food or drinks, please.</span>要幫它寫一張中文告示，哪一句最適合？',h1:'food 是食物，drinks 是飲料。',h2:'No 加上東西，常常是「不可以」。',ex:'No food or drinks. = 請勿飲食。',sig:'irt3'},'請勿飲食',['歡迎用餐','請多喝水','請勿說話']),
   5:()=>choice({q:'外國朋友傳來訊息：<span class="ctx en">It is raining, but we are going to the park.</span>翻成中文，哪一句意思對又通順？',h1:'but 是「但是」。',h2:'前面說下雨，後面說還是要去公園，意思轉了彎。',ex:'雖然下雨，我們還是要去公園。',sig:'irt5'},'雖然下雨，我們還是要去公園。',['因為下雨，所以我們要去公園。','如果下雨，我們就不去公園。','我們去公園，不但下雨。']),
   7:()=>choice({q:'公車站的提醒：<span class="ctx en">If you don\'t hurry, you will miss the bus.</span>翻成中文，哪一句意思對又通順？',h1:'If 是「如果」，miss 在這裡是「錯過」。',h2:'前半句是條件，後半句是結果。',ex:'再不快一點，你就會錯過公車。',sig:'irt7'},'再不快一點，你就會錯過公車。',['因為你很快，所以想念公車。','雖然不快，你還是趕上公車。','你快一點，公車就會想念你。'])}},
- theme:{bg:'#33406b',dark:'rgba(16,20,48,.38)',wild:'rgba(20,24,70,.16)',edge:'77,95,147',wall:'hue-rotate(10deg) saturate(.7)',
+ theme:{water:'t_rune_w',bg:'#7f93a6',dark:'rgba(30,40,66,.3)',wild:'rgba(60,80,110,.08)',edge:'151,170,186',wall:'hue-rotate(10deg) saturate(.7)',
   stage:['#5d6ea6','#38456f','#262f50'],duel:['#2b3566','#6477b4','#38456f'],card:['#4a5fa5','#eef1fb'],atk:['#6c86ff','#eef2ff','#1a2250'],fx:['slash','arrow'],pt:['文','字','詩','墨','句','言','書'],
   scene:['#2b2f63','#c9b8ec','#5b6aa0','#e2d3a8'],prop:'<g fill="#3a3560" fill-opacity=".7"><rect x="290" y="96" width="14" height="110"/><rect x="330" y="96" width="14" height="110"/><rect x="370" y="96" width="14" height="110"/><path d="M276 96 L336 66 L398 96Z"/></g><g fill="#fff4cf" fill-opacity=".85" font-size="20" font-weight="900" font-family="serif"><text x="60" y="80">詩</text><text x="110" y="120">文</text><text x="220" y="70">字</text></g>'}
 });
