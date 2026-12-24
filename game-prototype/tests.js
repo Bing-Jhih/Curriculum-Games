@@ -2584,6 +2584,8 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
    ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length===g.FIELD.mons,T('野外有怪'));
    {let bad=0;for(let i=0;i<40;i++){const q=g.teleQ(id);if(q.ch.length!==4||/undefined|NaN/.test(q.q+q.ex))bad++}ok(!bad,T(gr+' 年級傳送陣的題目都有 4 個選項（壞 '+bad+'）'))}
    // 機關：照順序踩石板，走到界痕石
+   if(F.pads){const ls=$$('#wd .padl'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top+500),T(gr+' 年級：石板的字疊在所有擺設上面'));
+    ok(F.pads.d.pads.every(([x,y])=>!g.FOBJ[id].some(o=>o.n&&!o.act&&o.b&&[[1,1],[2,2]].some(d=>o.b[0]===x+d[0]&&o.b[1]===y+d[1]))),T(gr+' 年級：石板正前方沒有擺設擋住'))}
    if(F.pads){const P=F.pads,rel=g.FOBJ[id].find(o=>o.act==='relic'),nb=[[1,0],[-1,0],[0,1],[0,-1]];F.mons.length=0;
     const reach=()=>{const q=[[Math.round(F.x),Math.round(F.y)]],seen=new Set([q[0].join()]);while(q.length){const [a,b]=q.shift();for(const [i,j] of nb){const k=(a+i)+','+(b+j);if(seen.has(k)||g.solidT(a+i,b+j))continue;seen.add(k);q.push([a+i,b+j])}}return seen};
     const near=s=>nb.some(([i,j])=>s.has((rel.b[0]+i)+','+(rel.b[1]+j)));const a=reach();

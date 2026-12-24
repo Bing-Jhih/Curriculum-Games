@@ -3045,10 +3045,11 @@ function padInit(){
 }
 function padHTML(){const m=F.pads;if(!m)return '';const box=(x,y,g)=>`left:${((x+g)*TS).toFixed(1)}px;top:${((y+g)*TS).toFixed(1)}px;width:${((1-2*g)*TS).toFixed(1)}px;height:${((1-2*g)*TS).toFixed(1)}px`;
  return m.ord.map((_,i)=>`<i class="spad" data-pad="${i}" style="${box(...m.d.pads[i],.06)}"></i>`).join('')+m.d.cells.map(([x,y])=>`<i class="sbrg" style="${box(x,y,0)}"></i>`).join('')}
+const LBZ=3000; // 石板、轉盤的字永遠在樹、木牌、怪物的上面，不會被擋住
 function padDraw(){
  const m=F&&F.pads,wd=$('#wd');if(!m||!wd)return;
  wd.querySelectorAll('.spad').forEach(e=>e.classList.toggle('on',m.open||m.ord[+e.dataset.pad]<m.at));wd.querySelectorAll('.sbrg').forEach(e=>e.classList.toggle('up',!!m.open));
- m.ord.forEach((k,i)=>{let l=wd.querySelector(`.padl[data-pad="${i}"]`);if(!l){l=document.createElement('span');l.className='mkl padl';l.dataset.pad=i;l.textContent=m.st.it[k];wd.appendChild(l);const [x,y]=m.d.pads[i],q=isoPos(x,y);l.style.left=q.x.toFixed(1)+'px';l.style.top=(q.y+TS*.52).toFixed(1)+'px';l.style.zIndex=zOf(x,y)+1}l.classList.toggle('on',!!m.open||k<m.at)});
+ m.ord.forEach((k,i)=>{let l=wd.querySelector(`.padl[data-pad="${i}"]`);if(!l){l=document.createElement('span');l.className='mkl padl';l.dataset.pad=i;l.textContent=m.st.it[k];wd.appendChild(l);const [x,y]=m.d.pads[i],q=isoPos(x,y);l.style.left=q.x.toFixed(1)+'px';l.style.top=(q.y+TS*.52).toFixed(1)+'px';l.style.zIndex=LBZ}l.classList.toggle('on',!!m.open||k<m.at)});
 }
 function padStep(i){
  const m=F.pads,k=m.ord[i];if(m.open||k==null||k<m.at)return;
@@ -3077,7 +3078,7 @@ function mechDraw(m){
  else{const p=mechPos(m,m.a);if(pl){pl.style.left=((p.x+ +pl.dataset.x0)*TS).toFixed(1)+'px';pl.style.top=((p.y+ +pl.dataset.y0)*TS).toFixed(1)+'px'}
   if(dk){const t=m.d.track,u=Math.atan2(t[1][1]-t[0][1],t[1][0]-t[0][0])*180/Math.PI;dk.style.transform=`rotate(${u.toFixed(1)}deg) translateX(${((m.a/(mechN(m)-1)-.5)*TS*.5).toFixed(1)}px)`}}
  let lb=wd.querySelector(`.mkl[data-m="${id}"]`);
- if(!lb){lb=document.createElement('span');lb.className='mkl';lb.dataset.m=id;lb.setAttribute('aria-hidden','true');wd.appendChild(lb);const q=isoPos(m.d.dial[0],m.d.dial[1]);lb.style.left=q.x.toFixed(1)+'px';lb.style.top=(q.y-TS*.42).toFixed(1)+'px';lb.style.zIndex=zOf(m.d.dial[0],m.d.dial[1])+1}
+ if(!lb){lb=document.createElement('span');lb.className='mkl';lb.dataset.m=id;lb.setAttribute('aria-hidden','true');wd.appendChild(lb);const q=isoPos(m.d.dial[0],m.d.dial[1]);lb.style.left=q.x.toFixed(1)+'px';lb.style.top=(q.y-TS*.42).toFixed(1)+'px';lb.style.zIndex=LBZ}
  lb.textContent=mechLabel(m);lb.classList.toggle('on',!!m.mv);
 }
 function mechDrawAll(){padDraw();if(F&&F.mech)for(const id in F.mech)mechDraw(F.mech[id])}
@@ -3344,7 +3345,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-24k';
+const BUILD='12-24l';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -5349,7 +5350,6 @@ addWorld('ridge',{
   {n:'p_ridge_flag',x:9.15,by:45,w:0.7,b:[9,45,1,1]},
   {n:'p_ridge_model',x:24.7,by:45,w:1.6,b:[25,45,1,1]},
   {n:'p_ridge_stone',x:31.1,by:43,w:0.8,b:[31,43,1,1]},
-  {n:'b_lamp',x:14.25,by:42,w:0.5,b:[14,42,1,1]},
   {n:'b_lamp',x:21.25,by:42,w:0.5,b:[21,42,1,1]},
   {n:'b_lamp',x:16.25,by:3,w:0.5,b:[16,3,1,1]},
   {n:'b_lamp',x:19.25,by:3,w:0.5,b:[19,3,1,1]},
@@ -6031,7 +6031,6 @@ addWorld('ancient',{
   {n:'p_ancient_pot',x:24.1,by:25,w:0.8,b:[24,25,1,1]},
   {n:'b_sapling',x:25.1,by:39,w:0.8,b:[25,39,1,1]},
   {n:'b_sapling',x:4.1,by:9,w:0.8,b:[4,9,1,1]},
-  {n:'p_ancient_pot',x:14.1,by:32,w:0.8,b:[14,32,1,1]},
   {n:'b_bush',x:6,by:12,w:1,b:[6,12,1,1]},
   {n:'b_stump',x:10.1,by:22,w:0.8,b:[10,22,1,1]}],
  mech:[{id:'h1',k:'pads',name:'年代石板',bridge:'時光橋',pads:[[17,13],[15,20],[21,24],[13,30],[20,38]],cells:[[22,16],[23,16],[24,16],[25,16]],sets:{
@@ -6226,7 +6225,6 @@ addWorld('tech',{
   {n:'p_tech_tower',x:8.05,by:26,w:0.9,b:[8,26,1,1]},
   {n:'p_tech_screen',x:13.9,by:19,w:1.2,b:[14,19,1,1]},
   {n:'p_tech_bot',x:20.1,by:21,w:0.8,b:[20,21,1,1]},
-  {n:'p_tech_rack',x:14,by:32,w:1,b:[14,32,1,1]},
   {n:'p_tech_bot',x:20.1,by:34,w:0.8,b:[20,34,1,1]},
   {n:'p_tech_tower',x:6.05,by:31,w:0.9,b:[6,31,1,1]},
   {n:'b_lamp',x:14.25,by:16,w:0.5,b:[14,16,1,1]},
@@ -6941,7 +6939,6 @@ addWorld('art',{
   {n:'b_flowers',x:6,by:20,w:1,b:[6,20,1,1]},
   {n:'b_birch',x:19.8,by:9,w:1.4,b:[20,9,1,1]},
   {n:'b_bush',x:7,by:18,w:1,b:[7,18,1,1]},
-  {n:'b_flowers',x:13,by:20,w:1,b:[13,20,1,1]},
   {n:'b_bush',x:10,by:30,w:1,b:[10,30,1,1]},
   {n:'b_flowers',x:26,by:19,w:1,b:[26,19,1,1]},
   {n:'p_art_easel',x:29.05,by:27,w:0.9,b:[29,27,1,1]},
@@ -7298,14 +7295,12 @@ addWorld('camp',{
   {n:'p_camp_pot',x:7.9,by:28,w:1.2,b:[8,28,1,1]},
   {n:'p_camp_tent',x:4.7,by:36,w:1.6,b:[5,36,1,1]},
   {n:'p_camp_fire',x:9.05,by:39,w:0.9,b:[9,39,1,1]},
-  {n:'p_camp_sign',x:15.1,by:14,w:0.8,b:[15,14,1,1]},
   {n:'p_camp_pack',x:21.1,by:28,w:0.8,b:[21,28,1,1]},
   {n:'b_sapling',x:5.1,by:29,w:0.8,b:[5,29,1,1]},
   {n:'b_tree',x:8.7,by:33,w:1.6,b:[9,33,1,1]},
   {n:'b_bush',x:7,by:32,w:1,b:[7,32,1,1]},
   {n:'b_tree',x:2.7,by:39,w:1.6,b:[3,39,1,1]},
   {n:'b_tree',x:13.7,by:34,w:1.6,b:[14,34,1,1]},
-  {n:'b_sapling',x:23.1,by:25,w:0.8,b:[23,25,1,1]},
   {n:'b_tree',x:14.7,by:10,w:1.6,b:[15,10,1,1]},
   {n:'b_tree',x:1.7,by:37,w:1.6,b:[2,37,1,1]},
   {n:'b_sapling',x:19.1,by:35,w:0.8,b:[19,35,1,1]},
@@ -7321,7 +7316,6 @@ addWorld('camp',{
   {n:'b_bush',x:33,by:20,w:1,b:[33,20,1,1]},
   {n:'b_sapling',x:19.1,by:29,w:0.8,b:[19,29,1,1]},
   {n:'b_tree',x:1.7,by:20,w:1.6,b:[2,20,1,1]},
-  {n:'b_tree',x:22.7,by:13,w:1.6,b:[23,13,1,1]},
   {n:'b_sapling',x:21.1,by:40,w:0.8,b:[21,40,1,1]},
   {n:'b_tree',x:1.7,by:29,w:1.6,b:[2,29,1,1]},
   {n:'b_tree',x:6.7,by:30,w:1.6,b:[7,30,1,1]},
@@ -7329,7 +7323,6 @@ addWorld('camp',{
   {n:'b_stump',x:6.1,by:40,w:0.8,b:[6,40,1,1]},
   {n:'b_tree',x:30.7,by:40,w:1.6,b:[31,40,1,1]},
   {n:'b_sapling',x:2.1,by:33,w:0.8,b:[2,33,1,1]},
-  {n:'p_camp_pack',x:14.1,by:28,w:0.8,b:[14,28,1,1]},
   {n:'b_tree',x:3.7,by:22,w:1.6,b:[4,22,1,1]},
   {n:'b_crates',x:26,by:15,w:1,b:[26,15,1,1]},
   {n:'b_stump',x:3.1,by:35,w:0.8,b:[3,35,1,1]},
