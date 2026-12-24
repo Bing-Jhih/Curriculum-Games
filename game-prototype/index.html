@@ -1508,7 +1508,7 @@ const ICON={
 const KEY='rift-proto-v1';
 let S={name:'見習越界者',lv:1,exp:0,gem:0,mat:{},grade:5,timed:false,cleared:{},mast:{},own:[],title:'',cape:'',pet:'',week:null,day:null,claim:[],wb:null,wbMine:0,wbKills:0,sqmsg:[],elite:null,eliteDay:null,dex:{},bag:{potion:2,ether:1},gear:{w:{lv:0,p:0},a:{lv:0,p:0},c:{lv:0,p:0}},pets:[],park:[],petOn:'',attr:{str:10,agi:10,con:10,wis:10},pts:0,pot:0,school:'',sk:{},contrib:{},sq:null,quests:[],qdone:{},bspd:'normal',core:null,ach:{},runes:{},slot:{},mdex:{},aid:0,aidN:0,helpK:null,lamp:null,pages:[],chests:0,kills:0,coreAll:0,surgeDemo:0};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)S=Object.assign(S,d)}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(PEEK)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 // 文字排版間距：設定頁的滑桿，存在 S.tsp（0–4），套用 CSS 變數 --sp 到提示和答題畫面。def 是預設那一格（目前的緊密版）
 const TSPACE={v:[.6,.8,1,1.25,1.5],n:['很緊','偏緊','預設','寬鬆','很寬'],def:2};
 function spIdx(){const i=S.tsp;return Number.isInteger(i)&&i>=0&&i<TSPACE.v.length?i:TSPACE.def}
@@ -3232,7 +3232,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-24a';
+const BUILD='12-24b';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -4581,7 +4581,15 @@ addWorld('rune',{
   scene:['#2b2f63','#c9b8ec','#5b6aa0','#e2d3a8'],prop:'<g fill="#3a3560" fill-opacity=".7"><rect x="290" y="96" width="14" height="110"/><rect x="330" y="96" width="14" height="110"/><rect x="370" y="96" width="14" height="110"/><path d="M276 96 L336 66 L398 96Z"/></g><g fill="#fff4cf" fill-opacity=".85" font-size="20" font-weight="900" font-family="serif"><text x="60" y="80">詩</text><text x="110" y="120">文</text><text x="220" y="70">字</text></g>'}
 });
 /* ---------- boot ---------- */
-function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map')}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map');peek()}
+// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）或 &foe=boss（守關頭目）直接開打，加 &sk=1～5 直接用那一招出題。遊戲本身不會用到
+let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
+function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
+ const w=q.get('world'),g=+q.get('grade');if(!w||!W(w))return;PEEK=1;if([3,5,7].includes(g))S.grade=g;
+ if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
+ enterWorld(w);const f=q.get('foe'),k=+q.get('sk');if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
+ F.msg='';fight(mkFoe(f==='boss'));
+ if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});const T=B.tac;T.turn=tHero();B.mp=99;tacRender();tacAsk(tFoes()[0],mySkills().find(x=>x.i===k-1))}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 window.__g={THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
