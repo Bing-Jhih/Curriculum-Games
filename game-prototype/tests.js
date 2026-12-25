@@ -2,7 +2,7 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
+// 預設組：levels（怪物等級）、portal（傳送陣）、seam（無縫大世界：走過 17 條交界、各界進度、界霧、結算小卡）、smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr、magic 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -10,6 +10,51 @@
 const path=require('path');
 const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
 const SECTIONS={};
+
+// ===== levels =====
+// 怪物等級（lvx）：等級表、交界接得起來、題目不超過年級、走錯地方的保護、舊存檔契靈。不需要 canvas
+SECTIONS['levels']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message));const g=w.__g,$=s=>w.document.querySelector(s);
+let bad=0;const ok=(c,m)=>{console.log((c?'ok ':'FAIL ')+m);if(!c)bad++};
+const IDS=Object.keys(g.LVX.at).filter(k=>k!=='town'),R=g.lvxRange,at=g.LVX.at;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ok(IDS.length===11&&IDS.every(k=>{const r=R(k);return r.lo>=1&&r.lo<r.hi&&r.hi<r.boss}),'十一界都有等級：'+IDS.map(k=>`${k} ${R(k).lo}-${R(k).hi}/${R(k).boss}`).join('、'));
+const D=k=>Math.abs(at[k][0]-at.town[0])+Math.abs(at[k][1]-at.town[1]);
+ok(IDS.every(a=>IDS.every(b=>D(a)<D(b)?R(a).hi<R(b).hi&&R(a).lo<=R(b).lo:true)),'離交界城越遠的界等級越高');
+ok(new Set(IDS.map(k=>R(k).lo+'-'+R(k).hi)).size===IDS.length,'沒有兩界的範圍完全一樣');
+// 17 條交界：整條邊都是開的，所以整條都量。隔著過渡帶最近的兩格（相距 8 格上下）不會突然跳級；城外第一圈是最低等級
+{let n=0,worst=0,town=0;const M=k=>g.MAPS[k];for(const a in at)for(const b in at){const dx=at[b][0]-at[a][0],dy=at[b][1]-at[a][1];if(!(dx===1&&dy===0||dx===0&&dy===1))continue;n++;
+  if(a==='town'||b==='town'){const k=a==='town'?b:a,W=M(k)[0].length,H=M(k).length,s=a==='town'?1:-1;town=Math.max(town,g.lvxAt(k,dx?(s>0?1:W-2):16,dx?20:(s>0?3:H-5)));continue}
+  for(let i=3;i<=(dx?44:34);i++)worst=Math.max(worst,Math.abs(dx?g.lvxAt(a,34,i)-g.lvxAt(b,1,i):g.lvxAt(a,i,44)-g.lvxAt(b,i,3)))}
+ ok(n===17&&worst<=3&&town<=3,`${n} 條交界：走過去的兩邊最多差 ${worst} 級，一出城門碰到的怪最高 Lv ${town}`)}
+// 同一界裡往外走只升不降
+ok(IDS.every(k=>{const sx=at[k][0]<at.town[0]?-1:at[k][0]>at.town[0]?1:0,sy=at[k][1]<at.town[1]?-1:at[k][1]>at.town[1]?1:0;let p=0;for(let i=0;i<=20;i++){const t=i/20,L=g.lvxAt(k,sx?1+33*(sx>0?t:1-t):17,sy?3+41*(sy>0?t:1-t):20);if(L<p)return false;p=L}return p===R(k).hi}),'每一界往外走等級只升不降，最外側就是最高等級');
+// 生怪：等級照位置、單元照這個年級、深淺對得上題數
+{let n=0,wrong=[];for(const gr of [3,5,7]){g.S.grade=gr;for(const wd of g.WORLDS){if(!at[wd.id]||gr<wd.from)continue;g.enterWorld(wd.id);const us=g.UNITS[g.B.key],M=g.MAPS[wd.id],seen=new Set();
+  for(let i=0;i<60;i++){const x=1+i%(M[0].length-2),y=3+(i*7)%(M.length-7),f=g.mkFoe(false,{x,y});n++;const u=us.find(u=>u.id===f.weakUid),s=g.segOf(u&&u.id),d=g.lvxDepth(wd.id,f.lv);seen.add(f.need);
+   if(!u||f.lv!==g.lvxAt(wd.id,x,y)||f.need!==(d<1/3?2:d<2/3?3:4)||(d<1/3?s>3:d<2/3?s<4||s>7:s<8))wrong.push([gr,wd.id,x,y,f.lv,f.need,s])}
+  const b=g.mkFoe(true);if(b.lv!==R(wd.id).boss||!b.boss)wrong.push(['boss',wd.id]);if(g.F.mons.some(m=>m.f&&m.f.lv!==g.lvxAt(wd.id,m.x,m.y)))wrong.push(['野外',wd.id]);if(seen.size<3)wrong.push(['題數種類',gr,wd.id,[...seen]])}}
+ ok(!wrong.length,`三個年級生了 ${n} 隻：等級照位置，弱點都是自己年級的單元，題數跟著深淺 `+JSON.stringify(wrong.slice(0,4)))}
+// 開戰套用：同級、走錯地方、回頭打
+{g.S.grade=5;g.enterWorld('tide');const at0=g.S.attr;g.S.attr={str:10,agi:10,con:10,wis:10};const F=lv=>Object.assign(g.mkFoe(false,{lv:R('tide').hi}),{lv});g.S.lv=1;const f0=F(1),a=g.lvxFoe(f0),b=g.lvxFoe(F(6)),c=g.lvxFoe(F(30)),bo=g.lvxFoe(g.mkFoe(true));
+ ok(f0.max===4*g.MON.hit&&a.max===f0.max&&b.max>a.max&&c.max===b.max&&c.atk===b.atk,'比你高 5 級以上不會再更硬：血量 '+[a,b,c].map(f=>f.max).join('/'));
+ ok(Math.ceil(c.max/g.MON.hit)<=f0.need+1,'冒險等級 1 走到最外圍，一般怪最多多答一題');
+ ok(c.atk<=Math.round(g.hpMax()/g.LVX.guard)&&bo.atk<=Math.round(g.hpMax()/g.LVX.bossGuard),`一下最多扣 ${c.atk}（頭目 ${bo.atk}），血量上限 ${g.hpMax()}`);
+ g.S.lv=20;const l=g.lvxFoe(F(1)),s=g.lvxFoe(F(20));ok(s.max>l.max&&s.atk>l.atk&&g.lvxXp(F(20))>g.lvxXp(F(1))&&g.lvxXp(F(1))===1,'冒險等級 20：同級怪比 Lv 1 的怪硬、經驗值也多');g.S.lv=1;
+ ok(g.lvxXp(F(30))===g.lvxXp(F(6)),'低等去打很高等的怪，經驗值也只算到高 5 級');
+ const tr={trial:1,lv:9,max:3,atk:4};ok(g.lvxFoe(tr)===tr,'師父試煉不受影響');ok(g.lvxTag(3)==='Lv 3'&&g.lvxTag(4)==='Lv 4 ▲'&&g.lvxTag(6)==='Lv 6 ▲▲','名牌：高 3 級 ▲、高 5 級 ▲▲');
+ g.fight(g.mkFoe(false,{lv:31}));ok(/比你高 \d+ 級/.test($('#app').textContent),'開戰時會提醒比你高幾級');g.S.attr=at0}
+// 精英、畫面文字
+{g.enterWorld('gear');g.S.eliteDay=null;const e=g.spawnElite('gear','tide');e.w='gear';e.x=5;e.y=44;const L1=g.eliteLv(e);e.y=5;ok(L1===g.lvxAt('gear',5,44)+5&&g.eliteLv(e)<=R('gear').boss&&g.eliteLv(e)>L1,'精英等級看牠站的地方：'+L1+' → '+g.eliteLv(e));g.S.elite=null;g.B=null;
+ g.S.grade=5;g.show('go');g.worldScr('law');ok($('#app').textContent.includes(g.lvRange(g.WORLDS.find(x=>x.id==='law')))&&!/undefined|NaN/.test($('#app').textContent),'世界頁寫的是新範圍 '+g.lvRange(g.WORLDS.find(x=>x.id==='law')))}
+// 舊存檔契靈
+{g.S.pets=[{id:'a',name:'螺絲蟲',art:'gear_screw',wid:'gear',uid:'m5lcm',lv:42,aff:3,evo:0},{id:'b',name:'舊的',art:'gear_screw',wid:'tide',uid:'',lv:45}];g.S.park=[{id:'c',name:'園裡的',art:'gear_screw',wid:'gear',uid:'m5vol',lv:49}];g.S.lvxV=0;g.lvxMigrate();const v=[...g.S.pets,...g.S.park].map(p=>p.lv);
+ ok(v[0]>=1&&v[0]<=4&&v[2]>=7&&v[2]<=10&&v[1]>=R('tide').lo&&v[1]<=R('tide').hi&&g.S.pets[0].aff===3,'舊契靈換成新等級 '+v.join('、')+'，親密度沒動');
+ g.S.pets[0].lv=9;ok(g.lvxMigrate()===false&&g.S.pets[0].lv===9,'只換一次')}
+if(errs.length){bad++;console.log('FAIL 頁面錯誤',errs.slice(0,3))}
+console.log(bad?`levels：${bad} 項沒過`:'levels 全過');setTimeout(()=>process.exit(bad?1:0),50);
+};
 
 // ===== smoke =====
 SECTIONS['smoke']=function(){
@@ -34,7 +79,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
@@ -79,7 +124,7 @@ async function fightOut(opt={}){
  g.show('map');g.doAct(g.FOBJ.town.find(o=>o.id==='well'));g.closeDlg();
  // enter gear field
  g.show('go');click($('.isle[data-w="gear"]'));ok($('#view').textContent.includes('六角陣戰'),'world screen explains hex battle');click($('#enter'));g.closeDlg();
- ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok($$('.ac.mon').length===g.FIELD.mons,'monsters drawn on map');
+ ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok($$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'monsters drawn on map');
  ok(g.F.mons.every(m=>/[,;]/.test(g.MAPS.gear[m.y][m.x])),'monsters stand on grass');
  const m0=g.F.mons[0];ok(g.solid(m0.x,m0.y),'monster blocks the way');
  const pos=JSON.stringify(g.F.mons.map(m=>[m.x,m.y]));await sleep(400);ok(JSON.stringify(g.F.mons.map(m=>[m.x,m.y]))!==pos,'monsters wander');
@@ -174,7 +219,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const key=(k,type='keydown')=>d.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:k,bubbles:true}));
@@ -238,7 +283,7 @@ const put=(x,y,dir='f')=>{g.closeDlg();g.F.x=x;g.F.y=y;g.F.dir=dir;g.F.trail=[];
  ok(fol.length===2&&fol.every(f=>f[1]<hp[1]&&Math.hypot(f[0]-hp[0],f[1]-hp[1])<160),'2 party members follow behind');g.PARTY=[];
  // 野外：碰到怪
  g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- ok(g.F.map==='gear'&&$$('.ac.mon').length===g.FIELD.mons,'gear field drawn with '+g.FIELD.mons+' monsters');
+ ok(g.F.map==='gear'&&$$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'gear field drawn with '+g.FIELD.mons+' monsters');
  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;put(5,15,'b');g.F.hold='b';
  ok(await waitFor(()=>$('#tgrid')),'walking into a monster starts the battle');if(g.F)g.F.hold=null;
  // 戰鬥鏡頭
@@ -277,19 +322,18 @@ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'h
 const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const css=d.querySelector('style').textContent;
 (async()=>{
  g.closeDlg();
  // 地面：整張畫在一張畫布上，戰鬥格子的樣式不能影響地圖
  ok(!/(^|[}\n])\.tc[{.]/.test(css),'battle cell styles are scoped to the battle grid');
- ok(!$('.tl')&&!$$('.gnd i:not(.fp):not(.gbar)').length,'map ground is not built from thousands of tiles');
- { const gm=g.F.gm,M=g.MAPS.town;ok(gm&&gm.cells.length===(M.length+2*g.GP)*(M[0].length+2*g.GP),'every map square and the ring around it has ground');
-   ok(typeof g.paintGround==='function','ground painter exists'); }
+ ok(!$('.tl')&&!$$('.gnd[data-z="town"] i:not(.fp):not(.gbar)').length,'map ground is not built from thousands of tiles');
+ ok(!!$('#gc')&&typeof g.swDraw==='function','地面是一張跟畫面一樣大的畫布');
  // 牆：不能沾到世界頭目卡片的紫色漸層，要用像素石牆貼圖
  const wb=$$('.wblk');ok(wb.length>20&&!$$('svg.wb').length,'walls use their own class');
- ok(wb.every(s=>{const im=s.querySelectorAll('image');return im.length===3&&!s.querySelector('pattern')&&/t_wside/.test(im[0].getAttribute('href'))&&/t_wside/.test(im[1].getAttribute('href'))&&/t_wtop/.test(im[2].getAttribute('href'))}),'each wall block shows the stone texture on top and both sides');
+ ok(wb.every(s=>{const im=s.querySelectorAll('image');return im.length===3&&!s.querySelector('pattern')&&/(t_w|_)side/.test(im[0].getAttribute('href'))&&/(t_w|_)side/.test(im[1].getAttribute('href'))&&/(t_w|_)top/.test(im[2].getAttribute('href'))}),'each wall block shows the stone texture on top and both sides');
  ok(!d.querySelector('.wblk .we'),'no outline stroke on wall tops (it made seams)');
  ok(!/\.wblk[^{]*\{[^}]*gradient/.test(css),'no gradient on wall blocks');
  // 名牌：遠的不顯示
@@ -316,42 +360,31 @@ const css=d.querySelector('style').textContent;
  // 其他玩家走一格時有步伐
  g.F.bots=[{b:g.BOTS[0],x:3,y:4,d:'f',say:'x'}];g.mapView();g.closeDlg();const bt=$('.ac.bt');g.F.bots[0].x=4;g.drawActors();
  ok(bt.classList.contains('step'),'other players take a step with a hop when they move');
- // 城門嵌進南邊城牆
- const gate=$('img.ob.gate');ok(!!gate&&/skewY\(26\.5/.test(gate.style.transform),'town gate is slanted along the wall');
- const wk=$$('.wblk').map(x=>x.style.zIndex);ok(gate&&+gate.style.zIndex>0,'gate drawn with depth');
+ ok(!$('img.ob.gate')&&g.FOBJ.town.some(o=>o.act==='gate'),'城牆開了缺口，舊城門拿掉，改用路牌打開大地圖');
  // 建築腳下有影子
  ok($$('.gnd .fp').length+$$('img.ob.iso').length>=15,'buildings and props have ground shadows or their own drawn base: '+$$('.gnd .fp').length+'+'+$$('img.ob.iso').length);
 
  // 每張地圖：水邊、交界、外圍、出口的路
  for(const id of ['town','gear','tide']){
   g.closeDlg();if(id==='town'){g.F.map='town';g.F.x=16;g.F.y=24;g.F.trail=[];g.mapView()}else{g.enterWorld(id);g.closeDlg()}g.closeDlg();
-  const M=g.MAPS[id],gm=g.F.gm,P=g.GP,cell=new Map(gm.cells.map(c=>[c.x+','+c.y,c])),at=(x,y)=>cell.get(x+','+y);
-  const outT={town:'t_grass',gear:'t_grass2',tide:'t_water'}[id];
-  ok(at(-P,-P)&&at(-P,-P).t===outT&&at(M[0].length+P-1,M.length+P-1).t===outT,id+': ground continues around the map');
-  const wa=gm.cells.filter(c=>c.wa),rounded=wa.filter(c=>c.wa.r.some(v=>v));
-  ok(wa.length&&rounded.length>=2,id+': water has rounded shores ('+rounded.length+')');
-  ok(wa.some(c=>c.wa.rc.some(v=>v)),id+': water has a shore rim');
-  ok(id!=='tide'||wa.some(c=>c.wa.f&&c.wa.f.some(v=>v)),id+': inner shore corners are rounded too');
-  ok(gm.cells.filter(c=>c.e&&c.e.length).length>=4,id+': stone and grass blend at their edges');
+  const M=g.MAPS[id];
+  ok([[-30,-30],[200,200],[-20,60],[80,-20]].every(([x,y])=>g.SWART[g.swG(x,y).w]),id+': 世界外面也有地面');
   if(id==='town'){const rd=[];M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='=')rd.push([x,y])}));ok(rd.length>60&&rd.every(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>'=.:-'.includes((M[y+dy]||'')[x+dx]||'#')).length>=1),'town: sand avenues are joined up, no lone path pieces ('+rd.length+')')}else ok(!M.some(r=>r.includes('=')),id+': no stray path pieces inside the map');
-  const ex=[];M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='#'&&(y===M.length-1||x===0))ex.push([x,y])}));
-  ok(ex.every(([x,y])=>{const o=y===M.length-1?at(x,y+3):at(x-3,y);return o&&o.t!==outT&&!o.wa}),id+': the exit road leads out of the map');
   ok($$('#wd .wblk').length>20&&!!$('#hero')&&$$('#wd img.ob').length>=5,id+': walls, objects and the hero are on the map');
  }
- { g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.trail=[];g.mapView();g.closeDlg();const c=g.F.gm.cells.find(c=>c.x===16&&c.y===41);ok(c&&c.t==='t_sand','town: a road leads away from the gate');}
+ ok([39,42,45].every(y=>g.swTile('town',16,y)==='.'||g.swTile('town',16,y)==='='),'town: a road leads away from the south wall');
  // 地圖放大成大約五倍面積
  { const area=id=>g.MAPS[id].length*g.MAPS[id][0].length;
   ok(area('town')>=255*4.5,'town map is about 5x bigger ('+g.MAPS.town[0].length+'x'+g.MAPS.town.length+')');
   ok(area('gear')>=352*4.5&&area('tide')>=352*4.5,'world maps are about 5x bigger ('+g.MAPS.gear[0].length+'x'+g.MAPS.gear.length+')');
   ok(['town','gear','tide'].every(id=>g.MAPS[id].every(r=>r.length===g.MAPS[id][0].length)),'every map row has the same width');
   const sp=g.SPOT;ok(!!sp&&['start','back'].every(k=>'.:'.includes(g.MAPS.town[sp.town[k][1]][sp.town[k][0]])),'town start and return spots stand on stone');
-  ok(['gear','tide'].every(id=>{const M=g.MAPS[id];return M[M.length-sp.world.fromBottom][sp.world.x]==='.'&&M[M.length-1][sp.world.x]==='.'}),'world entry spot sits on the exit lane');
+  ok(['gear','tide'].every(id=>{const M=g.MAPS[id];return M[M.length-sp.world.fromBottom][sp.world.x]==='.'&&'.,'.includes(M[M.length-1][sp.world.x])}),'world entry spot sits on the exit lane');
   ok(g.FIELD.mons>=12,'more monsters in the bigger fields ('+g.FIELD.mons+')');
   g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.bots=[];g.F.trail=[];g.mapView();g.closeDlg();
   ok(g.F.bots.length>=10&&g.F.bots.every(b=>'.:='.includes(g.MAPS.town[b.y][b.x])&&!g.FOBJ.town.some(o=>o.b&&b.x>=o.b[0]&&b.x<o.b[0]+o.b[2]&&b.y>=o.b[1]&&b.y<o.b[1]+o.b[3])),'town has more players walking around ('+g.F.bots.length+')');
   ok(g.FOBJ.town.filter(o=>o.act==='talk').length>=8,'more people and houses to talk to in town');
-  const gt=g.FOBJ.town.find(o=>o.gate);ok(gt&&gt.b[1]===g.MAPS.town.length-1,'city gate is on the new south wall');
-  const vl=g.FOBJ.town.find(o=>o.act==='village'&&!o.n);ok(vl&&g.MAPS.town[vl.b[1]][0]==='-','village exit is on the new west wall');
+  const T=g.MAPS.town,op=s=>[...s].filter(c=>c!=='#').length;ok(op(T[0])===13&&op(T[38])===13&&op(T.map(r=>r[0]).join(''))===13&&op(T.map(r=>r[32]).join(''))===13,'交界城四面城牆各開 13 格');
  }
  ok(/\.tgrid \.tc\.esc\{/.test(css),'battle retreat column has its own stone look');
  // 浮動搖桿（12-17b）：平常看不到，手指按住拖動才出現在按下的地方；調查鈕在右下
@@ -384,7 +417,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
 const waitFor=async(fn,ms=3000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(30)}return false};
@@ -400,11 +433,11 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   ok(g.F.dir==='f'&&g.F.y===18,`r${round} turned around and stepped back from tower (y=${g.F.y},dir=${g.F.dir})`);
   ok((await holdInto(13,18,'l',()=>$('.gtabs')))===true,`r${round} joystick into stall asks, then opens 交易所`);
   click($('#tomap'));await sleep(400);ok($('#fv')&&!$('.gtabs'),`r${round} back to map stays on map (shop)`);
-  ok((await holdInto(16,36,'f',()=>$('.isles')))===true,`r${round} joystick into gate asks, then opens world select`);
+  ok((await holdInto(18,35,'b',()=>$('.isles')))===true,`r${round} joystick into the signpost asks, then opens world select`);
   click($('#tomap'));await sleep(400);ok($('#fv')&&!$('.isles'),`r${round} back to map stays on map (gate)`);
-  ok(g.F.dir==='b'&&g.F.y===36,`r${round} stepped back from gate (y=${g.F.y})`);
+  ok(g.F.dir==='f'&&g.F.y>=34,`r${round} stepped back from the signpost (y=${g.F.y})`);
   // world screen back button
-  g.F.x=16;g.F.y=36;g.F.dir='f';g.mapView();g.F.hold='f';g.F.joy=1;await waitFor(()=>$('#ipyes'));if($('#ipyes'))click($('#ipyes'));await waitFor(()=>$('.isles'));
+  g.F.x=18;g.F.y=35;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;await waitFor(()=>$('#ipyes'));if($('#ipyes'))click($('#ipyes'));await waitFor(()=>$('.isles'));
   click($('.isle[data-w="gear"]'));click($('#bk'));await sleep(300);
   ok(!$('#fv')||!$('.isles'),`r${round} world screen back does not bounce`);
   if(!$('.isles'))click($('#tomap')||{dispatchEvent(){}});
@@ -417,7 +450,7 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   ok(await waitFor(()=>$('#tgrid')),`r${round} joystick into monster starts battle`);
   ok(await winFight(),`r${round} won fight`);const px=g.F.x,py=g.F.y;
   click($('#nx'));await sleep(400);
-  ok($('#fv')&&!$('#tgrid')&&g.F.x===px&&g.F.y===py,`r${round} back to same spot after battle, no bounce`);
+  ok($('#fv')&&!$('#tgrid')&&g.F.x===px&&g.F.y===py,`r${round} back to same spot after battle, no bounce ${[g.F.x,px,g.F.y,py,g.F.map]}`);
   // flee
   g.closeDlg();const m2=g.F.mons.find(m=>!m.elite);g.F.mons.forEach(m=>{if(m!==m2)m.x=-9});m2.x=5;m2.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
   if(await waitFor(()=>$('#tgrid'))){g.tacFlee();await sleep(400);ok($('#fv')&&!$('#tgrid'),`r${round} flee back to map stays`)}
@@ -425,9 +458,10 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   const MN=g.FIELD.mons;g.F.mons.length=0;g.FIELD.mons=0;
   // walk out the bottom while still holding
   g.closeDlg();g.F.x=17;g.F.y=g.MAPS[wid].length-2;g.F.hold='f';g.F.joy=1;
-  ok(await waitFor(()=>$('#ipr'))&&$('#ipr').textContent.includes('回')&&g.F.map===wid,`r${round} reaching the exit asks before leaving ${wid}`);click($('#ipyes'));
-  ok(await waitFor(()=>$('#ag')||(g.F&&g.F.map==='town'&&$('#fv'))),`r${round} walked out of ${wid}`);
-  if($('#hm')){click($('#hm'))}
+  if(!g.SWP[wid].s){ok(await waitFor(()=>$('#ipr'))&&$('#ipr').textContent.includes('回')&&g.F.map===wid,`r${round} reaching the exit asks before leaving ${wid}`);click($('#ipyes'));
+   ok(await waitFor(()=>$('#ag')||(g.F&&g.F.map==='town'&&$('#fv'))),`r${round} walked out of ${wid}`);
+   if($('#hm')){click($('#hm'))}}
+  else{const fv=$('#fv');ok(await waitFor(()=>g.F.map==='town'),`r${round} 按住搖桿從${wid}一路走進交界城`);ok($('#fv')===fv&&!$('.res')&&!$('.dlg'),`r${round} 走過去沒有換頁、沒有對話框`);ok(!!$('.trip')&&/打贏 1 場/.test($('.trip').textContent),`r${round} 這一趟的成果用小卡顯示：${($('.trip')||{}).textContent}`);g.F.joy=0;g.F.hold=null}
   await sleep(400);g.FIELD.mons=MN;
   ok($("#fv")&&g.F.map==="town"&&!$(".isles"),`r${round} back in town, not bounced into world select (${g.F.map} x=${g.F.x},y=${g.F.y} rows=${g.MAPS[g.F.map].length})`);
  }
@@ -736,7 +770,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
@@ -806,7 +840,7 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
  ok(!!$('.pzart.chest.open .pzlid')&&!!$('.pzbeam')&&$$('.pzsp i').length===10,'opened chest: lid up, light beam, burst of sparks');ok(($('.pzloot').getAttribute('src')||'').includes('rn_'),'the rune pops out of the chest');ok($('#panel').textContent.includes('封印解開'),'text says the seal broke');
  {const html=d.documentElement.innerHTML;ok(html.includes('.pzart.chest.open .pzlid{transform:translate(-4%,-30%) rotate(-16deg)')&&html.includes('.pzart .pzloot{position:absolute;left:50%;top:-56%'),'still frame of the opened chest is the end pose (works with animations off)');
  ok(html.includes('@media (prefers-reduced-motion:reduce){*{animation:none!important')&&html.includes('html.calm *,html.calm *::before,html.calm *::after{animation:none!important'),'reduce-motion: device setting and game setting both turn animations off')}
- click($('#pback'));ok(!!$('#fv')&&g.B&&g.B.mode==='run','back on the field with the run kept');ok(!$('.ac.chest'),'opened chest removed from map');
+ click($('#pback'));ok(!!$('#fv')&&g.B&&g.B.mode==='run','back on the field with the run kept');ok(!$('.ac.chest[data-z="gear"]'),'opened chest removed from map');
  g.F.chestAt=0;g.monTick();ok(!!g.F.chest,'a new chest appears later');
  D.chest.odds=[['page',1]];g.F.x=g.F.chest.x;g.F.y=g.F.chest.y;g.F.calm=0;g.F.busy=false;g.F.chestLock=0;g.fieldTick();ok(g.B.mode!=='pz'&&!!$('#ipr')&&$('#ipr').textContent.includes('謎匣'),'walking onto a chest asks first');click($('#ipyes'));ok(g.B.mode==='pz','saying yes opens it');
  click($('#pa'));ans(true);ok(S.pages.length===1&&$('#panel').textContent.includes('故事殘頁'),'chest can hold a story page');click($('#pback'));
@@ -842,7 +876,7 @@ const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new 
 const pev=(type,el,x,y)=>el.dispatchEvent(new (w.PointerEvent||w.MouseEvent)(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1,button:0}));
 const drag=(el,x0,y0,x1,y1)=>{pev('pointerdown',el,x0,y0);pev('pointermove',el,(x0+x1)/2,(y0+y1)/2);pev('pointermove',el,x1,y1);pev('pointerup',el,x1,y1);click(el)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -994,7 +1028,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
 const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const has=n=>fs.existsSync(DIR+'assets/'+n+'.png'),src=el=>el?el.getAttribute('src')||el.getAttribute('href')||'':'';
 (async()=>{
  const A=g.ART;
@@ -1037,7 +1071,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1109,7 +1143,7 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
 SECTIONS['life']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const w=dom.window,g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const plain=h=>h.replace(/<span class="fr"><b>(\d+)<\/b><i>(\d+)<\/i><\/span>/g,' $1/$2 ').replace(/<[^>]+>/g,' ').replace(/−/g,'-');
 const nums=t=>(t.replace(/\d+\/\d+/g,' ').match(/-?\d+(\.\d+)?/g)||[]).map(Number);
 const near=(a,b)=>Math.abs(a-b)<1e-9;
@@ -1158,7 +1192,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const css=$$('style').map(x=>x.textContent).join('');
@@ -1223,47 +1257,40 @@ const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',prete
 const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 (async()=>{
  await sleep(300);g.closeDlg();
  g.show('map');g.closeDlg();g.F.map='town';g.F.x=4;g.F.y=20;g.F.trail=[];g.mapView();g.closeDlg();
- const M=g.MAPS.town,farms=g.FOBJ.town.filter(o=>o.farm),cell=(x,y)=>g.F.gm.cells.find(c=>c.x===x&&c.y===y);
+ const M=g.MAPS.town,farms=g.FOBJ.town.filter(o=>o.farm),cell=(x,y)=>g.swG(x+g.SWP.town.ox,y+g.SWP.town.oy);
  ok(farms.length===2&&!g.FOBJ.town.some(o=>o.n==='b_carrot'||o.n==='b_cabbage'),'town farm plots are ground patches now, not standing bed pictures');
- let soil=0,tiles=0,nearWall=0;for(const o of farms)for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){tiles++;const c=cell(x,y);if(c&&c.t==='t_soil')soil++;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((M[y+dy]||'')[x+dx]==='#')nearWall++}
+ let soil=0,tiles=0,nearWall=0;for(const o of farms)for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){tiles++;const c=cell(x,y);if(c&&c.c==='f')soil++;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((M[y+dy]||'')[x+dx]==='#')nearWall++}
  ok(soil===tiles,'every farm tile is painted as soil on the ground ('+soil+'/'+tiles+')');
  ok(nearWall===0,'farm plots keep at least one tile away from the town wall');
  const crops=$$('#wd .ob.crop');ok(crops.length===tiles,'one crop per farm tile ('+crops.length+')');
  const TS=parseFloat($('#fv').style.getPropertyValue('--t'));
  ok(crops.every(c=>parseFloat(c.style.width)<TS*.75),'crops are smaller than a tile');
  ok(farms.some(o=>o.act)&&crops.some(c=>g.F.hits.some(h=>String(h.i)===c.dataset.oi&&h.o.act)),'the farmer talk still works from the carrot plot');
- const fence=$$('#wd .ob.edge');ok(fence.length===3,'fence is drawn as 3 segments along the grid line');
- ok(fence.every(f=>/skewY\(26\.5\d+deg\)/.test(f.style.transform)),'fence segments lean with the map (same slope as the gate)');
- let joined=true;for(let i=1;i<fence.length;i++){const a=fence[i-1],b=fence[i];if(parseFloat(b.style.left)>parseFloat(a.style.left)+parseFloat(a.style.width)-1)joined=false}
- ok(joined,'fence segments overlap a little so the fence has no gaps');
- const fo=g.FOBJ.town.find(o=>o.edge),br=g.FOBJ.town.find(o=>o.n==='b_barrow'&&o.b[1]<25);
+ const fence=$$('#wd img[data-n="town_fence"]');ok(fence.length===1&&parseFloat(fence[0].style.width)>TS*2,'木柵是一整段斜角的圖');
+ const fo=g.FOBJ.town.find(o=>/fence/.test(o.n)),br=g.FOBJ.town.find(o=>/barrow/.test(o.n)&&o.b[1]<25);
  ok(br&&fo&&(br.b[0]>fo.b[0]+fo.b[2]||br.b[1]<fo.b[1]-1),'wheelbarrow no longer sits on the fence');
  // 沙路
- let pathBad=0,pathEdge=0,pathN=0;M.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='='&&ch!=='-')return;const c=cell(x,y);pathN++;if(!c||c.t!=='t_sand')pathBad++;else if(c.e&&c.e.length)pathEdge++}));
- ok(pathN>50&&!pathBad,'every sand road tile (across or down) uses the same plain sand, so roads are one continuous strip');
- ok(pathEdge>20,'road edges next to grass get a soft grass edge ('+pathEdge+' tiles)');
+ let pathBad=0,pathN=0;M.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='='&&ch!=='-')return;pathN++;if(cell(x,y).c!==ch)pathBad++}));
+ ok(pathN>50&&!pathBad,'every sand road tile is painted as road');
  ok(fs.existsSync(DIR+'assets/t_sand.png')&&fs.existsSync(DIR+'assets/t_soil.png')&&fs.existsSync(DIR+'assets/b_carrot1.png')&&fs.existsSync(DIR+'assets/b_cab1.png'),'new ground and crop pictures exist');
  // 草地轉向
  for(const id of ['town','gear','tide']){
   if(id!=='town'){g.F.map=id;g.F.x=17;g.F.y=45;g.mapView();g.closeDlg()}
-  const gr=g.F.gm.cells.filter(c=>/^t_grass/.test(c.t));const rots=new Set(gr.map(c=>c.rot||0));
-  ok(gr.length>100&&rots.size===4,id+': grass tiles are turned 4 different ways so the grass does not look like a grid');
-  ok(!g.F.gm.cells.some(c=>c.rot&&!/^t_grass/.test(c.t)),id+': only grass is turned (stone, sand, soil and water keep their direction)');
   // 擺設的腳下不壓牆、不互相重疊
   const Mm=g.MAPS[id],seen=new Map();let wall=[],over=[];
-  for(const o of g.FOBJ[id]){if(!o.b)continue;for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){const k=x+','+y;if((Mm[y]||'')[x]==='#'&&!o.gate&&o.act!=='village')wall.push((o.n||o.farm||o.npc||'?')+'@'+k);if(seen.has(k))over.push((o.n||o.farm||o.npc)+'/'+seen.get(k)+'@'+k);seen.set(k,o.n||o.farm||o.npc||'x')}}
+  for(const o of g.FOBJ[id]){if(!o.b||o.pass)continue;for(let y=o.b[1];y<o.b[1]+o.b[3];y++)for(let x=o.b[0];x<o.b[0]+o.b[2];x++){const k=x+','+y;if((Mm[y]||'')[x]==='#'&&!/_gate|_post/.test(o.n))wall.push((o.n||o.farm||o.npc||'?')+'@'+k);if(seen.has(k))over.push((o.n||o.farm||o.npc)+'/'+seen.get(k)+'@'+k);seen.set(k,o.n||o.farm||o.npc||'x')}}
   ok(!wall.length,id+': no object stands on a wall tile '+wall.slice(0,4).join(' '));
   ok(!over.length,id+': no two objects share a tile '+over.slice(0,4).join(' '));
  }
  ok(!errs.length,'no script errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
  // ---- 12-17b 東方城鎮：斜角建築、門口朝路、擺設減半、浮動搖桿、名牌一位、擋住時半透明 ----
  { const T=g.FOBJ.town,IA=g.ISOART,OL=T.filter(o=>o.n||o.boss||o.farm);
-  const named=T.filter(o=>o.n).length;ok(named<=50,'town has about half the props it had (94 before, now '+named+')');
+  const named=T.filter(o=>o.n&&!o.sw).length;ok(named<=50,'town has about half the props it had (94 before, now '+named+')');
   ok(!T.some(o=>/^b_(lamp|anvil|brass|cottage|stall|tower|works|tree|birch|crates|table|flowers)$/.test(o.n)),'western lamps, anvils, cottages, stalls and trees are gone from town');
   const bld=T.filter(o=>IA[o.n]);ok(bld.length>=20&&bld.every(o=>o.b),'town uses the eastern isometric pictures, each with a footprint ('+bld.length+')');
   // 每棟建築的門口方向（原圖）：+x＝畫面右下、+y＝畫面左下；flip 互換
@@ -1276,9 +1303,9 @@ g.DRIVE.chest.on=false;
    ok(hit,o.n+(o.flip?'(翻面)':'')+'@'+o.b.slice(0,2)+' has its door facing a road or square within 3 tiles')}
   // 底部尖角對齊腳下格子最下面的角
   g.F.map='town';g.F.x=16;g.F.y=20;g.mapView();g.closeDlg();
-  const bad=[];$$('#wd img.ob.iso').forEach(im=>{const o=OL[+im.dataset.oi],[bx,dl,dr,iw]=IA[o.n],fl=!!o.flip,BX=fl?iw-bx:bx,wv=parseFloat(im.style.width),sc=wv/iw,v=g.isoPos(o.b[0]+o.b[2]-.5,o.b[1]+o.b[3]-.5),WH=+$('#wd').dataset.h;
+  const bad=[];$$('#wd img.ob.iso[data-z="town"]').forEach(im=>{const o=OL[+im.dataset.oi],[bx,dl,dr,iw]=IA[o.n],fl=!!o.flip,BX=fl?iw-bx:bx,wv=parseFloat(im.style.width),sc=wv/iw,v=g.isoPos(o.b[0]+o.b[2]-.5,o.b[1]+o.b[3]-.5),WH=0;
    if(Math.abs(parseFloat(im.style.left)+BX*sc-v.x)>1||Math.abs(WH-parseFloat(im.style.bottom)-v.y-1)>1||Math.abs(sc*(dl+dr)-g.ISO.a*g.TS*(o.b[2]+o.b[3]))>1||(fl!==/scaleX\(-1\)/.test(im.style.transform)))bad.push(o.n)});
-  ok($$('#wd img.ob.iso').length===bld.length&&!bad.length,'every isometric picture stands with its bottom corner on its footprint '+bad.join(','));
+  ok($$('#wd img.ob.iso[data-z="town"]').length===T.filter(o=>IA[o.n]&&o.b).length&&!bad.length,'every isometric picture stands with its bottom corner on its footprint '+bad.join(','));
   // 名牌最多一個
   g.F.x=16;g.F.y=20;g.mapView();g.closeDlg();g.tags(1);const vis=$$('.ac:not(.fol) .nt').filter(t=>!t.classList.contains('off'));ok(vis.length<=1,'only the nearest name tag shows ('+vis.length+')');
   // 浮動搖桿
@@ -1356,7 +1383,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1427,7 +1454,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1503,7 +1530,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1581,7 +1608,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){const ws=good?q.a:q.a.slice().reverse();if(!good&&ws.join(' ')===q.a.join(' '))ws.push(ws.shift());for(const wd of ws)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}click($('#go'))};
 const ans1=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${q.a}"]`));if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}};
@@ -1716,7 +1743,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1784,7 +1811,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -1835,7 +1862,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
@@ -2046,7 +2073,7 @@ const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',prete
 const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const ptr=(type,el,x,y)=>{const fv=$('#fv');const e={type,target:el||fv,pointerId:7,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}};fv['on'+type](e)};
 const scr=(x,y)=>g.isoPos(x,y);
@@ -2135,7 +2162,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  g.doAct(g.FOBJ.tide.find(o=>o.act==='relic'));ok(/界痕石亮了/.test($('.dlg').textContent),'the tide 界痕石 can be reached by raft');g.closeDlg();
  // 交界城沒有機關
  g.show('map');g.F.map='town';g.F.x=16;g.F.y=18;g.F.mech=undefined;g.mapView();g.closeDlg();
- ok(!$$('#wd .mech').length&&Object.keys(g.F.mech).length===0,'town has no mechanisms');
+ ok(!$$('#wd .gnd[data-z="town"] .mech').length&&Object.keys(g.F.mech).length===0,'town has no mechanisms');
  ok(g.goTo(16,22),'tap-to-walk still works in town');
  ok(!errs.length,'no script errors '+errs.join(' | '));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');setTimeout(()=>process.exit(fails?1:0),50);
@@ -2156,7 +2183,7 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
 const right=q=>q.t==='c'?q.a:q.t==='n'?String(q.a):q.a.slice();
 const wrong=q=>q.t==='c'?(q.a+1)%q.ch.length:q.t==='n'?String(q.a+1):q.a.slice().reverse().concat(['x']);
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.PTL.on=0;
  const R=g.RIGS.h3_r;
  ok(R&&R.parts.length===7,'h3_r has 7 parts');
  ok(R.parts.filter(q=>!q.p).length===1&&R.parts.every(q=>!q.p||R.parts.some(z=>z.n===q.p)),'one root part and every parent exists');
@@ -2185,7 +2212,7 @@ const wrong=q=>q.t==='c'?(q.a+1)%q.ch.length:q.t==='n'?String(q.a+1):q.a.slice()
  const pi=g.rigPose({},750);ok(pi.sy>1&&pi.sy<=1+g.RIG.idle.breath+1e-9,'idle breathes (scale '+pi.sy.toFixed(4)+')');
  ok(Math.abs(pi.rot.head)<=.6+1e-9,'idle head sway stays within 0.6 degree');
  // 對峙畫面：國中主角用畫布
- g.S.grade=7;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
+ if(g.HX)g.HX.on=0;g.S.grade=7;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
  g.show('go');$('.isle[data-w="gear"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));$('#enter').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));g.closeDlg();
  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
  ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
@@ -2223,7 +2250,7 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 (async()=>{
  await sleep(300);g.closeDlg();
@@ -2317,7 +2344,7 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 (async()=>{
  await sleep(300);g.closeDlg();
@@ -2358,7 +2385,7 @@ g.DRIVE.chest.on=false;
  await sleep(50);ok(!!$('#nx')&&/收服/.test($('#panel').textContent),'battle ends with the capture: '+$('#panel').textContent.slice(0,40));click($('#nx'));
  // 契靈上陣
  await fight();const pu=g.B.tac.units.find(u=>u.pet);ok(!!pu&&pu.side==='ally'&&pu.name===g.S.pets[0].name,'the 契靈 joins the next battle as an ally');
- const pt=g.S.pets[0];g.S.mast[pt.uid]={streak:0,c:0,t:0};const d0=g.petDmg(pt);g.S.mast[pt.uid]={streak:8,c:8,t:8};const d1=g.petDmg(pt);ok(d1>d0&&d1===Math.round(g.MON.hit*(g.CAP.pow0+g.CAP.pow)),'契靈 damage grows with mastery ('+d0+' → '+d1+')');
+ const pt=g.S.pets[0];g.S.mast[pt.uid]={streak:0,c:0,t:0};const d0=g.petDmg(pt);g.S.mast[pt.uid]={streak:8,c:8,t:8};const d1=g.petDmg(pt);ok(d1>d0&&d1===Math.round(g.MON.hit*(g.CAP.pow0+g.CAP.pow)*g.lvxTeam()),'契靈 damage grows with mastery ('+d0+' → '+d1+')');
  foe=g.tFoes()[0];foe.hp=foe.max=999;pu.x=foe.x-1;pu.y=foe.y;const h0=foe.hp;g.aiAct(pu);ok(foe.hp===h0-d1&&/契靈/.test(g.B.tac.log.join('')),'契靈 attacks on its own, no question');
  // 親密度與覺醒
  pt.aff=g.CAP.aff-1;g.petAff({uid:pt.uid,hint:0});ok(pt.aff===g.CAP.aff&&pt.evo===1,'affinity full + mastery 100% awakens the 契靈');
@@ -2382,7 +2409,7 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
@@ -2454,9 +2481,9 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const clearFx=()=>$$('.afx').forEach(e=>e.parentNode.removeChild(e));
-g.DRIVE.chest.on=false;
+g.DRIVE.chest.on=false;if(g.HX)g.HX.on=0;
 const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
  else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
@@ -2524,7 +2551,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const only=process.argv[2]
 const src=fs.readFileSync(FILE,'utf8');
 const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
 const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,S=g.S;
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,S=g.S;g.PTL.on=0;
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(10)}return false};
 let n=0,fails=0;const ok=(c,m)=>{n++;if(!c){fails++;console.log('FAIL '+m)}};
@@ -2576,15 +2603,15 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
    ok(sigs.size>=5,T(`${k} ${gr} 年級至少 5 種（${sigs.size}）`))}
   // ---- 地圖 ----
   const M=g.MAPS[id];ok(M.length===49&&M.every(r=>r.length===36),T('地圖 36×49'));
-  ok(g.FOBJ[id].every(o=>!o.n||fs.existsSync(DIR+'assets/'+o.n+'.png')),T('擺設圖都在：'+g.FOBJ[id].filter(o=>o.n&&!fs.existsSync(DIR+'assets/'+o.n+'.png')).map(o=>o.n)));
-  {const bs=g.FOBJ[id].flatMap(o=>{const r=[];for(let i=0;i<o.b[2];i++)r.push((o.b[0]+i)+','+o.b[1]);return r});ok(new Set(bs).size===bs.length,T('擺設不重疊'));ok(bs.every(k=>{const [a,b]=k.split(',').map(Number);return !'#~|'.includes(M[b][a])}),T('擺設不壓牆和水'))}
+  const pic=n=>{const e=g.SEA_ISO[n];return e?!!g.SEA_ATLAS[e[0]][n]&&fs.existsSync(DIR+'assets/sea/'+e[0]+'/atlas.png'):fs.existsSync(DIR+'assets/'+n+'.png')};ok(g.FOBJ[id].every(o=>!o.n||pic(o.n)),T('擺設圖都在：'+g.FOBJ[id].filter(o=>o.n&&!pic(o.n)).map(o=>o.n)));
+  {const bs=g.FOBJ[id].filter(o=>!o.pass&&!/_gate$/.test(o.n||'')).flatMap(o=>{const r=[];for(let j=0;j<o.b[3];j++)for(let i=0;i<o.b[2];i++)r.push((o.b[0]+i)+','+(o.b[1]+j));return r});ok(new Set(bs).size===bs.length,T('擺設不重疊'));ok(bs.every(k=>{const [a,b]=k.split(',').map(Number);return !'#~|'.includes(g.swTile(id,a,b))}),T('擺設不壓牆和水（門柱除外）'))}
   for(const gr of gs){
    S.grade=gr;S.lv=2;S.school='';S.relic={};S.sk={};S.contrib={};g.B=null;g.show('map');g.closeDlg();
    g.show('go');click($(`.isle[data-w="${id}"]`));ok(!!$('#enter')&&!!$('#tele .ch'),T(gr+' 年級進得了世界畫面、有傳送題'));click($('#enter'));
    ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length===g.FIELD.mons,T('野外有怪'));
    {let bad=0;for(let i=0;i<40;i++){const q=g.teleQ(id);if(q.ch.length!==4||/undefined|NaN/.test(q.q+q.ex))bad++}ok(!bad,T(gr+' 年級傳送陣的題目都有 4 個選項（壞 '+bad+'）'))}
    // 機關：照順序踩石板，走到界痕石
-   if(F.pads){const ls=$$('#wd .padl'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top+500),T(gr+' 年級：石板的字疊在所有擺設上面'));
+   if(F.pads){const ls=$$('#wd .padl[data-z="'+id+'"]'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top),T(gr+' 年級：石板的字疊在所有擺設上面'));
     ok(F.pads.d.pads.every(([x,y])=>!g.FOBJ[id].some(o=>o.n&&!o.act&&o.b&&[[1,1],[2,2]].some(d=>o.b[0]===x+d[0]&&o.b[1]===y+d[1]))),T(gr+' 年級：石板正前方沒有擺設擋住'))}
    if(F.pads){const P=F.pads,rel=g.FOBJ[id].find(o=>o.act==='relic'),nb=[[1,0],[-1,0],[0,1],[0,-1]];F.mons.length=0;
     const reach=()=>{const q=[[Math.round(F.x),Math.round(F.y)]],seen=new Set([q[0].join()]);while(q.length){const [a,b]=q.shift();for(const [i,j] of nb){const k=(a+i)+','+(b+j);if(seen.has(k)||g.solidT(a+i,b+j))continue;seen.add(k);q.push([a+i,b+j])}}return seen};
@@ -2636,7 +2663,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;
- for(const id of Object.keys(g.SPR).filter(k=>k!=='on')){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(DIR+'assets/'+id+'.png');
+ for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&g.SPR[k].clips.attack)){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(DIR+'assets/'+id+'.png');
   ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
@@ -2664,7 +2691,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  const t0=foe._spr.t0;g.tacRender();ok(foe._spr.t0===t0&&inC('gear_robot','attack',tcv()._f),'畫面重畫，攻擊接著播');ok(await waitFor(()=>inC('gear_robot','idle',tcv()._f),2500)&&!foe._spr.flip,'攻擊完回到待機');
  foe.x=me.x-1;foe.y=me.y;mine();g.aiAct(foe);ok(foe._spr.act==='attack'&&foe._spr.flip,'主角在右邊時翻面揮拳');
  // 其他有動作圖的怪物（齒輪界 12-25b、潮港界 12-25c）：對峙受擊、倒下停在最後一格、地圖上攻擊
- for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&k!=='gear_robot')){
+ for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&k!=='gear_robot'&&g.SPR[k].clips.attack)){
   foe.f.src='assets/'+id+'.png';foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;foe.x=me.x+1;foe.y=me.y;g.B.q=null;mine();
   ok(await waitFor(()=>tok().classList.contains('sprok')&&px(tcv())>2000)&&inC(id,'idle',tcv()._f),id+' 地圖上待機');
   g.aiAct(foe);ok(await waitFor(()=>inC(id,'attack',tcv()._f),400),id+' 地圖上攻擊');mine();
@@ -2749,7 +2776,193 @@ const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).d
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic'];
+// ===== portal ===== 傳送陣：貼進 tests.js 當一個段落（SECTIONS['portal']），也可以單獨跑：GAME_FILE=…/index.html node ptltest.js
+const PORTAL=function(FILE){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'}),w=dom.window,d=w.document,g=w.__g,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const errs=[];w.addEventListener('error',e=>errs.push(e.message));w.scrollTo=()=>{};
+const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++},sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+(async()=>{
+ g.DRIVE.chest.on=false;g.S.grade=7;g.S.lv=5;g.MON.elite.wild=g.MON.elite.party=0;const all=['town',...g.WORLDS.map(x=>x.id)],P=g.PTL,big=2000;
+ // 一、擺放：每一界兩座，走得到、不壓東西
+ for(const id of all){if(id==='town')g.show('map');else g.enterWorld(id);g.closeDlg();g.F.mons=[];g.F.bots=[];const M=g.MAPS[id],o=g.ptlHost.org(id);let bad=0;const st=id==='town'?[16,24]:[17,M.length-3],seen=new Set([st+'']),q=[st];
+  while(q.length){const [x,y]=q.shift();for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){const k=[x+a,y+b];if(y+b<0||y+b>=M.length||seen.has(k+'')||g.solidT(...k))continue;seen.add(k+'');q.push(k)}}
+  for(const k of ['g','s'])for(let j=0;j<P.size[k];j++)for(let i=0;i<P.size[k];i++){const x=o[0]+P.at[id][k][0]+i,y=o[1]+P.at[id][k][1]+j;if(g.objAt(x,y)||!seen.has(x+','+y)&&!g.ptlSolid(x,y))bad++}
+  ok(!bad,`${g.ptlName(id)}：兩座陣都走得到、沒壓到東西`);ok($$(`#wd .ptl[data-w="${id}"]`).length===2&&$$(`#wd .ptl.g[data-w="${id}"] .pts`).length===10,`${g.ptlName(id)}：地圖上有大小兩座`);
+  const m=g.ptlMid(id,'g');ok(g.goTo(m.x,m.y)&&g.F.path.length>0,`${g.ptlName(id)}：點得到大型陣的中心`);g.F.path=[]}
+ g.enterWorld('gear');g.closeDlg();for(let i=0;i<60;i++)g.spawnMon();ok(g.F.mons.every(m=>!g.ptlSafe(m.x,m.y)),'陣的附近不會冒出怪物');
+ // 二、點亮
+ g.S.ptl={};g.ptlMount();ok(!g.ptlSeen('gear')&&!$('.ptl.on[data-w="gear"]'),'還沒走近：不亮');g.F.mons=[];let m=g.ptlMid('gear','s');g.F.x=m.x+1;g.F.y=m.y+2;g.ptlTick();ok(g.ptlSeen('gear')&&$('.ptl.s.on')&&$('.ptl.g.on.dim'),'走近就亮，一個人時大型陣只有微光');ok($('.toast'),'有提示');
+ // 三、狀態和規則
+ const st=id=>g.ptlState(id).k;ok(st('gear')==='here'&&st('town')==='far'&&st('tide')==='dark'&&st('novice')==='soon','各種狀態：在這裡、要先站上陣、還沒亮、沒開放');
+ g.S.grade=3;ok(st('tech')==='grade'&&/7 年級/.test(g.ptlBox('tech')),'年級還沒到：說明幾年級開放');g.S.grade=7;
+ ok(g.ptlRouteTx('gear','ridge')==='往東走 2 界，再往南走 1 界'||/界/.test(g.ptlRouteTx('gear','ridge')),'指路：'+g.ptlRouteTx('gear','ridge'));g.S.grade=3;ok(g.ptlRoute('gear','ridge').every(s=>g.ptlHost.open(s.id)),'指路不經過沒開放的界');g.S.grade=7;
+ let b2=0;for(const a of all)for(const b of all)if(a!==b)for(const n of [1,2,3,4]){const c=g.ptlCost(a,b,n);if(!(c>=1&&c===Math.max(1,Math.ceil(g.ptlDist(a,b)/n))&&g.ptlDist(a,b)===g.ptlDist(b,a)))b2++}ok(!b2,'靈力：每格 1 點，全隊平分，除不盡進位');
+ let bq=0,nq=0;for(const gr of [3,5,7]){g.S.grade=gr;for(const a of all)for(const b of all)if(a!==b)for(const n of [1,2,3,4])for(let i=0;i<2;i++){const q=g.ptlQ(a,b,n);nq++;if(q.ch.length!==4||new Set(q.ch).size!==4||!(q.a>=0)||/undefined|NaN/.test(q.q+q.ex+q.h1+q.h2+q.ch.join()))bq++}}ok(!bq,`題目 ${nq} 題：都有 4 個不同的選項`);
+ // 答案另外算一遍
+ {let bad=0;const num=s=>+String(s).replace('−','-').replace(/[^\d.-]/g,'');for(const a of all)for(const b of all)if(a!==b)for(const n of [2,3,4]){g.S.grade=3;let q=g.ptlQ(a,b,n);if(num(q.ch[q.a])!==g.ptlCost(a,b,n))bad++;g.S.grade=7;q=g.ptlQ(a,b,n);if(num(q.ch[q.a])!==g.ptlCost(a,b,n))bad++;q=g.ptlQ(a,b,1);if(a!=='town'&&num(q.ch[q.a])!==g.WMAP.seeds[b==='town'?'city':b][0]-g.WMAP.seeds[a==='town'?'city':a][0])bad++;g.S.grade=5;q=g.ptlQ(a,b,1);if(a!=='town'&&num(q.ch[q.a])!==g.ptlDist(a,b)*1.5)bad++}ok(!bad,'題目的答案和規則算出來的一樣')}
+ // 四、大地圖
+ g.S.ptl={gear:1,ridge:1,sun:1};g.show('go');ok($$('.ptlm.on').length>=4&&$('.ptlr'),'大地圖上看得到哪些陣亮著');const tap=id=>click($(`.wmap [data-w="${id}"]`));
+ tap('novice');ok(/還沒開放/.test($('#ptlp').textContent),'萌芽村：說明沒開放');tap('tide');ok($$('.ptlp').length===1&&/還沒去過/.test($('#ptlp').textContent),'沒去過：請他先走過去');
+ tap('ridge');ok(/先站上/.test($('#ptlp').textContent)&&/走到傳送陣/.test($('#ptlp').textContent)&&$('.ptlr').getAttribute('d'),'沒站在陣上：可以一鍵走過去');click($('[data-pg="walk"]'));ok($('#wd')&&g.F.path.length>0,'按了就走過去');
+ // 五、一個人傳送
+ const stand=(id,k)=>{const c=g.ptlMid(id,k);g.F.x=c.x;g.F.y=c.y;g.F.path=[];g.F.trail=[];g.F.ipNo=null;g.drawActors()};stand('gear','s');g.promptTick();ok($('#ipr')&&/使用傳送陣/.test($('#ipr').textContent),'站上去會問要不要用');click($('#ipyes'));ok($('#wmv'),'按是就打開大地圖');
+ tap('ridge');const cost=g.ptlCost('gear','ridge',1);ok($('#ptlp .ch')&&$('[data-pg="go"]').textContent.includes(cost+' 點靈力'),'可以傳：有題目，按鈕寫著 '+cost+' 點');
+ g.F.run.php=31;g.F.run.mp=20;P.rate=big?6:1;click($('[data-pg="go"]'));ok(g.PTLR&&g.PTLR.ph==='out'&&$('#ptlb')&&$('.ptl.s.hot'),'開始傳送，擋住其他操作');ok(!g.ptlGo('sun'),'傳送中不會再出發一次');
+ ok(await waitFor(()=>g.PTLR&&g.PTLR.ph==='in'),'換到目的地');ok(await waitFor(()=>!g.PTLR),'播完');ok(g.F.map==='ridge'&&g.ptlOn()==='s'&&!$('#ptlb')&&!g.F.busy,'到了萬嶺界的小陣上，可以繼續走');ok(g.F.run.mp===20-cost&&g.F.run.php===31,'只扣靈力，血量延續');
+ ok(!$('#hero').classList.contains('ptlmv')&&!$('#hero img').style.scale&&!$('#hero').style.opacity,'人物恢復原樣');g.promptTick();ok(!$('#ipr'),'剛到不會馬上又問');
+ // 六、組隊
+ g.S.ptl={gear:1,ridge:1,sun:1};g.PARTY=g.BOTS.slice(0,3);g.mapView();g.closeDlg();stand('ridge','s');g.promptTick();ok(/大型傳送陣/.test($('#ipr').textContent),'隊伍站到小陣：請他們去大型陣');ok(st('gear')==='far','隊伍不能用小陣');
+ stand('ridge','g');g.promptTick();ok(/使用大型傳送陣/.test($('#ipr').textContent),'隊伍站上大型陣可以用');g.show('go');tap('gear');const c4=g.ptlCost('ridge','gear',4);ok(/4 人的隊伍/.test($('#ptlp').textContent)&&$('[data-pg="go"]').textContent.includes('每人 '+c4),'全隊平分，每人 '+c4+' 點');
+ g.F.run.mp=0;tap('gear');ok($('[data-pg="go"]').disabled&&/還差/.test($('[data-pg="go"]').textContent),'靈力不夠：按鈕先鎖住');let q=g.ptlBox.q;click($$('#ptlp .ch')[(q.a+1)%4]);ok($('[data-pn]')&&$('[data-pg="go"]').disabled,'答錯：可以換一題再試');click($('[data-pn]'));q=g.ptlBox.q;const g0=g.S.gem;click($$('#ptlp .ch')[q.a]);ok(!$('[data-pg="go"]').disabled&&/免費/.test($('[data-pg="go"]').textContent)&&g.S.gem===g0+g.TELE.gem,'答對：免費，還有獎勵');
+ P.rate=5;click($('[data-pg="go"]'));await waitFor(()=>g.PTLR&&g.PTLR.ph==='in');ok($$('.ac.fol').length===3,'三個隊友也到了');await waitFor(()=>!g.PTLR);ok(g.F.map==='gear'&&g.ptlOn()==='g'&&g.F.run.mp===0,'全隊到了齒輪界的大型陣，沒扣靈力');
+ {const c=g.ptlMid('gear','g'),t=[1,3,5].map(i=>g.F.trail[i]);ok(t.every((p,i)=>Math.abs(p.x-c.x-P.seat[P.line[4][i+1]][0])<.01&&Math.abs(p.y-c.y-P.seat[P.line[4][i+1]][1])<.01),'隊友站在各自的位置，沒有疊在一起');ok(Object.values(P.seat).every(s=>!g.ptlSolid(Math.round(c.x+s[0]),Math.round(c.y+s[1]))),'站的位置沒有柱子')}
+ g.F.run.mp=9;stand('gear','g');ok(g.ptlState('town').k==='ok'&&g.ptlGo('town'),'也能傳回交界城');await waitFor(()=>!g.PTLR);ok(g.F.map==='town'&&$$('.ac.fol').length===3,'回到交界城');
+ g.PARTY=[];g.mapView();g.closeDlg();stand('town','g');g.promptTick();ok(/兩個人以上/.test($('#ipr').textContent),'一個人站到大型陣：請他用小的');stand('town','s');P.rate=6;const mx=g.mpMax();ok(g.ptlGo('sun'),'從城裡出發');await waitFor(()=>!g.PTLR);ok(g.F.map==='sun'&&g.F.run.mp===mx-g.ptlCost('town','sun',1),'從城裡傳送也扣靈力');
+ // 七、減少動態
+ d.documentElement.classList.add('calm');P.rate=1;stand('sun','s');g.F.run.mp=20;const t0=Date.now();g.ptlGo('gear');ok(!$('.ptlc')||!$('.ptl.hot'),'減少動態：不播特效');await waitFor(()=>!g.PTLR);ok(g.F.map==='gear'&&Date.now()-t0<900,'減少動態：'+(Date.now()-t0)+' 毫秒就到');d.documentElement.classList.remove('calm');
+ g.enterWorld('gear');g.closeDlg();stand('gear','s');
+ // 八、世界介紹頁還在，舊存檔
+ g.show('go');tap('ridge');click($('[data-pi]'));ok($('#ptlw .ptlx')&&!$('#enter'),'世界介紹頁也用同一套傳送');
+ // 九、特效每一格都畫得出來，數字正常
+ {let bad=0,n=0,zero=[];const c={fillStyle:'',globalAlpha:1,fillRect(...a){n++;if(!a.every(Number.isFinite))bad++}},pen=g.MAGIC.pen(c);for(const k of ['s','g'])for(const ph of ['idle','wake','out','in'])for(let t=0;t<(ph==='idle'?3:ph==='wake'?1.1:P.dur[k][ph]);t+=.05){n=0;for(const f of [false,true]){g.ptlFx(pen,{k,ph,t,n:4,P:g.MAGIC.EL.水,Q:g.MAGIC.EL.火},f);if(!(c.globalAlpha>=0&&c.globalAlpha<=1))bad++}if(!n&&t>.2)zero.push(k+ph+t.toFixed(2))}ok(!bad&&!zero.length,'特效每一格都有畫、座標正常 '+zero.join())}
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+if(typeof SECTIONS==='undefined')PORTAL(process.env.GAME_FILE);else SECTIONS['portal']=()=>PORTAL(FILE);
+
+// ===== seam =====（12-25g）無縫大世界：十二張地圖連在一起、走過交界不換頁、各界進度分開、界霧、結算小卡
+SECTIONS['seam']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+const P=g.SWP,ids=Object.keys(P),name=id=>id==='town'?g.GAME.city:g.WORLDS.find(x=>x.id===id).name,N4=[[1,0],[-1,0],[0,1],[0,-1]];
+const abs=()=>[g.F.x+P[g.F.map].ox,g.F.y+P[g.F.map].oy];
+const block=(gx,gy,boss)=>{const z=g.swAt(gx,gy);if(!z||g.swLocked(z))return true;const x=gx-P[z].ox,y=gy-P[z].oy,t=g.swTile(z,x,y);return t==='#'||t==='~'||t==='|'&&!boss||!!g.swObj(z,x,y)};
+const flood=(sx,sy,boss)=>{const seen=new Set([sx+','+sy]),q=[[sx,sy]];for(let i=0;i<q.length;i++)for(const [a,b] of N4){const x=q[i][0]+a,y=q[i][1]+b,k=x+','+y;if(!seen.has(k)&&!block(x,y,boss)){seen.add(k);q.push([x,y])}}return seen};
+// 不等時鐘，直接一格一格畫面往前走到定點
+let T=Date.now();
+const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))return {ok:false,seq:[]};let last=abs(),step=0,n=0;const seq=[g.F.map];while(g.F.path.length&&n++<max){T+=33;g.fieldTick();const a=abs();step=Math.max(step,Math.hypot(a[0]-last[0],a[1]-last[1]));last=a;if(g.F.map!==seq[seq.length-1])seq.push(g.F.map)}return {ok:Math.hypot(last[0]-gx,last[1]-gy)<.1,step,seq,n,at:last}};
+(async()=>{
+ g.DRIVE.chest.on=false;g.MON.elite.wild=g.MON.elite.party=0;g.closeDlg();g.S.grade=7;g.show('map');g.closeDlg();
+ // 一、地圖連起來
+ ok(ids.length===12&&ids.every(id=>g.MAPS[id]),'十二張地圖都排進大世界');let edges=0;for(const id of ids){if(P[id].e)edges++;if(P[id].s)edges++}ok(edges===17,'一共 '+edges+' 條交界');
+ const st=[P.town.ox+16,P.town.oy+18];
+ for(const gr of [3,5,7]){g.S.grade=gr;const s=flood(...st),bad=[];for(const id of ids){if(g.swLocked(id))continue;let n=0,t=0;for(let y=8;y<(id==='town'?30:48);y++)for(let x=1;x<30;x++){if(block(x+P[id].ox,y+P[id].oy))continue;t++;if(s.has((x+P[id].ox)+','+(y+P[id].oy)))n++}if(n<t*.9)bad.push(id+n+'/'+t)}
+  ok(!bad.length,gr+' 年級：從城裡走得到每一個開放的界 '+bad);ok(![...s].some(k=>g.swLocked(g.swAt(...k.split(',').map(Number)))),gr+' 年級：走不進還沒開放的界（'+(ids.filter(g.swLocked).map(name).join('、')||'全部開放')+'）')}
+ g.S.grade=7;
+ {const nar=[];for(const id of ids)for(const [k,v] of [['e',0],['s',1]]){const o=P[id][k];if(!o)continue;let n=0;const p=P[id];if(v){const y=(p.cy+1)*55;for(let x=p.cx*42;x<p.cx*42+42;x++)if(!block(x,y)&&!block(x,y-1))n++}else{const x=(p.cx+1)*42;for(let y=p.cy*55;y<p.cy*55+55;y++)if(!block(x,y)&&!block(x-1,y))n++}if(n<20)nar.push(id+k+n)}ok(!nar.length,'每條交界至少 20 格走得過去 '+nar)}
+ {const s=flood(...st),b=flood(...st,1),inn=id=>{const p=P[id];return (p.ox+17)+','+(p.oy+5)},bad=ids.filter(id=>id!=='town'&&(s.has(inn(id))||!b.has(inn(id))));ok(!bad.length,'結界打開前進不了頭目房，打開後才進得去 '+bad)}
+ // 二、走過交界：同一個畫面、位置連續、血量延續
+ g.clearTimers();const real=w.Date.now;w.Date.now=()=>T;g.PARTY=g.BOTS.slice(0,2);g.enterWorld('gear');g.closeDlg();g.clearTimers();g.F.calm=1e15;g.F.x=17;g.F.y=44;g.F.trail=[];g.B.php=33;g.B.mp=7;g.B.cd={k:2};
+ const fv=$('#fv'),hero=$('#hero'),gm=g.F.mons.map(m=>m.id).join();g.F.wins=2;
+ let r=tickTo(P.town.ox+16,P.town.oy+3);ok(r.ok&&r.seq.join()==='gear,town','從齒輪界一路走進交界城（'+r.seq+'）');ok(r.step<.2,'每一步都連續，沒有跳格（最大 '+(+r.step||0).toFixed(2)+' 格）');
+ ok($('#fv')===fv&&$('#hero')===hero&&!$('.res')&&!$('.dlg')&&!$('.ipr'),'沒有換頁、沒有確認、沒有對話框');ok($('.banner').textContent==='交界城'&&/安全區/.test($('#hud').textContent)&&fv.classList.contains('town'),'界名、狀態列跟著換');ok($$('.ac.fol').length===2,'隊友跟著過來');ok(!g.B,'進城就是安全區');
+ // 三、各界進度分開，回來還在
+ r=tickTo(P.gear.ox+17,P.gear.oy+44);ok(r.ok&&g.F.map==='gear'&&g.F.wins===2,'走回齒輪界，打贏的場數還在（'+g.F.wins+'）');ok(g.F.mons.map(m=>m.id).join()===gm,'怪物也是原來那幾隻');ok(g.B&&g.B.wid==='gear'&&g.B.php===g.hpMax(),'從城裡出來血量是滿的');
+ g.B.php=21;g.B.mp=5;g.B.cd={k:3};const b0=g.B;r=tickTo(P.tech.ox+18,P.tech.oy+44);ok(r.ok&&r.seq.join()==='gear,tech','從齒輪界往東走進機巧界（'+r.seq+'）');ok(g.B===b0&&g.B.php===21&&g.B.mp===5&&g.B.cd.k===3,'血量、靈力、冷卻延續');ok(g.B.wid==='tech'&&g.B.key===g.WORLDS.find(x=>x.id==='tech').set+'7'&&g.F.wins===0&&g.F.mons.length>=g.FIELD.mons,'題庫、怪物、結界換成機巧界的');
+ ok(g.F.mons.every(m=>g.WORLDS.find(x=>x.id==='tech').foes.some(f=>f[0]===m.f.name)),'野外是機巧界的怪');
+ {const bad=[];for(const id of ids){if(id==='town')continue;const s=id===g.F.map?g.F:g.SWS[id];if(s)for(const m of s.mons)if(m.x<1||m.x>34||m.y<8||m.y>47)bad.push(id+m.x+','+m.y)}ok(!bad.length,'過渡帶和頭目房旁邊不放怪 '+bad.slice(0,3))}
+ // 四、每一條交界都真的走一次
+ {const bad=[];g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.clearTimers();const fv2=$('#fv');for(const id of ids)for(const k of ['e','s']){const o=P[id][k];if(!o)continue;const p=P[id],q=P[o],s=flood(...st),pick=(z,near)=>{let b=null,bd=1e9;for(let y=0;y<g.MAPS[z].length;y++)for(let x=0;x<g.MAPS[z][0].length;x++){const X=x+P[z].ox,Y=y+P[z].oy;if(!s.has(X+','+Y))continue;const e=Math.hypot(X-near[0],Y-near[1]);if(e<bd){bd=e;b=[X,Y]}}return b};
+   const c=k==='e'?[(p.cx+1)*42,p.cy*55+(id==='town'||o==='town'?22:30)]:[p.cx*42+18,(p.cy+1)*55],A=pick(id,c),Z=pick(o,c);
+   g.swTravel(id,A[0]-p.ox,A[1]-p.oy);g.F.calm=1e15;const a=tickTo(...Z),b=a.ok&&tickTo(...A);if(!a.ok||!b.ok||a.seq[a.seq.length-1]!==o||b.seq[b.seq.length-1]!==id)bad.push(id+'>'+o+JSON.stringify([A,Z,a,b]))}
+  ok(!bad.length,'17 條交界來回都走得過去 '+bad.slice(0,4));ok($('#fv')===fv2,'全程沒有換過頁')}
+ // 五、界霧
+ g.S.grade=3;g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.clearTimers();g.F.calm=1e15;const lk=ids.filter(g.swLocked);ok(lk.length>0,'小三有還沒開放的界：'+lk.map(name).join('、'));
+ {const go=(id,o)=>P[id].e===o||P[id].s===o,A=ids.find(a=>!g.swLocked(a)&&(g.swLocked(P[a].e)));ok(!!A,'找一條通往界霧的交界：'+A);const p=P[A],o=P[A].e;let y=30;const s=flood(...st);while(y<48&&!(s.has((p.ox+37)+','+(p.oy+y))))y++;g.swTravel(A,37,y);g.F.calm=1e15;ok(!g.goTo(P[o].ox-p.ox+4,y),'點'+name(o)+'的地面走不過去');
+  g.F.keys.clear();g.F.keys.add('r');let say='';for(let i=0;i<80;i++){T+=33;g.fieldTick();if(g.F.map!==A)break;say=say||($$('.bub').map(b=>b.textContent).find(t=>/界霧|開放/.test(t))||'')}g.F.keys.clear();ok(g.F.map===A,'搖桿推過去也被界霧擋住（x='+g.F.x.toFixed(2)+'）');ok(!!say,'撞到界霧會說為什麼過不去：'+say);ok($$('.lockl').some(l=>l.textContent.includes(name(o))),'交界上有開放年級的名牌：'+$$('.lockl').map(l=>l.textContent)[0])}
+ // 六、隔壁的戰鬥、換界之後的題目
+ w.Date.now=real;g.S.grade=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.enterWorld('law');g.closeDlg();g.swTravel('forest',17,20);await sleep(20);const m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.F.x=m.x;g.F.y=m.y+1;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'在森羅界遇敵');ok(g.B.wid==='forest','戰鬥屬於森羅界');
+ ok(await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'),'輪到主角');g.tacAsk(g.tFoes()[0]);ok(g.B.key===g.WORLDS.find(x=>x.id==='forest').set+'5'&&g.UNITS[g.B.key].some(u=>u.id===g.B.q.uid),'題目是森羅界的：'+g.B.q.uname);
+ g.B.q=null;g.B.total=4;g.B.correct=3;for(const f of g.tFoes())f.hp=0;g.tacWin();ok(g.F.wins===1,'只算森羅界的場數');click($('#nx'));g.closeDlg();ok($('#fv')&&g.F.map==='forest'&&(!g.SWS.law||!g.SWS.law.wins),'回到森羅界，律原界的場數沒變');
+ // 七、回城的小卡、看結算
+ g.swTravel('town',16,24);const tr=$('.trip');ok(tr&&/打贏 1 場/.test(tr.textContent)&&/3\/4/.test(tr.textContent),'回城小卡：'+(tr||{}).textContent);ok($('#fv')&&!$('.dlg'),'不打斷走路');const at=[g.F.x,g.F.y];click(tr.querySelector('button'));ok(!!$('.res'),'想看才打開結算');click($('#hm'));ok($('#fv')&&g.F.map==='town'&&g.F.x===at[0]&&g.F.y===at[1],'關掉結算還站在原地');
+ // 八、打贏頭目那一界從頭開始；換年級清掉各界進度
+ g.enterWorld('sun');g.closeDlg();g.F.wins=3;g.result(true);click($('#hm'));g.swTravel('sun',17,44);ok(g.F.wins===0,'守住之後結界重新關上');g.swTravel('town',16,24);g.SWS.sun.wins=2;g.S.grade=7;g.show('map');g.closeDlg();ok(!g.SWS.sun||g.SWS.sun.wins===0,'換年級之後各界重新開始');
+ // 九、機關只動自己那一界的
+ g.enterWorld('gear');g.closeDlg();g.swTravel('rune',17,30);ok(g.F.pads,'符文界有石板');g.swTravel('gear',17,30);ok(g.F.mech.g1,'齒輪界有轉盤');const v=g.F.mech.g1.v;g.S.calm=1;g.mechStep(g.F.mech.g1);ok(g.F.mech.g1.v===(v+1)%4,'轉盤轉得動');g.swTravel('rune',17,30);g.swTravel('gear',17,30);ok(g.F.mech.g1.v===(v+1)%4,'離開再回來，轉盤停在原來的位置');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== heroes =====（hx）主角出招：十一派 55 招對得到、畫得出來、單體多體全體打到幾個人、守護回復、動作圖、翻面、重畫、按得快、減少動態。需要 canvas 套件
+SECTIONS['heroes']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(15)}return false};
+let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
+(async()=>{
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;const HX=g.HX,TO=['one','many','guard','heal','all'];
+ // 身體動作先關著：人物照舊，招式特效照樣播；打開以後才換成動作圖（下面都打開來測）
+ ok(HX.on===1&&HX.body===0&&!/canvas class="spr"/.test(g.hxFig('assets/h2_r.png'))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設關著，怪物的動作不受影響');HX.body=1;ok(/canvas class="spr/.test(g.hxFig('assets/h2_r.png')),'打開以後主角改用動作圖');
+ // 招式表
+ const all=[];for(const [sid,sc] of Object.entries(g.SCHOOLS))sc.skills.forEach((s,i)=>all.push({...s,sid,i,lv:1}));
+ ok(all.length===55&&all.every(s=>g.hxM(s)&&g.MAGIC.HERO.find(h=>h.sk.includes(g.hxM(s))).name===g.SCHOOLS[s.sid].name),'十一派 55 招都對得到特效 '+all.filter(s=>!g.hxM(s)).map(s=>s.n));
+ ok(all.every(s=>{const t=g.hxM(s).to;return s.t==='guard'?t==='guard':s.t==='heal'?t==='heal':s.t==='area'?t==='all':t==='one'||t==='many'}),'種類和遊戲裡的一樣');
+ for(const sid in g.SCHOOLS){const L=all.filter(s=>s.sid===sid);ok(TO.every(k=>L.filter(s=>g.hxM(s).to===k).length===1),g.SCHOOLS[sid].name+'：'+L.map(s=>s.n+'（'+g.hxKind(s)+'）').join('、'))}
+ for(const id of ['h2_r','h3_r']){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),n=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(n/R.cols)*R.cell[1]&&Object.values(HX.tip[id]).every(L=>L.length===24),id+' 動作圖切得剛好，每格都有法杖位置')}
+ {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,0);
+  for(const s of g.MAGIC.HERO)for(const m of s.sk)for(const v of [1,77,4321])for(const tx of [160,-160]){const a={v,cx:40,cy:-90,sx:60,sy:-80,cx2:0,cy2:0,sx2:0,sy2:0,tx,ty:-74,gy:0,mgy:0,mx:0,rw:90,rh:150};for(const t of [.2,.5,.75,m.hit+.05,1.2]){now=0;m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(m.name+t)}}ok(!bad.length,'每招往左往右都畫得出來 '+bad.slice(0,4))}
+ // 開戰
+ g.S.grade=5;g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=g.BOTS.slice(0,3);g.MON.elite.wild=g.MON.elite.party=0;for(const s of all)g.S.sk[s.sid+':'+s.i]={lv:1,xp:0};
+ g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
+ ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
+ const T=g.B.tac,me=g.tHero(),al=T.units.filter(u=>u.side==='ally'),f0=g.tFoes()[0],IDS=['gear_robot','gear_screw','gear_half','tide_crab'],at=[[1,0],[2,0],[2,1],[8,0]];
+ const foes=IDS.map((id,i)=>({...f0,id:'hx'+i,name:'怪'+i,f:{...f0.f,src:'assets/'+id+'.png',boss:false,elite:false,trial:0,ward:0,wardDone:1,weakUid:'',fl:''},_spr:null}));
+ const set=(n=4,flip=0,team=0)=>{T.units=[me,...al.slice(0,team),...foes.slice(0,n)];me.x=10;me.y=12;me.hp=50;me.max=200;me.shield=0;me._spr=null;foes.forEach((u,i)=>{u.hp=u.max=900;u._spr=null;u.f.elite=false;u.f.ward=0;[u.x,u.y]=[me.x+at[i][0]*(flip?-1:1),me.y+at[i][1]]});al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x-4,me.y],[me.x-2,me.y+3]][i];v.hp=100;v.max=200;v.shield=0;v._spr=null});g.B.q=null;T.over=0;T.hand=null;T.card=null;T.turn=me;T.mode='menu';T.pops=[];T.boost=0;g.B.mp=99;g.tacRender()};
+ const Q=good=>{g.B.q={t:'c',a:0,ch:['對','錯'],q:'題',uid:'zz',uname:'題',hint:0,sig:'z',t0:Date.now()-60000,ex:''};g.judge(good?0:1)},go=()=>$('#go').onclick();
+ const cast=(s,t,good=true)=>{g.tacAsk(t,s);Q(good)},lost=()=>foes.map(u=>900-u.hp),hc=()=>$('#tduel .dme canvas.spr'),clip=(id,n)=>g.SPR[id].clips[n],fr=cv=>parseInt(cv&&cv._f),inC=(f,c)=>f>=c.from&&f<c.from+c.n;
+ const byTo=k=>all.filter(s=>g.hxM(s).to===k),mc=()=>$('.tu.me canvas.spr');
+ set();await waitFor(()=>$('.tu.me').classList.contains('sprok'),4000);ok($('.tu.me').classList.contains('sprok'),'地圖上的主角換成動作圖');
+ // 三種攻擊招各試十一派
+ for(const s of [...byTo('one'),...byTo('many'),...byTo('all')]){const k=g.hxM(s).to;set();cast(s,foes[0]);const L=lost(),M=g.hxP,n=k==='one'?1:k==='many'?2:4;
+  ok(L.filter(x=>x).length===n&&(k==='one'||Math.abs(L[1]-L[0]*(k==='many'?HX.side:HX.all))<=1)&&!(k==='many'&&L[3]),`${s.n}（${g.hxKind(s)}）打到 ${n} 個，傷害 ${L}`);
+  ok(M&&M.d&&M.ts.length===Math.min(n,3)&&$$('#tduel .hxe').length===Math.min(n,3)-1&&$$('#tduel canvas.hxc').length===2,s.n+' 對峙畫面有特效、其他怪物也站出來');
+  if(k!=='one')ok($('.fb').textContent.includes('受到 '+L[1]+' 點傷害'),s.n+' 說明寫出其他怪物受的傷')}
+ // 完整看一遍播放：動作、打中時間、收乾淨、下一步
+ for(const [k,cl] of [['one','melee'],['many','shoot'],['all','area']]){const s=byTo(k)[0],m=g.hxM(s);set();await sleep(500);cast(s,foes[0]);const M=g.hxP;ok(await waitFor(()=>inC(fr(hc()),clip('h2_r',cl)),900),s.n+' 主角做出招動作 '+cl);
+  await waitFor(()=>(w.performance.now()-M.t0)/1000>m.hit+.05,2500);ok(px($('#tduel .hxc.f'))>60,s.n+' 特效看得到');ok(await waitFor(()=>inC(fr($('#tduel .dfoe canvas.spr')),clip('gear_robot','hurt')),900),s.n+' 怪物被打中有反應');
+  ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 播完收乾淨');ok(await waitFor(()=>inC(fr(hc()),clip('h2_r','idle')),900),s.n+' 回到待機');
+  const b=lost().join();go();ok(lost().join()===b&&!$('#tduel')&&$$('.pop').filter(p=>p.textContent.startsWith('−')).length>=(k==='one'?1:2),s.n+' 按繼續不會重複扣血，每隻頭上跳數字')}
+ // 落空、按得很快、波及的例外、打倒
+ set();cast(byTo('one')[0],foes[0],false);ok(lost().every(x=>!x)&&g.hxP&&g.hxP.miss&&$('#tduel').classList.contains('miss')&&$('.dpop').textContent.includes('落空'),'答錯：揮空、不扣血');go();await sleep(200);ok(!$$('.hxc').length,'馬上按繼續，特效跟著收掉');
+ set(1);cast(byTo('many')[0],foes[0]);ok(lost()[0]>0&&!$$('.hxe').length,'只有一隻怪時，多體只打一隻');
+ set(3);foes[1].f.elite=true;foes[2].f.ward=1;cast(byTo('all')[0],foes[0]);ok(lost()[0]>0&&!lost()[1]&&!lost()[2],'精英和張開結界的頭目不會被波及');
+ set();foes[1].hp=1;cast(byTo('all')[0],foes[0]);ok(foes[1].hp<=0,'波及可以打倒旁邊的怪');go();ok($('.tu[data-u="hx1"]').classList.contains('down')&&!T.over,'打倒一隻，戰鬥繼續');
+ // 守護、回復
+ for(const s of [byTo('guard')[0],byTo('heal')[0]]){const k=s.t;set(2,0,3);g.tacAsk(k==='heal'?al[0]:me,s);Q(true);const M=g.hxP;ok(M&&M.map&&$$('#tgrid .hxc').length===2,s.n+' 在戰場地圖上播');
+  ok(k==='guard'?me.shield===12&&al[0].shield===12&&!al[1].shield&&M.ts.length===2:al[0].hp===118&&M.ts[0]===al[0],s.n+(k==='guard'?' 自己和相鄰隊友有護盾':' 隊友回血 18'));
+  ok(await waitFor(()=>inC(fr(mc()),clip('h2_r',k)),900),s.n+' 主角做動作');await sleep(600);ok(px($('#tgrid .hxc.f'))>60,s.n+' 特效看得到');go();ok(!g.hxP||$$('#tgrid .hxc').length===2,s.n+' 按繼續，特效接著播，不會變兩份');ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 收乾淨')}
+ set(2,1);g.DUEL.on=0;cast(byTo('one')[0],foes[0]);ok(g.hxP&&g.hxP.map&&g.hxP.flip&&me._spr.flip&&g.hxP.pos[0][0]<0,'敵人在左邊：主角翻面往左打');await waitFor(()=>!g.hxP,2500);g.DUEL.on=1;
+ // 普通攻擊、國中造型、沒有動作圖的造型、減少動態、關掉
+ set();g.tacAsk(foes[0],null);Q(true);ok(!g.hxP&&await waitFor(()=>inC(fr(hc()),clip('h2_r','melee')),900),'普通攻擊也會揮杖');
+ g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="h3_r"]')),clip('h3_r','melee')),2500),'國中造型也有動作');
+ g.S.grade=1;set();cast(byTo('one')[1],foes[0]);ok(!hc()&&!!g.hxP&&$$('.hxc').length===2,'還沒有動作圖的造型：照舊用整張圖，特效照樣播');g.S.grade=5;
+ go();await waitFor(()=>!g.hxP,2500);const S2=byTo('all')[2],S3=byTo('all')[0];d.documentElement.classList.add('calm');set();cast(S2,foes[0]);ok(!g.hxP&&!$$('.hxc').length&&lost().every(x=>x>0),'減少動態：直接打中，不播特效');set(2,0,1);g.tacAsk(me,byTo('guard')[0]);Q(true);ok(!g.hxP&&me.shield===12,'減少動態：守護照樣有用');d.documentElement.classList.remove('calm');
+ HX.on=0;set();cast(S3,foes[0]);ok(!g.hxP&&lost()[0]>0&&!lost()[3],'關掉開關，回到原本的樣子');HX.on=1;
+ // 身體動作關著：小五、國一放招都看得到特效，人物照舊
+ for(const gr of [5,7]){HX.body=0;g.S.grade=gr;set();cast(byTo('all')[1],foes[0]);ok(!hc()&&!!$('#tduel .dme img, #tduel .dme canvas.rig')&&!!g.hxP&&$$('#tduel .hxc').length===2&&lost().every(x=>x>0),gr+' 年級：身體動作關著，招式特效照樣播');await sleep(1000);ok(px($('#tduel .hxc.f'))+px($('#tduel .hxc.b'))>60,gr+' 年級：特效看得到');go();await waitFor(()=>!g.hxP,2500)}
+ HX.body=1;g.S.grade=5;
+ // 受擊、隊友
+ set(1,0,3);await sleep(150);me.hp-=10;g.tacRender();ok(await waitFor(()=>inC(fr(mc()),clip('h2_r','hurt')),700),'主角受傷會後退');
+ {const u=al.find(v=>v.m.b.role!=='治療師'&&v.m.b.g>=3&&v.m.b.g<=9);if(u){set(1,0,3);u.x=foes[0].x+1;u.y=foes[0].y;u.m.b.acc=1;g.aiAct(u);ok(u._spr&&u._spr.act==='melee'&&u._spr.flip,'隊友出手也揮杖，敵人在左邊會轉身')}else out.push('ok 這組隊友沒有動作圖，略過')}
+ set(2);foes[0].hp=foes[1].hp=1;cast(byTo('all')[0],foes[0]);go();ok(T.over===1,'全部打倒就贏了');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
