@@ -482,6 +482,7 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 /* 怪物動作圖（12-25a）：畫布疊在原圖的位置，動作圖載好才把原圖藏起來；沒有動作圖的怪物照舊 */
 .spr{display:none}.sprok>canvas.spr{display:block}.sprok>img{visibility:hidden}
 .tu canvas.spr{position:absolute;left:0;bottom:-3px;height:calc(var(--sh)*var(--spk,1));width:auto;max-width:none;transform:translateX(-50%);image-rendering:pixelated;pointer-events:none}
+.mgc{position:absolute;pointer-events:none;image-rendering:pixelated;max-width:none}
 .tu.now canvas.spr{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #ffcf3d)}
 .tduel .dfig canvas.spr{position:absolute;bottom:0;max-width:none;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
 .tduel.ok .dfoe .dfig.sprok{animation:none}.tduel .dfoe .dtag{z-index:1}
@@ -525,7 +526,7 @@ html.calm .pdot,html.calm .tapm.no,html.calm .mech.mp.lnk::before{animation:none
 .tbat .tlog{position:absolute;right:10px;bottom:40%;z-index:70;max-width:min(56%,360px);text-align:right;pointer-events:none;font-size:13px;font-weight:800;line-height:1.35;color:#fff;-webkit-text-stroke:3px #1b1420;paint-order:stroke fill;text-shadow:0 1px 0 #1b1420,0 0 6px rgba(0,0,0,.7)}
 .tbat .tlog p{margin:3px 0;opacity:var(--o,1)}.tbat .tlog p.new{color:#ffe9a8;font-size:14px}
 .tbat .tlog p.fd{animation:tlFade var(--fm,600ms) ease-out both}@keyframes tlFade{from{opacity:var(--f,1)}to{opacity:var(--o,1)}}html.calm .tbat .tlog p.fd{animation:none}
-.tgrid .pop{z-index:500;font-size:30px;transform:translateX(-50%);-webkit-text-stroke:5px #1b1420;paint-order:stroke fill;text-shadow:0 3px 0 #1b1420,0 0 8px rgba(0,0,0,.55);letter-spacing:.5px;animation:tpop 1.3s ease-out forwards}
+.tgrid .pop{z-index:4000;font-size:30px;transform:translateX(-50%);-webkit-text-stroke:5px #1b1420;paint-order:stroke fill;text-shadow:0 3px 0 #1b1420,0 0 8px rgba(0,0,0,.55);letter-spacing:.5px;animation:tpop 1.3s ease-out forwards}
 @keyframes tpop{0%{transform:translate(-50%,6px) scale(.6);opacity:0}12%{transform:translate(-50%,0) scale(1.25);opacity:1}25%{transform:translate(-50%,-4px) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-48px);opacity:0}}
 .tord{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:#e9eff0;border-bottom:1px solid var(--line);flex:0 0 auto}
 .to{flex:0 0 auto;font-size:12px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:3px 8px;min-width:86px;white-space:nowrap}
@@ -3315,6 +3316,13 @@ function stepToward(u,targets){
  let c=best.c;while(c.d>u.mv)c=c.p;
  u.x=c.x;u.y=c.y;
 }
+// 怪物打中人：普通攻擊和元素魔法的傷害算法一樣，sp 是魔法的名字（只用在紀錄的文字）
+function foeHit(u,tgt,sp){
+ let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
+ tacLog(`${esc(u.name)}${sp?`的「${sp}」打中`:'攻擊'}${tgt.side==='me'?'你':tWho(tgt)}${d?`，造成 ${d} 點傷害`:'，被護盾擋下了'}${tgt.def?'（防禦減半）':''}。${tgt.hp<=0&&tgt.side==='ally'?esc(tgt.name)+'倒下了，戰鬥結束後會醒來。':''}`);
+ tacRender();tPop(tgt,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);
+ if(tHero().hp<=0)tacLose();
+}
 function aiAct(u){
  const T=B.tac,foeSide=u.side==='foe',enemies=foeSide?tAllies():tFoes();if(!enemies.length)return;
  T.wait=Date.now()+TAC.aiDelay;if(!TD)T.focus=[u];
@@ -3323,7 +3331,7 @@ function aiAct(u){
   if(hurt.length){u.m.t++;if(Math.random()<u.m.b.acc){u.m.c++;for(const v of tAllies())v.hp=Math.min(v.max,v.hp+(v.side==='me'?10:6));u.m.heal+=10;tacLog(`${tWho(u)}答對了自己的題目，幫全隊回復血量。`);tacRender();for(const v of tAllies())tPop(v,'+'+(v.side==='me'?10:6),POPC.heal);return}else tacLog(`${tWho(u)}答錯了，治療沒有發動。`);tacRender();tPop(u,'落空',POPC.miss);return}
  }
  let tgt=enemies.filter(e=>dist(e,u)===1).sort((a,b)=>a.hp-b.hp)[0];
- if(!tgt){stepToward(u,enemies);tgt=enemies.filter(e=>dist(e,u)===1).sort((a,b)=>a.hp-b.hp)[0]}
+ let moved=0;if(!tgt){const x0=u.x,y0=u.y;stepToward(u,enemies);moved=u.x!==x0||u.y!==y0;tgt=enemies.filter(e=>dist(e,u)===1).sort((a,b)=>a.hp-b.hp)[0]}
  if(!tgt){tacLog(`${tWho(u)}往前移動。`);return tacRender()}
  if(u.pet){
   if(tgt.f.elite){tgt.g=Math.max(0,tgt.g-30);tacLog(`${tWho(u)}撲上去牽制${esc(tgt.name)}，牠的行動條倒退了。`);return tacRender()}
@@ -3331,11 +3339,9 @@ function aiAct(u){
   tacRender();tPop(tgt,'−'+d,POPC.hit);if(!tFoes().length)tacWin();return;
  }
  if(foeSide){
-  let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
-  tacLog(`${esc(u.name)}攻擊${tgt.side==='me'?'你':tWho(tgt)}${d?`，造成 ${d} 點傷害`:'，被護盾擋下了'}${tgt.def?'（防禦減半）':''}。${tgt.hp<=0&&tgt.side==='ally'?esc(tgt.name)+'倒下了，戰鬥結束後會醒來。':''}`);
-  if(TP&&sprKey(tFoeSrc(u)))sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'attack',{at:.3,flip:TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x});
-  tacRender();tPop(tgt,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);
-  if(tHero().hp<=0)tacLose();
+  const mg=tMagicPick(u);if(mg&&!calmOn()){tMagic(u,tgt,mg,moved);return}
+  if(!mg&&TP&&sprKey(tFoeSrc(u)))sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'attack',{at:.3,flip:TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x});
+  foeHit(u,tgt,mg?MAGIC.by[mg].name:'');
   return;
  }
  u.m.t++;
@@ -3352,7 +3358,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-25c';
+const BUILD='12-25d';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3545,6 +3551,7 @@ function tacRender(msg){
  <div class="panel" id="panel"></div></div>`;
  app.classList.remove('asking');
  $('#tgrid').prepend(tSvg());tMark(reach,tg,me);tPops();$('#tme').onclick=()=>{T.focus=['me'];T.cam=null;tFit()};
+ tMagicMount();
  // 角色換格子：從原本的位置一步一步走過去，不是瞬間移動
  app.querySelectorAll('.tu[data-u]').forEach(el=>{const u=T.units.find(x=>String(x.id)===el.dataset.u);if(!u)return;if(u.side==='foe')sprUnit(el,u);const nl=el.style.left,nt=el.style.top,o=u._sp;u._sp={l:nl,t:nt};
   if(!o||(o.l===nl&&o.t===nt)||u.hp<=0)return;el.style.transition='none';el.style.left=o.l;el.style.top=o.t;void el.offsetWidth;el.style.transition='';el.classList.add('step');el.style.left=nl;el.style.top=nt});
@@ -3701,41 +3708,44 @@ function rigDraw(cv,now){
 /* ----- 怪物動作圖（12-25a）----- */
 // SPR：圖名 → 動作圖 assets/spr/<圖名>.png 的切法。raw 原圖寬高；cell 每格寬高、cols 一排幾格；w,h 畫布大小（左右以原圖中線對稱，腳底對齊原圖底邊）。
 // clips：每個動作從第幾格開始 from、幾格 n、每秒幾格 fps。idle 一直循環；attack、hurt 播完回到待機；down 播完停在最後一格。之後別隻怪物做好了只要在這裡加一行。
+// 施法動作（12-25d）另外放一張圖 assets/spr/<圖名>_cast.png，格子大小一樣；格號從 SPRX 起算，就會去拿那一張
+const SPRX=1000,SPRC={from:SPRX,n:24,fps:16};
 const SPR={on:1,
- gear_robot:{raw:[147,180],cell:[290,186],cols:8,w:315,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20}}},
- gear_screw:{raw:[155,120],cell:[265,180],cols:8,w:265,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
- gear_half:{raw:[121,173],cell:[257,205],cols:8,w:257,h:205,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
- gear_shadow:{raw:[130,179],cell:[268,184],cols:8,w:268,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:31,fps:20}}},
- tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:20}}},
- tide_crab:{raw:[141,138],cell:[253,149],cols:8,w:253,h:149,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
- tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:27,fps:20}}},
- tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}}
+ gear_robot:{raw:[147,180],cell:[290,186],cols:8,w:315,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20},cast:SPRC}},
+ gear_screw:{raw:[155,120],cell:[265,180],cols:8,w:265,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
+ gear_half:{raw:[121,173],cell:[257,205],cols:8,w:257,h:205,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
+ gear_shadow:{raw:[130,179],cell:[268,184],cols:8,w:268,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:31,fps:20},cast:SPRC}},
+ tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:20},cast:SPRC}},
+ tide_crab:{raw:[141,138],cell:[253,149],cols:8,w:253,h:149,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
+ tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:27,fps:20},cast:SPRC}},
+ tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}}
 };
 const sprImg={};
 function sprKey(src){const m=/assets\/([^\/]+)\.png$/.exec(src||'');return SPR.on&&m&&m[1]!=='on'&&SPR[m[1]]?m[1]:null}
 function sprLoad(id){if(!sprImg[id]){const im=sprImg[id]=new Image();im.src=A('spr/'+id)}return sprImg[id]}
 // 疊在原圖後面的畫布；沒有動作圖就是空字串。duel 是對峙畫面（跟著原圖的外框縮放），否則是六邊形地圖上的角色
 function sprFig(src,fl,duel){
- const id=sprKey(src);if(!id)return '';const R=SPR[id],[w,h]=R.raw;sprLoad(id);
+ const id=sprKey(src);if(!id)return '';const R=SPR[id],[w,h]=R.raw;sprLoad(id);if(!duel&&MGC.on&&R.clips.cast)sprLoad(id+'_cast');
  const st=(duel?`left:${(1-R.w/w)*50}%;width:${R.w/w*100}%;height:${R.h/h*100}%`:`--spk:${(R.h/h).toFixed(4)}`)+(fl?`;filter:${fl}`:'');
  return `<canvas class="spr" data-spr="${id}" width="${R.w}" height="${R.h}" aria-hidden="true" style="${st}"></canvas>`;
 }
 // 開始播一個動作：st 是狀態（地圖上的角色記在 u._spr，重畫也不會中斷）、delay 毫秒後開始、at 從動作的第幾秒開始、flip 左右翻面
-function sprAct(st,act,o){o=o||{};st.act=act;st.t0=performance.now()+(o.delay||0)-(o.at||0)*1000;st.flip=!!o.flip;sprRun()}
+function sprAct(st,act,o){o=o||{};st.act=act;st.t0=performance.now()+(o.delay||0)-(o.at||0)*1000;st.flip=!!o.flip;st.rate=o.rate||1;sprRun()}
 // 這一刻要畫第幾格
 function sprFrame(id,st,now){
  const C=SPR[id].clips,c=st&&st.act&&C[st.act],calm=calmOn();
  if(c){
   if(calm){if(st.act==='down')return c.from+c.n-1;st.act=null}
-  else{const k=Math.floor((now-st.t0)/1000*c.fps);if(k>=0){if(k<c.n)return c.from+k;if(st.act==='down')return c.from+c.n-1;st.act=null;st.flip=false}}
+  else{const k=Math.floor((now-st.t0)/1000*c.fps*(st.rate||1));if(k>=0){if(k<c.n)return c.from+k;if(st.act==='down')return c.from+c.n-1;st.act=null;st.flip=false}}
  }
  return calm?C.idle.from:C.idle.from+Math.floor(now/1000*C.idle.fps+(st&&st.ph||0))%C.idle.n;
 }
 function sprDraw(cv,now){
- const id=cv.dataset.spr,R=SPR[id],im=sprLoad(id);if(!R||!im.complete||!im.naturalWidth)return;
- const st=cv._s||(cv._s={}),f=sprFrame(id,st,now),k=f+(st.flip?'f':'');if(cv._f===k)return;const c=cv.getContext&&cv.getContext('2d');if(!c)return;
+ const id=cv.dataset.spr,R=SPR[id];let im=sprLoad(id);if(!R||!im.complete||!im.naturalWidth)return;
+ const st=cv._s||(cv._s={});let f=sprFrame(id,st,now);if(f>=SPRX){const c2=sprLoad(id+'_cast');if(c2.complete&&c2.naturalWidth)im=c2;else f=0}
+ const k=f+(st.flip?'f':'');if(cv._f===k)return;const c=cv.getContext&&cv.getContext('2d');if(!c)return;
  const [w,h]=R.cell;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;if(st.flip)c.setTransform(-1,0,0,1,R.w,0);
- c.drawImage(im,f%R.cols*w,Math.floor(f/R.cols)*h,w,R.h,0,0,w,R.h);cv._f=k;
+ const n=f%SPRX;c.drawImage(im,n%R.cols*w,Math.floor(n/R.cols)*h,w,R.h,0,0,w,R.h);cv._f=k;
  if(cv.parentNode&&!cv.parentNode.classList.contains('sprok'))cv.parentNode.classList.add('sprok');
 }
 let sprRaf=0;
@@ -3745,6 +3755,134 @@ function sprUnit(el,u){
  const cv=el.querySelector('canvas.spr');if(!cv)return;const s=u._spr||(u._spr={hp:u.hp,ph:(u.x*7+u.y*3)%24});cv._s=s;
  if(u.hp<=0){if(s.act!=='down')sprAct(s,'down')}else if(u.hp<s.hp)sprAct(s,'hurt');s.hp=u.hp;sprDraw(cv,performance.now());sprRun();
 }
+/* ----- 怪物元素魔法（像素特效，全部即時畫出來，不用圖檔）----- */
+// MAGIC[圖名]={name 招式名, el 元素, chg 聚氣的位置, src 放出去的位置（都是原圖座標）, hit 第幾秒打中主角, draw(p,t,a)}
+// t：從 0 到 1.5 秒。0～.58 聚氣、.6 放出去、hit 打中。a：{cx,cy 聚氣點, sx,sy 放出點, tx,ty 主角胸口, gy 主角腳下, mgy 怪物腳下, mx 怪物中線}。畫的時候主角一律在左邊，左右翻面時 pen(c,1) 會把字母和時鐘翻回正的
+const MAGIC=(()=>{
+const TH=['#2b2350','#7a5cff','#ffd83d','#fff6b8','#ffffff'],NG=['#0e2a33','#6a4bd8','#2bd9c0','#b9fff2','#ffffff'],WA=['#0d3b66','#1f7fc4','#4cc3ee','#c8f4ff','#ffffff'];   // 深邊、外、中、亮、白
+const rnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)},cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),S=Math.sin,C=Math.cos,PI=Math.PI,step=t=>Math.floor(t*20);
+const pen=(c,fx)=>{const r=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const disc=(x,y,q,k,ry)=>{ry=ry||q;x=Math.round(x);y=Math.round(y);c.fillStyle=k;for(let j=-Math.floor(ry);j<=ry;j++){const w=Math.floor(q*Math.sqrt(Math.max(0,1-j*j/(ry*ry+.01))));if(w>=0)c.fillRect(x-w,y+j,w*2+1,1)}};
+ const ring=(x,y,q,ry,th,k,a0,a1)=>{c.fillStyle=k;const n=Math.ceil((q+ry)*3.4);a0=a0||0;a1=a1===undefined?2*PI:a1;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;c.fillRect(Math.round(x+q*C(a)-th/2),Math.round(y+ry*S(a)-th/2),th,th)}};
+ const line=(x0,y0,x1,y1,w,k)=>{c.fillStyle=k;const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)c.fillRect(Math.round(x0+(x1-x0)*i/n-w/2),Math.round(y0+(y1-y0)*i/n-w/2),w,w)};
+ return {c,fx,r,disc,ring,line}};
+// 閃電：seed 換一次就換一條路；w 是最亮那條的粗細
+const path=(x0,y0,x1,y1,seed,amp)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.max(3,Math.round(L/15)),nx=-(y1-y0)/L,ny=(x1-x0)/L,o=[[x0,y0]];for(let i=1;i<n;i++){const k=i/n,d=(rnd(seed+i*3.7)-.5)*2*amp*(i%2?1:.6);o.push([x0+(x1-x0)*k+nx*d,y0+(y1-y0)*k+ny*d])}o.push([x1,y1]);return o};
+const bolt=(p,x0,y0,x1,y1,seed,w,P,amp=11,fork=1)=>{const o=path(x0,y0,x1,y1,seed,amp),F=[];if(fork)for(let i=1;i<o.length-1;i++)if(rnd(seed+i*9.1)>.45){const a=Math.atan2(y1-y0,x1-x0)+(rnd(seed+i)>.5?1:-1)*(.5+rnd(seed+i*5)*.7),l=10+rnd(seed+i*2)*16;F.push(path(o[i][0],o[i][1],o[i][0]+l*C(a),o[i][1]+l*S(a),seed+i*31,4))}
+ for(const [d,k] of [[4,P[0]],[2,P[2]],[0,P[4]]]){for(const f of F)for(let i=1;i<f.length;i++)if(d||w>2)p.line(...f[i-1],...f[i],Math.max(1,w-2+d),k);for(let i=1;i<o.length;i++)p.line(...o[i-1],...o[i],w+d,k)}};
+const orb=(p,x,y,r,P,t)=>{const q=r+(step(t*1.2)%2);p.disc(x,y,q+2,P[0]);p.disc(x,y,q,P[1]);p.disc(x,y,q*.74,P[2]);p.disc(x-q*.12,y-q*.12,q*.42,P[4])};
+// 聚氣：光點從外圈被吸進來，中間的球越來越大
+const gather=(p,x,y,t,P,R=36,r=8,n=14)=>{for(let i=0;i<n;i++){const k=(t*2.1+i/n)%1,a=i*2.4+k*1.6,q=R*(1-k)+r*.6,s=k<.35?2:3;if(t*1.75<k*.4)continue;p.r(x+q*C(a)-1,y+q*S(a)*.9-1,s+2,s+2,P[0]);p.r(x+q*C(a),y+q*S(a)*.9,s,s,k>.6?P[3]:P[2])}
+ if(t>.1)orb(p,x,y,r*cl((t-.1)/.4),P,t)};
+const zap=(p,x,y,k,P,seed,R=30)=>{if(k<0||k>1)return;const q=1-k;if(k<.28){p.disc(x,y,R*(.5+k),P[2]);p.disc(x,y,R*(.34+k),P[4])}
+ for(let i=0;i<7;i++){const a=i*.9+rnd(seed+i)*.5,r0=6+k*R*.7,r1=r0+R*.75*q;bolt(p,x+r0*C(a),y+r0*S(a),x+r1*C(a),y+r1*S(a),seed+i*7+step(k*.5),q>.5?2:1,P,4,0)}
+ for(let i=0;i<10;i++){const a=i*.63+.2,d=(18+rnd(i+seed)*26)*k;p.r(x+d*1.3*C(a),y+d*S(a)-14*k+34*k*k,3,3,q>.4?P[3]:P[2])}};
+const drop=(p,x,y,s,P)=>{p.disc(x,y,s+1,P[0]);p.disc(x,y,s,P[2]);p.r(x-1,y-s*.6,Math.max(1,s*.5),Math.max(1,s*.5),P[4])};
+const splash=(p,x,y,gy,k,P,seed,n=13,pw=1)=>{if(k<0||k>1)return;if(k<.34){const q=k/.34;for(const [w,l,c] of [[7,0,P[0]],[5,-2,P[2]],[3,-5,P[4]]])for(let i=0;i<9;i++){const a=i*.698+rnd(seed+i)*.5,L=(24+rnd(seed+i*5)*16)*pw,r0=L*q*.7,r1=Math.max(r0,(L+l)*(.45+.55*q));p.line(x+r0*C(a),y+r0*S(a)*.9,x+r1*C(a),y+r1*S(a)*.9,Math.max(1,w*(1-q*.6)),c)}}
+ p.ring(x,gy,(14+38*k)*pw,(3+7*k)*pw,k<.6?3:2,P[3]);p.ring(x,gy,(8+30*k)*pw,(2+5*k)*pw,2,P[2]);
+ for(let i=0;i<n;i++){const vx=(i/(n-1)-.5)*108*pw+(rnd(seed+i)-.5)*18,vy=-(58+rnd(seed+i*3)*62)*pw,X=x+vx*k,Y=y+vy*k+150*k*k;if(Y<gy)drop(p,X,Y,Math.max(1,(2+rnd(i+seed)*2.4)*(1-k*.5)*Math.sqrt(pw)),P)}};
+const GL={A:['01110','10001','11111','10001','10001'],B:['11110','10001','11110','10001','11110'],C:['01111','10000','10000','10000','01111'],D:['11110','10001','10001','10001','11110'],E:['11111','10000','11110','10000','11111']};
+const glyph=(p,ch,x,y,z,k)=>GL[ch].forEach((row,j)=>[...row].forEach((b,i)=>{if(b==='1')p.r(x+((p.fx?4-i:i)-2.5)*z,y+(j-2.5)*z,z,z,k)}));
+const bubble=(p,x,y,r,ch,P)=>{p.disc(x,y,r+1,P[0]);p.disc(x,y,r,P[1]);p.disc(x,y,r-2,P[2]);if(ch&&r>7)glyph(p,ch,x+.5,y+1,r>10?2:1,P[0]);p.r(p.fx?x+r*.6-3:x-r*.6,y-r*.62,3,2,P[4]);p.r(p.fx?x+r*.72-2:x-r*.72,y-r*.4,2,2,P[4])};
+const mix=(a,b,k)=>a+(b-a)*k;
+const by={
+gear_robot:{name:'錶針雷擊',el:'雷',chg:[2,44],src:[-62,90],hit:.68,draw(p,t,a){
+ if(t<.6){gather(p,a.cx,a.cy,t,TH,38,9);if(t>.22)for(let i=0;i<2;i++)bolt(p,a.cx+14*C(i*3+step(t)),a.cy+12*S(i*3+step(t)),a.mx,a.cy+52,step(t)+i*40,1,TH,7,0)}
+ else if(t<1.02){const w=t<.92?4:2;bolt(p,a.sx,a.sy,a.tx,a.ty,step(t)*3.3,w,TH,15);if(t<.9)bolt(p,a.sx,a.sy,a.tx+4,a.ty+16,step(t)*5.1+9,2,TH,20,0);orb(p,a.sx,a.sy,t<.92?8:4,TH,t)}
+ zap(p,a.tx,a.ty,(t-.68)/.26,TH,3,26);zap(p,a.tx-3,a.ty+4,(t-.86)/.4,TH,17,38)}},
+gear_screw:{name:'鑽頭電球',el:'雷',chg:[36,-10],src:[-6,18],hit:.9,draw(p,t,a){
+ const ball=(x,y,r,s)=>{for(let i=0;i<6;i++){const q=s+i*PI/3;p.line(x+r*.5*C(q),y+r*.5*S(q),x+(r+7)*C(q+.5),y+(r+7)*S(q+.5),4,TH[0]);p.line(x+r*.5*C(q),y+r*.5*S(q),x+(r+6)*C(q+.5),y+(r+6)*S(q+.5),2,TH[2])}orb(p,x,y,r,TH,t)};
+ if(t<.6){gather(p,a.cx,a.cy,t,TH,34,10);if(t>.2)ball(a.cx,a.cy,11*cl((t-.1)/.4),t*16);if(t>.2)for(const s of[-13,13])bolt(p,a.cx+s,a.cy+17,a.cx+s*.3,a.cy+4,step(t)+s,1,TH,4,0)}
+ else if(t<.9){const k=(t-.6)/.3,q=k*k*.4+k*.6,x=mix(a.sx,a.tx,q),y=mix(a.sy,a.ty,q)-22*S(PI*q);for(let i=1;i<6;i++){const v=cl(q-i*.07),X=mix(a.sx,a.tx,v),Y=mix(a.sy,a.ty,v)-22*S(PI*v);p.disc(X+rnd(i+step(t))*6-3,Y+rnd(i*3+step(t))*6-3,7-i,i<3?TH[2]:TH[1])}ball(x,y,12,t*26)}
+ zap(p,a.tx,a.ty,(t-.9)/.45,TH,5,40)}},
+gear_half:{name:'正負電夾擊',el:'雷',chg:[-14,62],chg2:[154,56],src:[-38,90],src2:[127,86],hit:.96,draw(p,t,a){
+ const sg=(x,y,plus,r)=>{orb(p,x,y,r,plus?TH:NG,t);if(r>6){p.r(x-4,y-1,9,3,plus?TH[0]:NG[0]);if(plus)p.r(x-1,y-4,3,9,TH[0])}};
+ if(t<.6){gather(p,a.cx,a.cy,t,TH,28,10,9);gather(p,a.cx2,a.cy2,t,NG,28,10,9);const r=11*cl((t-.1)/.4);if(r>2){sg(a.cx,a.cy,1,r);sg(a.cx2,a.cy2,0,r)}if(t>.26)bolt(p,a.cx+8,a.cy,a.cx2-8,a.cy2,step(t)*2.7,2,step(t)%2?TH:NG,13)}
+ else if(t<.96){const k=(t-.6)/.36,q=k*k*.5+k*.5;const A=[mix(a.sx,a.tx,q),mix(a.sy,a.ty,q)-46*S(PI*q)],B=[mix(a.sx2,a.tx,q),mix(a.sy2,a.ty,q)+34*S(PI*q)];bolt(p,...A,...B,step(t)*1.9,2,step(t)%2?TH:NG,10);
+  for(let i=1;i<5;i++){const v=cl(q-i*.06);p.disc(mix(a.sx,a.tx,v),mix(a.sy,a.ty,v)-46*S(PI*v),6-i,TH[2]);p.disc(mix(a.sx2,a.tx,v),mix(a.sy2,a.ty,v)+34*S(PI*v),6-i,NG[2])}sg(...A,1,11);sg(...B,0,11)}
+ zap(p,a.tx,a.ty,(t-.96)/.45,TH,11,44);zap(p,a.tx,a.ty,(t-1.0)/.4,NG,23,30)}},
+gear_shadow:{name:'負電雷雲',el:'雷',chg:[66,102],src:[-20,95],hit:.7,draw(p,t,a){
+ const X=a.tx+2,Y=a.ty-92;
+ if(t<.6)gather(p,a.cx,a.cy,t,NG,44,6,16);
+ if(t>.24&&t<.72)for(let i=0;i<9;i++){const k=cl((t-.24-i*.025)/.26);if(k<=0||k>=1)continue;const x=mix(a.cx,X,k),y=mix(a.cy,Y,k)-30*S(PI*k);p.disc(x,y,6-3*Math.abs(k-.5),NG[0]);p.disc(x,y,2,NG[2])}
+ const g=cl((t-.36)/.24)*cl((1.45-t)/.2);if(g>0){const b=[[-30,2,13],[-14,-7,17],[6,-10,19],[24,-3,15],[36,4,10],[-4,5,16],[16,6,14]];for(const [x,y,r] of b)p.disc(X+x*g,Y+y*g+S(t*7+x)*1.2,r*g+2,'#3d2f73');for(const [x,y,r] of b)p.disc(X+x*g,Y+y*g+S(t*7+x)*1.2,r*g,'#15161f');for(const [x,y,r] of b.slice(0,4))p.disc(X+x*g-3,Y+y*g-4,r*g*.55,'#2a2b3f');if(g>.8&&step(t)%3===0)bolt(p,X-24,Y+4,X+26,Y-2,step(t),1,NG,6,0)}
+ [[.7,0],[.84,-13],[.98,9]].forEach(([s,d],i)=>{const k=t-s;if(k>=0&&k<.13)bolt(p,X+d*1.4,Y+12,a.tx+d*.5,i===1?a.gy-4:a.ty+18,i*77+step(k*.8),i===2?6:4,NG,14);zap(p,a.tx+d*.5,i===1?a.gy-14:a.ty+10,k/(i===2?.42:.2),NG,i*13+2,i===2?42:26);if(k>=0&&k<.3)for(let j=0;j<4;j++)p.r(a.tx+d+(j-1.5)*17,a.ty-6-k*70-j%2*9,8,3,j%2?NG[2]:NG[3])})}},
+tide_parrot:{name:'迴音水環',el:'水',chg:[20,74],src:[-34,98],hit:.86,draw(p,t,a){
+ if(t<.62)gather(p,a.cx,a.cy,t,WA,34,8);
+ for(let i=0;i<4;i++){const s=.62+i*.09,k=(t-s)/.26;if(k<0)continue;if(k<1){const x=mix(a.sx,a.tx+4,k),y=mix(a.sy,a.ty,k),r=9+22*k;for(const [d,c] of [[7,WA[0]],[5,WA[1]],[3,WA[2]]])p.ring(x,y,r*.42,r,d,c);p.ring(x-1,y,r*.42,r,1,WA[4],PI*.7,PI*1.4);for(let j=0;j<3;j++)drop(p,x+12+j*6,y+(rnd(i*7+j)-.5)*r*1.6,1.6,WA)}
+  splash(p,a.tx,a.ty,a.gy,(t-s-.26)/.34,WA,i*19,i===3?13:7,i===3?1.05:.7)}}},
+tide_crab:{name:'字母泡泡',el:'水',chg:[-6,42],src:[-28,84],hit:.92,draw(p,t,a){
+ const L='ABCDE';for(let i=0;i<5;i++){const b=.08+i*.07,s=.6+i*.075,r=[14,11,13,10,15][i],hx=a.cx+[-24,14,-10,26,2][i],hy=a.cy-[10,20,34,2,14][i];
+  if(t<b)continue;if(t<s){const k=cl((t-b)/.22);bubble(p,mix(a.cx,hx,k),mix(a.cy,hy,k)+2*S(t*9+i),r*k,L[i],WA)}
+  else{const k=(t-s)/.3;if(k<1){const q=k*k*.6+k*.4,ty=a.ty+[-20,14,-4,26,2][i];for(let j=1;j<4;j++)p.disc(mix(hx,a.tx,cl(q-j*.08)),mix(hy,ty,cl(q-j*.08))+7*S(q*9+i),3-j*.6,WA[3]);bubble(p,mix(hx,a.tx,q),mix(hy,ty,q)+7*S(q*9+i),r,L[i],WA)}
+   else{const v=(k-1)*.3/.3,ty=a.ty+[-20,14,-4,26,2][i];splash(p,a.tx,ty,a.gy,v,WA,i*23,7,i===4?1.05:.7);if(v<.5)glyph(p,L[i],a.tx+[-20,18,-8,22,0][i]*v*2,ty-30*v,3,v<.3?WA[4]:WA[3])}}}}},
+tide_siren:{name:'漩渦水柱',el:'水',chg:[30,40],src:[-6,64],hit:.72,lift:22,draw(p,t,a,back){
+ const g=cl((t-.18)/.4)*cl((1.42-t)/.2),up=cl((t-.66)/.12)*cl((1.32-t)/.22);
+ if(back){if(g>0){for(const [m,k,th] of [[1,WA[0],7],[1,WA[1],5],[.74,WA[2],4],[.46,WA[3],3]])p.ring(a.tx,a.gy,40*g*m,9*g*m,th,k);for(let i=0;i<10;i++){const q=t*7+i*.63;p.r(a.tx+40*g*C(q),a.gy+9*g*S(q),4,2,WA[4])}}
+  if(up>0)col(p,t,a,up,0);return}
+ if(t<.62)gather(p,a.cx,a.cy,t,WA,34,7);
+ if(t>.3&&t<.66)for(let i=0;i<8;i++){const k=((t-.3)*2.6+i/8)%1;drop(p,a.tx+34*C(i*1.7+t*5)*(1-k*.4),a.gy-k*46,2,WA)}
+ if(up>0)col(p,t,a,up,1);splash(p,a.tx,a.gy-10,a.gy,(t-.7)/.5,WA,41,13,1.1);splash(p,a.tx,a.gy-118*Math.max(up,.6),a.gy,(t-.78)/.5,WA,77,11,.8)}},
+tide_ghost:{name:'倒流巨浪',el:'水',chg:[70,-4],src:[-10,60],hit:.94,draw(p,t,a){
+ if(t<.66){const g=cl(t/.3)*cl((.66-t)/.08),x=a.tx+(a.mx-a.tx)*.52,y=a.mgy-118,R=25*g;if(R>3){p.disc(x,y,R+3,WA[0]);p.disc(x,y,R,WA[3]);p.disc(x,y,R-4,WA[4]);for(let i=0;i<12;i++)p.r(x+(R-6)*C(i*PI/6)-1,y+(R-6)*S(i*PI/6)-1,2,2,WA[1]);const q=(p.fx?1:-1)*t*t*46;p.line(x,y,x+(R-9)*C(q),y+(R-9)*S(q),2,WA[0]);p.line(x,y,x+(R-14)*C(q/6),y+(R-14)*S(q/6),3,WA[1]);p.disc(x,y,2,WA[0]);p.ring(x,y,R+8,R+8,2,WA[2],q*.5,q*.5+4)}}
+ if(t>.28&&t<1.42){const k=cl((t-.28)/.32),run=cl((t-.6)/.52),X=mix(a.mx-24,a.tx-170,run*run*.35+run*.65),H=(16+84*(k*k*(3-2*k)))*cl((1.42-t)/.2),L=150;if(t<.6&&k<=0)return;
+  // 一列一列畫：前緣往內凹、頂端往前捲，後面慢慢斜下去
+  const B=mix(a.mgy,a.gy,cl(run*1.8))+6,xf=v=>X+H*(.62*Math.pow(S(PI*Math.min(1,v*.86+.02)),1.2)-.5*Math.pow(v,3))+2*S(v*9-t*14),xb=v=>X+H*.42+L*Math.pow(1-v,1.25)+3*S(v*12+t*12)*(1-v);
+  for(let y=0;y<H;y++){const v=y/H,f=xf(v),b=Math.max(f+3,xb(v)),w=b-f;p.r(f-2,B-y,w+4,1,WA[0]);p.r(f,B-y,w,1,WA[1]);p.r(f+3,B-y,Math.min(w-3,w*.16+4),1,WA[2]);p.r(f,B-y,2,1,WA[3]);
+   for(let m=0;m<3;m++){const o=f+w*(.34+m*.2)+3*S(y*.16+m*2-t*16);if((y+m*9+Math.floor(t*70))%26<15&&o<b-5)p.r(o,B-y,m?2:3,1,m===1?WA[3]:WA[2])}}
+  const z=H/100;                                                                          // 浪頭：往前捲下來的白沫
+  for(const [d,c] of [[3,WA[0]],[0,WA[3]],[-3,WA[4]]])for(let i=0;i<=16;i++){const q=i/16,x=xf(.97)+H*.1-q*H*.34,y=B-H+4-6*z*S(PI*q*.8)+q*q*H*.26,r=(10-7*q)*z+d+rnd(i+step(t))*1.4;if(r>0)p.disc(x+(d<0?1:0),y+(d<0?-1:0),r,c)}
+  for(let i=0;i<9;i++)p.disc(xb(.96-i*.075)-3,B-(.96-i*.075)*H,(4.5-i*.35)*z+rnd(i+step(t)),i%2?WA[3]:WA[4]);
+  for(let i=0;i<12;i++){const q=(t*2.6+i/12)%1;p.disc(xf(.9)-H*.22-rnd(i)*14*z+rnd(i*5)*10,B-H*.82+q*H*.6,1+rnd(i*3)*2*z,i%3?WA[4]:WA[2])}
+  for(let i=0;i<16;i++)p.disc(X-8+i*4.4*z+rnd(i+step(t))*4,B-1-rnd(i*3+step(t))*9*z,2.4+rnd(i)*2*z,i%3?WA[4]:WA[3])}
+ splash(p,a.tx,a.ty,a.gy,(t-.94)/.5,WA,61,15,1.2)}}
+};
+return {pen,by};
+function col(p,t,a,up,front){const H=128*up,W=26;   // 水柱：後半圈畫在主角後面，前半圈畫在前面
+ if(!front){for(let y=0;y<H;y++){const w=W*(.8+.25*Math.pow(y/128,1.4))+2*S(y*.14-t*22);p.r(a.tx-w-2,a.gy-y,w*2+4,1,WA[0]);p.r(a.tx-w,a.gy-y,w*2,1,WA[1])}}
+ for(let i=0;i<7;i++){const b=((i/7+t*1.5)%1)*128;if(b>H)continue;const w=W*(.84+.25*Math.pow(b/128,1.4));for(let j=0;j<=26;j++){const q=front?j/26*PI:PI+j/26*PI,x=a.tx+w*C(q),y=a.gy-b+7*S(q)-C(q)*6;if(y<a.gy+8)p.disc(x,y,front?3.2:2.4,front?WA[2]:WA[1])}if(front)for(let j=3;j<=20;j++){const q=j/26*PI;p.r(a.tx+w*C(q),a.gy-b+7*S(q)-C(q)*6-2,2,1,WA[4])}}}
+})();
+/* ----- 元素魔法接進戰鬥地圖（12-25d）----- */
+// on 開關；boss：頭目每幾次出手放一次（第一次就放）；foe：一般怪每幾次放一次（第二次放）；all＝1 每次都放（驗證用）；len 整招幾秒；speed 跟著設定頁的戰鬥速度
+const MGC={on:1,boss:2,foe:3,all:0,len:1.5,speed:{slow:.85,normal:1,fast:1.35},col:{雷:'#ffe46b',水:'#8fe3ff'}};
+function tMagicPick(u){
+ const id=TP&&sprKey(tFoeSrc(u));if(!MGC.on||!id||!MAGIC.by[id]||!SPR[id].clips.cast)return null;
+ if(MGC.all)return id;const n=u._mn=(u._mn||0)+1;return (u.f.boss?n%MGC.boss===1:n%MGC.foe===2)?id:null;
+}
+// 開始施法：時間停住，特效打中的那一刻才扣血；moved 是剛走過來，等牠站定再開始
+function tMagic(u,tgt,id,moved){
+ const T=B.tac,m=MAGIC.by[id],rate=MGC.speed[S.bspd]||1,dl=moved?.4:0,flip=TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x;
+ const M=T.mg={u,tgt,id,rate,flip,t0:performance.now()+dl*1000,hit:0};
+ T.wait=Date.now()+(dl+MGC.len/rate)*1000+150;if(!TD)T.focus=[u,tgt];
+ sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'cast',{delay:dl*1000,rate,flip});
+ tacLog(`${esc(u.name)}施展「${m.name}」！`);tacRender();tPop(u,m.name,MGC.col[m.el]);
+ setTimeout(()=>{if(!B||B.tac!==T||T.mg!==M||T.over||M.hit)return;M.hit=1;foeHit(u,tgt,m.name)},(dl+m.hit/rate)*1000);
+}
+// 特效畫在兩張畫布上：一張在角色後面（暗底、水柱的後半圈），一張在角色前面。戰場重畫時會重新掛上去，接著播
+function tMagicMount(){
+ const T=B&&B.tac,M=T&&T.mg,g=$('#tgrid');if(!M||!g||!TP)return;
+ const p=TP.pt(M.u.x,M.u.y),q=TP.pt(M.tgt.x,M.tgt.y),cw=TP.w,U=TCAM.unit,[rw,rh]=SPR[M.id].raw,m=MAGIC.by[M.id],k=cw*(M.u.f.boss?U.boss:U.foe)/rh,hv=cw*U.me/k;
+ const dx=Math.round(-Math.abs(q.x-p.x)/k),dy=Math.round((q.y-p.y)/k),at=c=>[c[0]-rw/2,c[1]-rh],[cx,cy]=at(m.chg),[sx,sy]=at(m.src),c2=m.chg2?at(m.chg2):[0,0],s2=m.src2?at(m.src2):[0,0];
+ g.querySelectorAll('canvas.mgc').forEach(e=>e.remove());
+ M.k=k;M.a={mx:0,mgy:0,tx:dx,gy:dy,ty:Math.round(dy-hv*.5),cx,cy,sx,sy,cx2:c2[0],cy2:c2[1],sx2:s2[0],sy2:s2[1]};
+ const x0=dx-190,x1=190,y0=Math.floor(Math.min(-rh-70,dy-hv*.5-130,dy-170)),y1=Math.max(0,dy)+26;M.box=[x0,y0,x1,y1];
+ for(const [n,z] of [['b',19+Math.round(Math.min(p.y,q.y))],['f',21+Math.round(Math.max(p.y,q.y))]]){const c=document.createElement('canvas');c.className='mgc '+n;c.width=x1-x0;c.height=y1-y0;c.setAttribute('aria-hidden','true');
+  c.style.cssText=`left:${(p.x+(M.flip?-x1:x0)*k).toFixed(1)}px;top:${(p.y+cw*TCAM.feet+y0*k).toFixed(1)}px;width:${((x1-x0)*k).toFixed(1)}px;height:${((y1-y0)*k).toFixed(1)}px;z-index:${z}`;g.appendChild(c)}
+ mgDraw(performance.now());mgRun();
+}
+function mgDraw(now){
+ const T=B&&B.tac,M=T&&T.mg;if(!M||!M.a)return false;const t=(now-M.t0)/1000*M.rate,m=MAGIC.by[M.id],[x0,y0,x1]=M.box,im=$(`.tu[data-u="${M.tgt.id}"] img`),end=t>=MGC.len;
+ if(end){T.mg=null;if(im)im.style.translate='';document.querySelectorAll('canvas.mgc').forEach(e=>e.remove());return false}
+ const e=t-m.hit,up=v=>v<=0?0:v<.1?v/.1:v<.55?1-(v-.1)/.45:0;
+ if(im){const kx=(m.lift?5:14)*up(e)*M.k*(M.flip?1:-1),ky=m.lift?-m.lift*M.k*(e<=0?0:e<.14?e/.14:e<.42?1:Math.max(0,1-(e-.42)/.2)):0;im.style.translate=kx||ky?`${kx.toFixed(1)}px ${ky.toFixed(1)}px`:''}
+ for(const cv of document.querySelectorAll('canvas.mgc')){const c=cv.getContext&&cv.getContext('2d');if(!c)continue;const f=cv.classList.contains('f');
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(t<0)continue;if(M.flip)c.setTransform(-1,0,0,1,x1,-y0);else c.setTransform(1,0,0,1,-x0,-y0);
+  if(!f){const k=Math.min(1,t/.3,(MGC.len-t)/.3),R=cv.width/2,q=c.createRadialGradient(0,0,10,0,0,R);q.addColorStop(0,`rgba(10,14,34,${(.46*k).toFixed(3)})`);q.addColorStop(1,'rgba(10,14,34,0)');c.save();c.setTransform(1,0,0,cv.height/cv.width,R,cv.height/2);c.fillStyle=q;c.fillRect(-R,-R,R*2,R*2);c.restore()}
+  if(f||m.lift)m.draw(MAGIC.pen(c,M.flip),t,M.a,!f)}
+ return true;
+}
+let mgRaf=0;
+function mgRun(){if(mgRaf)return;const step=now=>{mgRaf=0;if(mgDraw(now))mgRaf=requestAnimationFrame(step)};mgRaf=requestAnimationFrame(step)}
 let rigRaf=0;
 function rigRun(){if(rigRaf)return;const step=now=>{rigRaf=0;const cs=document.querySelectorAll('canvas.rig');if(!cs.length)return;cs.forEach(cv=>rigDraw(cv,now));rigRaf=requestAnimationFrame(step)};rigRaf=requestAnimationFrame(step)}
 function duelTag(u){const me=u.side==='me',f=u.f;return `<div class="dtag">${me?'你':esc(u.name)}${!me&&f&&f.lv?` Lv ${f.lv}`:''}${!me&&f&&(f.elite||f.trial)?`<br><i class="pp">${'◆'.repeat(Math.max(0,u.hp))}</i>`:hpBar(Math.max(0,u.hp),u.max)}</div>`}
@@ -7403,17 +7541,18 @@ addWorld('camp',{
 });
 /* ---------- boot ---------- */
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map');peek()}
-// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題。遊戲本身不會用到
+// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題，加 &mg=1 看怪物放元素魔法（每次出手都放）。遊戲本身不會用到
 let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
 function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
  const w=q.get('world'),g=+q.get('grade');if(!w||!W(w))return;PEEK=1;if([3,5,7].includes(g))S.grade=g;
  if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
  enterWorld(w);const f=q.get('foe'),k=+q.get('sk');if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
  F.msg='';let fo=mkFoe(f==='boss');for(let i=0;i<300&&/_/.test(f||'')&&fo.art!==f;i++)fo=mkFoe();fight(fo);
+ if(q.get('mg')){MGC.all=1;const T=B.tac,me=tHero(),u=tFoes()[0],c=hnb(me.x,me.y).filter(([x,y])=>tFree(x,y)).sort((a,b)=>b[0]-a[0])[0];me.hp=me.max=999;if(c)[u.x,u.y]=c;T.acting=u;T.wait=Date.now()+900;return tacRender()}
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});const T=B.tac;T.turn=tHero();B.mp=99;tacRender();tacAsk(tFoes()[0],mySkills().find(x=>x.i===k-1))}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={SPR,sprKey,sprFig,sprFrame,sprAct,sprDraw,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={SPR,MAGIC,MGC,tMagic,tMagicPick,mgDraw,foeHit,sprKey,sprFig,sprFrame,sprAct,sprDraw,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }

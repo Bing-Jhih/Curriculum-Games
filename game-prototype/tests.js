@@ -3,7 +3,7 @@
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
 // 預設組：smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
-// 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr 段落也需要 canvas 套件
+// 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr、magic 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
 // 版本紀錄見同資料夾 CHANGELOG.md
@@ -2635,11 +2635,11 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
  else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;
  for(const id of Object.keys(g.SPR).filter(k=>k!=='on')){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(DIR+'assets/'+id+'.png');
   ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
-  const max=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
+  const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
  ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/rune_moth.png')===null&&g.sprFig('assets/rune_moth.png')==='','沒有動作圖的怪物照舊用原圖');
  g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
  g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
@@ -2678,7 +2678,55 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr'];
+// ===== magic =====（12-25d）怪物元素魔法：放的時機、打中才扣血、傷害和普通攻擊一樣、翻面、重畫、減少動態。需要 canvas 套件
+SECTIONS['magic']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(15)}return false};
+let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
+(async()=>{
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const ids=Object.keys(g.MAGIC.by);
+ ok(ids.length===8&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast),'齒輪界、潮港界八隻都有魔法和施法動作');
+ for(const id of ids){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast;ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(c.n/R.cols)*R.cell[1],id+' 施法圖剛好切成整格')}
+ ok(ids.filter(k=>k.startsWith('gear')).every(k=>g.MAGIC.by[k].el==='雷')&&ids.filter(k=>k.startsWith('tide')).every(k=>g.MAGIC.by[k].el==='水'),'齒輪界是雷、潮港界是水');
+ g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
+ ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
+ const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];foe.f=Object.assign({},foe.f,{boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:'',atk:7});
+ const set=(id,dx=1,dy=0)=>{foe.f.src='assets/'+id+'.png';foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;me.def=0;me.shield=0;foe.x=me.x+dx;foe.y=me.y+dy;g.B.q=null;T.over=0;T.mg=null;T.turn=null;T.pops=[];T.log=[];g.tacRender()};
+ const fx=()=>$$('canvas.mgc'),fc=()=>$(`.tu[data-u="${foe.id}"] canvas.spr`),tim=()=>$(`.tu[data-u="${me.id}"] img`),fr=()=>parseInt(fc()._f);
+ // 放的時機
+ set('gear_screw');const pat=(boss,n)=>{foe.f.boss=boss;foe._mn=0;return Array.from({length:n},()=>g.tMagicPick(foe)?1:0).join('')};
+ {const a=pat(false,7),b=pat(true,6);ok(a==='0100100','一般怪每三次放一次：'+a);ok(b==='101010','頭目每兩次放一次：'+b)}foe.f.boss=false;
+ foe.f.src='assets/rune_moth.png';ok(g.tMagicPick(foe)===null,'沒有魔法的怪物照舊普通攻擊');
+ // 每一隻：施法、打中才扣血、傷害和普通攻擊一樣
+ set('gear_robot');foe._mn=0;g.aiAct(foe);const nd=999-me.hp;ok(nd>0&&!T.mg,'第一次是普通攻擊，傷害 '+nd);g.MGC.all=1;
+ for(const id of ids){const M=g.MAGIC.by[id];set(id);await waitFor(()=>fc().parentNode.classList.contains('sprok'));await sleep(150);
+  const t0=Date.now();g.aiAct(foe);ok(fx().length===2&&T.log.join('').includes(M.name),id+' 開始施法「'+M.name+'」');ok(me.hp===999,id+' 還沒打中，血量不變');
+  ok(await waitFor(()=>fr()>=1000,500),id+' 做施法動作');ok(await waitFor(()=>px($('canvas.mgc.f'))>60,700),id+' 聚氣看得到');
+  ok(await waitFor(()=>me.hp<999,2500),id+' 打中了');const ms=Date.now()-t0;ok(Math.abs(ms-M.hit*1000)<260,`${id} 打中的時間 ${ms} 毫秒（設定 ${Math.round(M.hit*1000)}）`);ok(999-me.hp===nd,id+' 傷害和普通攻擊一樣');
+  ok($$('.pop').some(p=>p.textContent==='−'+nd)&&fx().length===2,id+' 傷害數字跳出來，特效接著播');await sleep(80);ok(!!tim().style.translate,id+' 主角被打退');
+  ok(await waitFor(()=>!T.mg&&!fx().length&&!tim().style.translate,1800),id+' 播完收乾淨');ok(await waitFor(()=>fr()<24,900),id+' 回到待機')}
+ // 主角在右邊會翻面；斜的方向；重畫
+ set('tide_crab',-1);g.aiAct(foe);ok(T.mg&&T.mg.flip&&foe._spr.flip,'主角在右邊時翻面');await waitFor(()=>!T.mg,3000);
+ for(const dy of [1,-1]){set('tide_ghost',0,dy);g.aiAct(foe);ok(!!T.mg&&Math.sign(T.mg.a.gy)===-dy,'斜的方向也打得到（'+dy+'）');await waitFor(()=>!T.mg,3000)}
+ set('gear_shadow');g.aiAct(foe);const M0=T.mg;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await waitFor(()=>!T.mg,3000);ok(999-me.hp===nd,'重畫不會重複扣血');
+ // 戰鬥中途結束：不會再扣血
+ set('gear_half');g.aiAct(foe);T.over=1;await sleep(1300);ok(me.hp===999,'戰鬥已經結束就不再扣血');
+ // 防禦照算；減少動態直接打中；血量歸零就輸
+ set('gear_shadow');me.def=1;g.aiAct(foe);await waitFor(()=>me.hp<999,2500);ok(999-me.hp===Math.round(nd/2),'防禦減半照算');await waitFor(()=>!T.mg,2000);
+ d.documentElement.classList.add('calm');set('tide_siren');g.aiAct(foe);ok(!T.mg&&!fx().length&&999-me.hp===nd&&T.log.join('').includes('漩渦水柱'),'減少動態：直接打中，不播特效');d.documentElement.classList.remove('calm');
+ set('gear_screw');me.hp=1;g.aiAct(foe);ok(await waitFor(()=>T.over===1,2500),'被魔法打倒：戰鬥結束');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['smoke','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
