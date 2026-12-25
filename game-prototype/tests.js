@@ -2974,7 +2974,7 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
  Tt.ce=3;Tt.hand=['g_tick','g_grid','g_scale'];g.tacRender();const x0=()=>+($('#fxgo').textContent.match(/×([\d.]+)/)||[])[1];click($('[data-fx="0"]'));const a0=x0();ok(!$('#fxgo').disabled&&a0===Tt.fxq.list[0].k,'挑好會寫威力 ×'+a0);click($('[data-fxc="g_tick"]'));const a1=x0();ok(a1>a0,'加一張卡威力變大 ×'+a1);click($('[data-fxc="g_scale"]'));const a2=x0();ok(a2>a1&&$('[data-fxc="g_grid"]').disabled,'可以加兩張 ×'+a2+'，加滿或卡能不夠就不能再加');
  ok($('[data-fx="0"]').getAttribute('aria-checked')==='true'&&$('[data-fxc="g_tick"]').getAttribute('aria-pressed')==='true','選到的有標示');click($('[data-fx="1"]'));ok(x0()<a2||Tt.fxq.list[1].k>Tt.fxq.list[0].k,'卡牌和題目同一界，加成比較多');click($('[data-fx="0"]'));
  const f=g.tFoes()[0],hp0=f.hp;g.tHero().hp=20;click($('#fxgo'));ok(g.B.q&&g.B.q.uid===Tt.fxq.list[0].uid&&Tt.ce===0,'按下去就出挑的那一題（'+g.B.q.uname+'），卡能花掉');ok(!!$('#tduel'),'對峙畫面照舊');
- g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);const hit=hp0-f.hp;ok(hit===Math.max(1,Math.round(g.MON.hit*g.atkMul()*a2*(1)))||Math.abs(hit-g.MON.hit*g.atkMul()*a2)<=1,'答對，傷害乘上威力（−'+hit+'）');ok(!Tt.hand.includes('g_tick')&&!Tt.hand.includes('g_scale')&&g.tHero().hp>20,'卡用掉了，補血卡順便補血');
+ /* 主角剛好站在高地時再乘高地加成（地形是隨機的） */const hiB=/高地加成/.test(g.tacEffect(g.B.ctx,false))?g.TAC.high:1;g.tacResolve(true,false);const hit=hp0-f.hp;ok(Math.abs(hit-g.MON.hit*g.atkMul()*a2*hiB)<=1,'答對，傷害乘上威力（−'+hit+(hiB>1?'，高地 ×'+hiB:'')+'）');ok(!Tt.hand.includes('g_tick')&&!Tt.hand.includes('g_scale')&&g.tHero().hp>20,'卡用掉了，補血卡順便補血');
  // 下一次弱點不同
  {const seen=[Tt.fxLast.join()];let same=0;for(let i=0;i<6;i++){f.hp=f.max;Tt.fxq=null;const l=g.fuseTopics(f.f);if(l.some(x=>Tt.fxLast.includes(x.uid)))same++;seen.push(l.map(x=>x.uid).join());Tt.fxLast=l.map(x=>x.uid)}ok(!same&&new Set(seen).size>=5,'每次攻擊的弱點都換新的（連看 6 次，沒有和上一次重複）')}
  // 答錯
@@ -2986,6 +2986,10 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
  // 不能收服、打贏的獎勵
  f.hp=1;ok(!g.capTgt||!g.capTgt(),'融合怪不能收服');const mat=JSON.stringify([g.S.mat.gear||0,g.S.mat.tech||0]),mon=s;f.hp=0;g.tacWin();ok((g.S.mat.gear||0)+(g.S.mat.tech||0)>=JSON.parse(mat).reduce((a,b)=>a+b)+4,'打贏拿到兩界的素材');ok(!!(g.S.mdex||{})[s.f.name],'記進圖鑑');click($('#nx'));g.closeDlg();ok(!g.F.mons.includes(mon),'地圖上那隻不見了');
  g.show('dex');{const t=($('#app')||{}).textContent||'';ok(/交界融合怪/.test(t)&&t.includes(s.f.name),'圖鑑有融合怪那一區 '+t.slice(0,60))}
+ // 十一隻都遇得到、挑得到弱點、打得倒
+ for(const [i,a] of RING.entries()){const b=RING[(i+1)%11],key=g.fuseKey(a,b),art='fx_'+key.replace('+','_');g.show('map');go(a,b);g.F.mons=g.F.mons.filter(x=>!x.fx);const m2=g.fuseSpawn(b);g.F.calm=0;g.F.busy=false;g.F.x=m2.x;g.F.y=m2.y;g.engage(m2);await waitFor(()=>$('#tgrid')&&g.B&&g.B.tac&&!g.B.tac.over);await turn();
+  const u=g.tFoes()[0],pic=g.sprKey(g.tFoeSrc(u));open();const n=$$('.fxb').length;click($('[data-fx="0"]'));click($('#fxgo'));u.hp=1;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);
+  ok(u.name===g.FUSE.mon[key][0]&&pic===art&&n===3&&u.hp<=0&&await waitFor(()=>!g.B.tac||g.B.tac.over===1,3000),g.WORLDS.find(z=>z.id===a).name+'和'+g.WORLDS.find(z=>z.id===b).name+'：遇到'+u.name+'，挑弱點，打倒');await waitFor(()=>$('#nx'),3000);if($('#nx'))click($('#nx'));g.closeDlg();g.clearTimers()}
  // 小三：還沒開放的界不會冒出來
  g.S.grade=3;g.show('map');g.closeDlg();g.enterWorld('gear');g.closeDlg();g.clearTimers();const lk=g.SWP.gear.nb.filter(z=>g.swLocked(z));ok(true,'小三齒輪界旁邊還沒開放的：'+(lk.join('、')||'沒有'));for(const z of lk){go('gear',z);SW.fxAt=0;let t=real();w.Date.now=()=>t;for(let i=0;i<60;i++){t+=700;g.fuseTick()}w.Date.now=real;ok(!g.F.mons.some(x=>x.fx),'隔壁還沒開放，不會冒出融合怪')}
   ok(!JSON.stringify(g.S).includes('data:image'),'存檔裡沒有塞進內嵌的圖');
@@ -3069,7 +3073,36 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam','dungeon','fuse'];
+SECTIONS['fit']=function(){
+// 戰鬥面板不能超出螢幕（12-26b：挑弱點的「返回」和「出招」都是整行寬，把面板撐到螢幕外）
+// jsdom 不排版，所以查規則：同一列（不換行的 flex）裡不能有寬 100% 的東西，除非那一列自己會左右捲；面板本身不能左右捲
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+const wide=()=>{const bad=[],cs=e=>w.getComputedStyle(e),p=$('#panel');if(!p)return ['沒有面板'];if(cs(p).overflowX!=='hidden')bad.push('面板可以左右捲');
+ for(const e of p.querySelectorAll('*')){const c=cs(e);if(c.display!=='flex'||/wrap/.test(c.flexWrap)&&c.flexWrap!=='nowrap'||/column/.test(c.flexDirection)||/auto|scroll/.test(c.overflowX)||e.children.length<2)continue;
+  for(const k of e.children)if(cs(k).width==='100%'&&cs(k).position!=='absolute')bad.push((e.className||e.id)+' > '+(k.className||k.id))}return bad};
+const chk=n=>{const b=wide();ok(!b.length,n+'：沒有東西會撐出螢幕'+(b.length?' '+b.join('、'):''))};
+(async()=>{
+ await sleep(300);g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.PTL.on=0;g.closeDlg();g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
+ g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};g.S.school='gear';g.S.sk={};for(let i=0;i<5;i++)g.S.sk['gear:'+i]={lv:1,xp:0};
+ g.enterWorld('gear');g.closeDlg();g.clearTimers();const SW=g.SW,l=SW.bc.gear.filter(([x,y])=>SW.ids[SW.P[(y+g.SWP.gear.oy)*SW.W+x+g.SWP.gear.ox]]==='tech'&&!g.swObj('gear',x,y));g.swTravel('gear',...l[l.length>>1]);g.closeDlg();const m=g.fuseSpawn('tech');
+ g.F.calm=0;g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);await waitFor(()=>$('#tgrid')&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me');const T=g.B.tac,f=g.tFoes()[0],me=g.tHero();me.x=6;me.y=6;f.x=7;f.y=6;
+ T.ce=0;T.hand=['g_tick','g_grid','g_scale','t_echo'];g.tacAsk(f,null,null);chk('挑弱點（卡能 0）');ok(!$('.khand')&&/卡能不夠/.test($('.fxno').textContent),'卡能不夠時收起卡牌，只留一句說明');ok($('.tbat').classList.contains('fus'),'挑弱點時收起戰鬥紀錄和「回到自己」，不會疊在一起');
+ T.ce=5;g.tacRender();click($('[data-fx="2"]'));click($('[data-fxc="g_tick"]'));click($('[data-fxc="g_scale"]'));chk('挑弱點（加兩張卡）');ok($$('.khand .kcard').length===4,'卡能夠就列出手牌');
+ click($('#tback'));ok(!$('.tbat').classList.contains('fus'),'返回之後紀錄和按鈕回來');for(const [k,n] of [['card','輔助卡'],['skill','選招式'],['item','道具'],['move','移動']]){T.mode=k;g.tacRender();chk(n)}
+ T.mode='target';T.atk=1;T.sk=null;T.card=null;g.tacRender();chk('攻擊配卡');T.mode='menu';T.atk=0;
+ let n=0;const bad=[];for(const gr of [3,5,7])for(const wd of g.WORLDS)for(const u of (g.UNITS[wd.set+gr]||[]).slice(0,4)){g.B.q=null;T.turn=me;T.fxq={f:f.f,list:[{w:wd.id,u,uid:u.id,name:u.name,k:1.2}]};g.tacAsk(f,null,null);click($('[data-fx="0"]'));click($('#fxgo'));if(!g.B.q)continue;n++;const b=wide();if(b.length)bad.push(u.name+' '+b[0])}
+ ok(n>80&&!bad.length,'三個年級、十一界的 '+n+' 種題目面板都不會撐出螢幕 '+bad.slice(0,3));
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam','dungeon','fuse','fit'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
