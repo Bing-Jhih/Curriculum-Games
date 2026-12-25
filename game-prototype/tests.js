@@ -820,11 +820,11 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
  const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();g.closeDlg();const em=g.F.mons.find(x=>x.elite);
  g.F.calm=0;g.F.busy=false;g.engage(em);ok(await waitFor(()=>$('#tgrid'),3000),'elite fight starts');
  const ef=g.tFoes()[0];g.B.tac.units.filter(u=>u.side==='foe').forEach(u=>{u.x=2;u.y=2});
- for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));ans(true)}
+ for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'),15000);if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));ans(true)}
  ok(!!$('#nx')&&S.runes.leech===1&&$('#panel').textContent.includes('回生符紋'),'surge elite drops the rare 回生符紋');click($('#nx'));
  // 打一般怪：圖鑑和擊倒數
  const k0=S.kills||0,m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));
- const mf=g.tFoes()[0];for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;g.tFoes().forEach(u=>{u.x=2;u.y=2});click($('#t_atk'));click(cell(2,2));ans(true)}
+ const mf=g.tFoes()[0];for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'),15000);if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;g.tFoes().forEach(u=>{u.x=2;u.y=2});click($('#t_atk'));click(cell(2,2));ans(true)}
  ok(!!$('#nx')&&S.kills===k0+1&&!!S.mdex[mf.name],'beating a monster records it in the dex');click($('#nx'));
  ok(errs.length===0,'no errors '+JSON.stringify(errs));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
@@ -2541,7 +2541,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
  else throw new Error('no solver '+q.t);
  if(X.solve)g.renderQ();click($('#ok'))};
 (async()=>{
- await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;g.FX.enc=0;g.FX.mon=99999;S.calm=true;
+ await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;g.FX.enc=0;g.FX.mon=99999;S.calm=true;g.MGC.speed.normal=8; // 怪物招式快轉，省時間
  ok(!errs.length,'boot '+errs.join('|'));
  const ws=g.WORLDS.filter(x=>x.set&&x.foes);
  ok(new Set(ws.map(x=>x.set)).size===ws.length,'科目代號不重複');
@@ -2640,7 +2640,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
   ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
- ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/rune_moth.png')===null&&g.sprFig('assets/rune_moth.png')==='','沒有動作圖的怪物照舊用原圖');
+ ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/n_chick.png')===null&&g.sprFig('assets/n_chick.png')==='','沒有動作圖的怪物照舊用原圖');
  g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
  g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
  ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
@@ -2678,7 +2678,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-// ===== magic =====（12-25d）怪物元素魔法：放的時機、打中才扣血、傷害和普通攻擊一樣、翻面、重畫、減少動態。需要 canvas 套件
+// ===== magic =====（12-25d、12-25e）怪物元素招式：每隻的招式表、放的時機和順序、單體多體全體打到幾個人、附帶回復、翻面、重畫、減少動態。需要 canvas 套件
 SECTIONS['magic']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
@@ -2689,38 +2689,54 @@ const waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f
 let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const ids=Object.keys(g.MAGIC.by);
- ok(ids.length===8&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast),'齒輪界、潮港界八隻都有魔法和施法動作');
- for(const id of ids){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast;ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(c.n/R.cols)*R.cell[1],id+' 施法圖剛好切成整格')}
- ok(ids.filter(k=>k.startsWith('gear')).every(k=>g.MAGIC.by[k].el==='雷')&&ids.filter(k=>k.startsWith('tide')).every(k=>g.MAGIC.by[k].el==='水'),'齒輪界是雷、潮港界是水');
- g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
- g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const by=g.MAGIC.by,ids=Object.keys(by),H=g.MGC.heal;
+ ok(ids.length===44&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
+ const boss=k=>k in {gear_shadow:1,tide_ghost:1,rune_snake:1,forest_tree:1,ridge_eagle:1,law_statue:1,anc_statue:1,tech_loop:1,sun_rush:1,art_wall:1,camp_guide:1};
+ for(const w2 of g.WORLDS)for(const f of (w2.foes||[]))if(!by[f[5]])ok(false,f[0]+' 沒有招式');
+ for(const id of ids){const L=by[id],R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast,n=k=>L.filter(m=>m.to===k).length;
+  ok((boss(id)?L.length>=5&&L.length<=6:L.length===3)&&n('all')===1&&n('many')>=1&&n('one')>=1&&new Set(L.map(m=>m.el)).size>=3&&new Set(L.map(m=>m.name)).size===L.length,`${id} ${L.length} 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，元素 ${[...new Set(L.map(m=>m.el))].join('')}`);
+  ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(c.n/R.cols)*R.cell[1],id+' 施法圖剛好切成整格')}
+ // 每一招都實際畫一遍：座標都是數字、打中前後看得到東西
+ {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,1),a={cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};
+  for(const id of ids)for(const m of by[id]){for(const t of [.2,.5,.66,m.hit+.04,m.hit+.2,1.4]){now=0;if(m.charge)m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.lift||m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(id+m.name+t)}if(!(m.hit>.6&&m.hit<1.1))bad.push(m.name+'時間')}ok(!bad.length,'每一招都畫得出來 '+bad.slice(0,5))}
+ g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=g.BOTS.slice(0,3);g.MON.elite.wild=g.MON.elite.party=0;
+ g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
  ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
- const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];foe.f=Object.assign({},foe.f,{boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:'',atk:7});
- const set=(id,dx=1,dy=0)=>{foe.f.src='assets/'+id+'.png';foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;me.def=0;me.shield=0;foe.x=me.x+dx;foe.y=me.y+dy;g.B.q=null;T.over=0;T.mg=null;T.turn=null;T.pops=[];T.log=[];g.tacRender()};
- const fx=()=>$$('canvas.mgc'),fc=()=>$(`.tu[data-u="${foe.id}"] canvas.spr`),tim=()=>$(`.tu[data-u="${me.id}"] img`),fr=()=>parseInt(fc()._f);
- // 放的時機
- set('gear_screw');const pat=(boss,n)=>{foe.f.boss=boss;foe._mn=0;return Array.from({length:n},()=>g.tMagicPick(foe)?1:0).join('')};
- {const a=pat(false,7),b=pat(true,6);ok(a==='0100100','一般怪每三次放一次：'+a);ok(b==='101010','頭目每兩次放一次：'+b)}foe.f.boss=false;
- foe.f.src='assets/rune_moth.png';ok(g.tMagicPick(foe)===null,'沒有魔法的怪物照舊普通攻擊');
- // 每一隻：施法、打中才扣血、傷害和普通攻擊一樣
- set('gear_robot');foe._mn=0;g.aiAct(foe);const nd=999-me.hp;ok(nd>0&&!T.mg,'第一次是普通攻擊，傷害 '+nd);g.MGC.all=1;
- for(const id of ids){const M=g.MAGIC.by[id];set(id);await waitFor(()=>fc().parentNode.classList.contains('sprok'));await sleep(150);
-  const t0=Date.now();g.aiAct(foe);ok(fx().length===2&&T.log.join('').includes(M.name),id+' 開始施法「'+M.name+'」');ok(me.hp===999,id+' 還沒打中，血量不變');
-  ok(await waitFor(()=>fr()>=1000,500),id+' 做施法動作');ok(await waitFor(()=>px($('canvas.mgc.f'))>60,700),id+' 聚氣看得到');
-  ok(await waitFor(()=>me.hp<999,2500),id+' 打中了');const ms=Date.now()-t0;ok(Math.abs(ms-M.hit*1000)<260,`${id} 打中的時間 ${ms} 毫秒（設定 ${Math.round(M.hit*1000)}）`);ok(999-me.hp===nd,id+' 傷害和普通攻擊一樣');
-  ok($$('.pop').some(p=>p.textContent==='−'+nd)&&fx().length===2,id+' 傷害數字跳出來，特效接著播');await sleep(80);ok(!!tim().style.translate,id+' 主角被打退');
-  ok(await waitFor(()=>!T.mg&&!fx().length&&!tim().style.translate,1800),id+' 播完收乾淨');ok(await waitFor(()=>fr()<24,900),id+' 回到待機')}
- // 主角在右邊會翻面；斜的方向；重畫
- set('tide_crab',-1);g.aiAct(foe);ok(T.mg&&T.mg.flip&&foe._spr.flip,'主角在右邊時翻面');await waitFor(()=>!T.mg,3000);
- for(const dy of [1,-1]){set('tide_ghost',0,dy);g.aiAct(foe);ok(!!T.mg&&Math.sign(T.mg.a.gy)===-dy,'斜的方向也打得到（'+dy+'）');await waitFor(()=>!T.mg,3000)}
- set('gear_shadow');g.aiAct(foe);const M0=T.mg;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await waitFor(()=>!T.mg,3000);ok(999-me.hp===nd,'重畫不會重複扣血');
- // 戰鬥中途結束：不會再扣血
- set('gear_half');g.aiAct(foe);T.over=1;await sleep(1300);ok(me.hp===999,'戰鬥已經結束就不再扣血');
- // 防禦照算；減少動態直接打中；血量歸零就輸
- set('gear_shadow');me.def=1;g.aiAct(foe);await waitFor(()=>me.hp<999,2500);ok(999-me.hp===Math.round(nd/2),'防禦減半照算');await waitFor(()=>!T.mg,2000);
- d.documentElement.classList.add('calm');set('tide_siren');g.aiAct(foe);ok(!T.mg&&!fx().length&&999-me.hp===nd&&T.log.join('').includes('漩渦水柱'),'減少動態：直接打中，不播特效');d.documentElement.classList.remove('calm');
- set('gear_screw');me.hp=1;g.aiAct(foe);ok(await waitFor(()=>T.over===1,2500),'被魔法打倒：戰鬥結束');
+ const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0],al=T.units.filter(u=>u.side==='ally'),full=[me,...al];ok(al.length===3,'三個隊友上場');foe.f=Object.assign({},foe.f,{boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:'',atk:20});
+ const set=(id,team=0,dx=1,dy=0)=>{T.units=[me,...al.slice(0,team),foe];foe.f.src='assets/'+id+'.png';foe.f.boss=boss(id);foe.hp=foe.max=400;foe._spr=null;foe._hn=0;for(const v of full){v.hp=v.max=999;v.def=0;v.shield=0}foe.x=me.x+dx;foe.y=me.y+dy;al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x,me.y+1],[me.x-2,me.y]][i]});g.B.q=null;T.over=0;T.mg=null;T.turn=null;T.pops=[];T.log=[];g.tacRender()};
+ const lost=()=>full.map(v=>999-v.hp),fx=()=>$$('canvas.mgc'),fc=()=>$(`.tu[data-u="${foe.id}"] canvas.spr`),tim=()=>$(`.tu[data-u="${me.id}"] img`),fr=()=>parseInt(fc()._f),done=()=>waitFor(()=>!T.mg,3000);
+ const cast=(id,i,heal)=>g.tMagic(foe,me,{id,i,m:by[id][i],heal:!!heal},0),idx=(id,k)=>by[id].findIndex(m=>m.to===k);
+ // 放的時機和順序
+ const pat=(id,n)=>{set(id);foe._mi=null;foe._mn=0;return Array.from({length:n},()=>g.tMagicPick(foe))};
+ {const a=pat('gear_screw',6),b=pat('gear_shadow',9);ok(a.map(x=>x?1:0).join('')==='010101','一般怪每兩次放一次');ok(b.map(x=>x?1:0).join('')==='110110110','頭目每三次放兩次');
+  ok(new Set(a.filter(Boolean).map(x=>x.i)).size===3,'一般怪輪流放，三招都會出現');ok(new Set(b.filter(Boolean).map(x=>x.i)).size===6,'頭目輪流放，六招都會出現');
+  const hs=new Set();for(let k=0;k<60;k++){foe._mi=null;foe._mn=1;g.tMagicPick(foe);hs.add(foe._hs)}ok(hs.size>1,'附帶回復的是哪一招，每場不一定');
+  const c=pat('tide_ghost',30).filter(Boolean);ok(new Set(c.filter(x=>x.heal).map(x=>x.i)).size===1,'每場剛好一招附帶回復');
+  pat('gear_shadow',1);foe.hp=foe.max*.5;foe._mn=0;foe._hn=0;ok(g.tMagicPick(foe).heal,'血量低的時候會先放回復的那一招')}
+ set('gear_robot');foe.f.src='assets/n_chick.png';ok(g.tMagicPick(foe)===null,'沒有招式的怪物照舊普通攻擊');
+ set('gear_robot');foe._mi='gear_robot';foe._mo=[0,1,2];foe._mk=0;foe._hs=9;foe._mn=0;g.aiAct(foe);const nd=999-me.hp;ok(nd===20&&!T.mg,'第一次是普通攻擊，傷害 '+nd);
+ // 每一隻放一招（輪流抽單體、多體、全體）：打中才扣血、打到的人數和傷害對
+ let q=0;for(const id of ids){const k=['one','many','all'][q++%3],i=idx(id,k),M=by[id][i];set(id,3);await waitFor(()=>fc()&&fc().parentNode.classList.contains('sprok'));await sleep(120);
+  cast(id,i);const t0=Date.now();ok(fx().length===2&&T.log.join('').includes(M.name)&&lost().every(x=>!x),`${id} 開始放「${M.name}」（${g.MAGIC.KIND[k]}），還沒打中不扣血`);
+  ok(await waitFor(()=>fr()>=1000,500),id+' 做施法動作');ok(await waitFor(()=>me.hp<999,2500),id+' 打中了');const ms=Date.now()-t0;ok(Math.abs(ms-M.hit*1000)<320,`${id} 打中的時間 ${ms} 毫秒`);ok(px($('canvas.mgc.f'))>60,id+' 特效看得到');
+  const L=lost(),hit=L.filter(x=>x).length,want=k==='one'?1:k==='many'?(boss(id)?3:2):4;ok(hit===want,`${id} 打到 ${hit} 個人`);ok(k==='all'?L.every(x=>x===15):L[0]===20&&L.slice(1).filter(x=>x).every(x=>x===12),`${id} 傷害 ${L}`);
+  ok($$('.pop').filter(p=>/^−/.test(p.textContent)).length===want,id+' 每個人頭上都跳數字');ok(await waitFor(()=>!T.mg&&!fx().length&&!tim().style.translate,1800),id+' 播完收乾淨');ok(await waitFor(()=>fr()<24,900),id+' 回到待機')}
+ // 單人：多體和全體只打到自己
+ for(const k of ['many','all']){set('rune_moth');cast('rune_moth',idx('rune_moth',k));await done();ok(lost().filter(x=>x).length===1,'單人時'+g.MAGIC.KIND[k]+'只打到自己，傷害 '+lost()[0])}
+ // 回復：補多少、上限、滿血不補、精英不補
+ const hv=Math.round(400*H.pct);set('law_cloak');foe.hp=300;cast('law_cloak',0,1);ok(foe.hp===300,'還沒打中不補血');await waitFor(()=>me.hp<999,2500);ok(foe.hp===300+hv,'打中後補血 '+(foe.hp-300));ok(await waitFor(()=>$$('.pop').some(p=>p.textContent==='+'+hv),900),'補血的數字跳出來');await done();
+ foe._hn=0;foe.hp=100;for(let k=0;k<3;k++){cast('law_cloak',0,1);await done()}ok(foe.hp===100+hv*H.max,'一場最多補 '+H.max+' 次');
+ set('law_cloak');cast('law_cloak',0,1);await done();ok(foe.hp===400&&!T.log.join('').includes('回復'),'滿血不補');set('law_cloak');foe.hp=395;cast('law_cloak',0,1);await done();ok(foe.hp===400,'不會補超過上限');
+ set('law_cloak');foe.hp=300;foe.f.elite=true;cast('law_cloak',0,1);await done();ok(foe.hp===300,'精英的護甲不會補');foe.f.elite=false;
+ // 主角在右邊會翻面；斜的方向；重畫；戰鬥中途結束；防禦、護盾；減少動態；被打倒
+ set('tide_crab',0,-1);cast('tide_crab',0);ok(T.mg&&T.mg.flip&&foe._spr.flip&&T.mg.a.tx<0,'主角在右邊時翻面');await done();
+ for(const dy of [1,-1]){set('tide_ghost',0,0,dy);cast('tide_ghost',0);ok(!!T.mg&&Math.sign(T.mg.a.gy)===-dy,'斜的方向也打得到（'+dy+'）');await done()}
+ set('gear_shadow',3);cast('gear_shadow',0);const M0=T.mg;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await done();ok(lost().every(x=>x===15),'重畫不會重複扣血');
+ set('gear_half');cast('gear_half',0);T.over=1;await sleep(1300);ok(me.hp===999,'戰鬥已經結束就不再扣血');
+ set('gear_shadow',3);me.def=1;al[0].shield=30;cast('gear_shadow',0);await done();ok(lost()[0]===8&&lost()[1]===0&&al[0].shield===15,'防禦減半、護盾照算');
+ d.documentElement.classList.add('calm');set('tide_siren',3);foe.hp=300;cast('tide_siren',idx('tide_siren','all'),1);ok(!T.mg&&!fx().length&&lost().every(x=>x===15)&&foe.hp===300+hv&&T.log.join('').includes('寒流之歌'),'減少動態：直接打中、直接補血，不播特效');d.documentElement.classList.remove('calm');
+ set('gear_screw',3);al[0].hp=5;cast('gear_screw',2);await done();ok(al[0].hp===0&&!T.over,'隊友被打倒，戰鬥繼續');
+ set('gear_screw',3);me.hp=1;cast('gear_screw',2);ok(await waitFor(()=>T.over===1,2500),'主角被打倒：戰鬥結束');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});

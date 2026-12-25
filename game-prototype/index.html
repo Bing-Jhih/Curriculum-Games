@@ -3316,13 +3316,13 @@ function stepToward(u,targets){
  let c=best.c;while(c.d>u.mv)c=c.p;
  u.x=c.x;u.y=c.y;
 }
-// 怪物打中人：普通攻擊和元素魔法的傷害算法一樣，sp 是魔法的名字（只用在紀錄的文字）
-function foeHit(u,tgt,sp){
- let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
+// 怪物打中人：普通攻擊和元素招式同一個算法。sp 是招式名字（只用在紀錄的文字），mul 是倍率（打多個人時每個人受的比較輕）
+function foeDmg(u,tgt,sp,mul){
+ let d=Math.round(u.f.atk*(onHigh(u)?TAC.high:1)*(mul||1));if(tgt.def)d=Math.round(d/2);const s=Math.min(tgt.shield||0,d);tgt.shield-=s;d-=s;tgt.hp=Math.max(0,tgt.hp-d);
  tacLog(`${esc(u.name)}${sp?`的「${sp}」打中`:'攻擊'}${tgt.side==='me'?'你':tWho(tgt)}${d?`，造成 ${d} 點傷害`:'，被護盾擋下了'}${tgt.def?'（防禦減半）':''}。${tgt.hp<=0&&tgt.side==='ally'?esc(tgt.name)+'倒下了，戰鬥結束後會醒來。':''}`);
- tacRender();tPop(tgt,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);
- if(tHero().hp<=0)tacLose();
+ return d;
 }
+function foeHit(u,tgt,sp){const d=foeDmg(u,tgt,sp);tacRender();tPop(tgt,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);if(tHero().hp<=0)tacLose()}
 function aiAct(u){
  const T=B.tac,foeSide=u.side==='foe',enemies=foeSide?tAllies():tFoes();if(!enemies.length)return;
  T.wait=Date.now()+TAC.aiDelay;if(!TD)T.focus=[u];
@@ -3339,9 +3339,9 @@ function aiAct(u){
   tacRender();tPop(tgt,'−'+d,POPC.hit);if(!tFoes().length)tacWin();return;
  }
  if(foeSide){
-  const mg=tMagicPick(u);if(mg&&!calmOn()){tMagic(u,tgt,mg,moved);return}
-  if(!mg&&TP&&sprKey(tFoeSrc(u)))sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'attack',{at:.3,flip:TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x});
-  foeHit(u,tgt,mg?MAGIC.by[mg].name:'');
+  const mg=tMagicPick(u);if(mg){tMagic(u,tgt,mg,moved);return}
+  if(TP&&sprKey(tFoeSrc(u)))sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'attack',{at:.3,flip:TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x});
+  foeHit(u,tgt);
   return;
  }
  u.m.t++;
@@ -3358,7 +3358,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-25d';
+const BUILD='12-25e';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3718,7 +3718,43 @@ const SPR={on:1,
  tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:20},cast:SPRC}},
  tide_crab:{raw:[141,138],cell:[253,149],cols:8,w:253,h:149,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
  tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:27,fps:20},cast:SPRC}},
- tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}}
+ tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
+ rune_drop:{raw:[167,143],cell:[231,171],cols:8,w:231,h:171,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
+ rune_ink:{raw:[171,146],cell:[235,182],cols:8,w:235,h:182,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
+ rune_moth:{raw:[201,145],cell:[331,176],cols:8,w:331,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
+ rune_snake:{raw:[168,164],cell:[276,179],cols:8,w:276,h:179,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ forest_beetle:{raw:[198,142],cell:[288,212],cols:8,w:288,h:212,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ forest_fox:{raw:[168,166],cell:[272,195],cols:8,w:272,h:195,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ forest_tree:{raw:[204,199],cell:[262,215],cols:8,w:262,h:215,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ forest_vine:{raw:[136,171],cell:[246,185],cols:8,w:246,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
+ ridge_beast:{raw:[205,160],cell:[323,174],cols:8,w:323,h:174,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ ridge_compass:{raw:[116,168],cell:[224,178],cols:8,w:224,h:178,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ ridge_eagle:{raw:[205,176],cell:[369,222],cols:8,w:369,h:222,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
+ ridge_snake:{raw:[138,154],cell:[260,167],cols:8,w:260,h:167,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ law_cloak:{raw:[162,179],cell:[246,195],cols:8,w:246,h:195,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ law_crow:{raw:[180,154],cell:[274,197],cols:8,w:274,h:197,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ law_paper:{raw:[163,156],cell:[275,180],cols:8,w:275,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ law_statue:{raw:[183,197],cell:[307,247],cols:8,w:307,h:247,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ anc_glass:{raw:[150,174],cell:[254,191],cols:8,w:254,h:191,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ anc_scribe:{raw:[152,155],cell:[302,191],cols:8,w:302,h:191,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ anc_shadow:{raw:[141,163],cell:[281,176],cols:8,w:281,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ anc_statue:{raw:[194,196],cell:[296,228],cols:8,w:296,h:228,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ tech_bugs:{raw:[152,136],cell:[262,150],cols:8,w:262,h:150,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ tech_cat:{raw:[143,140],cell:[271,165],cols:8,w:271,h:165,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ tech_loop:{raw:[144,148],cell:[226,164],cols:8,w:226,h:164,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
+ tech_mouse:{raw:[158,116],cell:[306,165],cols:8,w:306,h:165,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ sun_fog:{raw:[152,125],cell:[246,144],cols:8,w:246,h:144,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:22,fps:16},cast:SPRC}},
+ sun_germ:{raw:[146,145],cell:[248,172],cols:8,w:248,h:172,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
+ sun_rush:{raw:[224,184],cell:[338,253],cols:8,w:338,h:253,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:23,fps:16},cast:SPRC}},
+ sun_slime:{raw:[151,141],cell:[221,176],cols:8,w:221,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
+ art_bat:{raw:[174,83],cell:[268,131],cols:8,w:268,h:131,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
+ art_ghost:{raw:[113,149],cell:[217,162],cols:8,w:217,h:162,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ art_paint:{raw:[145,148],cell:[257,185],cols:8,w:257,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
+ art_wall:{raw:[165,156],cell:[263,190],cols:8,w:263,h:190,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ camp_bear:{raw:[132,144],cell:[242,160],cols:8,w:242,h:160,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ camp_guide:{raw:[157,151],cell:[257,167],cols:8,w:257,h:167,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
+ camp_mist:{raw:[120,149],cell:[182,163],cols:8,w:182,h:163,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ camp_stone:{raw:[118,110],cell:[186,145],cols:8,w:186,h:145,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}}
 };
 const sprImg={};
 function sprKey(src){const m=/assets\/([^\/]+)\.png$/.exec(src||'');return SPR.on&&m&&m[1]!=='on'&&SPR[m[1]]?m[1]:null}
@@ -3755,9 +3791,10 @@ function sprUnit(el,u){
  const cv=el.querySelector('canvas.spr');if(!cv)return;const s=u._spr||(u._spr={hp:u.hp,ph:(u.x*7+u.y*3)%24});cv._s=s;
  if(u.hp<=0){if(s.act!=='down')sprAct(s,'down')}else if(u.hp<s.hp)sprAct(s,'hurt');s.hp=u.hp;sprDraw(cv,performance.now());sprRun();
 }
-/* ----- 怪物元素魔法（像素特效，全部即時畫出來，不用圖檔）----- */
-// MAGIC[圖名]={name 招式名, el 元素, chg 聚氣的位置, src 放出去的位置（都是原圖座標）, hit 第幾秒打中主角, draw(p,t,a)}
-// t：從 0 到 1.5 秒。0～.58 聚氣、.6 放出去、hit 打中。a：{cx,cy 聚氣點, sx,sy 放出點, tx,ty 主角胸口, gy 主角腳下, mgy 怪物腳下, mx 怪物中線}。畫的時候主角一律在左邊，左右翻面時 pen(c,1) 會把字母和時鐘翻回正的
+/* ----- 怪物元素攻擊（像素特效，全部即時畫出來，不用圖檔）----- */
+// MAGIC.by[圖名]＝招式表，每招 {name 招式名, el 元素, to one／many／all, hit 第幾秒打中, charge 聚氣（畫在怪物身上）, draw 打到一個目標的畫面}
+// t：從 0 到 1.5 秒。0～.58 聚氣、.6 放出去、hit 打中。a：{cx,cy 聚氣點, sx,sy 放出點, tx,ty 目標胸口, gy 目標腳下, mgy 怪物腳下, mx 怪物中線, rw,rh 怪物原圖寬高}
+// 畫的時候怪物的目標一律在左邊，左右翻面時 pen(c,1) 會把字母和時鐘翻回正的
 const MAGIC=(()=>{
 const TH=['#2b2350','#7a5cff','#ffd83d','#fff6b8','#ffffff'],NG=['#0e2a33','#6a4bd8','#2bd9c0','#b9fff2','#ffffff'],WA=['#0d3b66','#1f7fc4','#4cc3ee','#c8f4ff','#ffffff'];   // 深邊、外、中、亮、白
 const rnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)},cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),S=Math.sin,C=Math.cos,PI=Math.PI,step=t=>Math.floor(t*20);
@@ -3785,45 +3822,143 @@ const GL={A:['01110','10001','11111','10001','10001'],B:['11110','10001','11110'
 const glyph=(p,ch,x,y,z,k)=>GL[ch].forEach((row,j)=>[...row].forEach((b,i)=>{if(b==='1')p.r(x+((p.fx?4-i:i)-2.5)*z,y+(j-2.5)*z,z,z,k)}));
 const bubble=(p,x,y,r,ch,P)=>{p.disc(x,y,r+1,P[0]);p.disc(x,y,r,P[1]);p.disc(x,y,r-2,P[2]);if(ch&&r>7)glyph(p,ch,x+.5,y+1,r>10?2:1,P[0]);p.r(p.fx?x+r*.6-3:x-r*.6,y-r*.62,3,2,P[4]);p.r(p.fx?x+r*.72-2:x-r*.72,y-r*.4,2,2,P[4])};
 const mix=(a,b,k)=>a+(b-a)*k;
-const by={
-gear_robot:{name:'錶針雷擊',el:'雷',chg:[2,44],src:[-62,90],hit:.68,draw(p,t,a){
+// ----- 元素：每種五個顏色（深邊、外、中、亮、白）-----
+const EL={雷:TH,負:NG,水:WA,墨:['#14121f','#3b3266','#7c69d6','#cfc6ff','#ffffff'],木:['#12331f','#2f7d3a','#7ccf4e','#dcf7a8','#ffffff'],土:['#3a2412','#8a5a2a','#d9a050','#ffe3a8','#ffffff'],風:['#17393c','#3b8f93','#8fdcd2','#e0fff8','#ffffff'],
+ 光:['#4a3208','#c98a12','#ffd24a','#fff3b8','#ffffff'],時:['#2c1f45','#7b55b8','#e2b35a','#ffe9b0','#ffffff'],碼:['#062a1c','#0f8a55','#3be08a','#c4ffdc','#ffffff'],火:['#3d0f0a','#c8321a','#ff8a2a','#ffe07a','#ffffff'],彩:['#3a1246','#c03a9a','#ff7ac0','#ffe066','#ffffff'],霧:['#1f2a3a','#5d7a99','#a8c8e0','#e8f4ff','#ffffff'],
+ 金:['#20242e','#5f6b7d','#aebccb','#eaf2f8','#ffffff'],冰:['#0f2f5a','#3f86d8','#8fdcff','#dcf8ff','#ffffff'],影:['#0d0818','#4a2a78','#9a5ad8','#dcb8ff','#ffffff']};
+// ----- 小圖案：1 中間色、2 白、3 外圈色；txt 是有字的，翻面時要翻回正的 -----
+const SH={
+ gear:['..1.1..','.11111.','1112111','.12.21.','1112111','.11111.','..1.1..'],
+ screw:['3333333','.33333.','..121..','...1...','..121..','...1...','...2...'],
+ minus:['.......','3333333','1111111','1222111','3333333','.......','.......'],
+ half:['.11....','..1..3.','..1.3..','...3...','..3.111','.3...11','....111'],
+ feather:['.....22','...1121','..11211','.112113','1121133','.113...','3......'],
+ note:['..11111','..1...1','..1...1','..1...1','.11..11','111.111','.1...1.'],
+ hand:['...2...','..121..','.11211.','...1...','...1...','..131..','...1...'],
+ claw:['.111...','1122...','112....','11.....','111..11','.111111','..3113.'],
+ drop:['...2...','..121..','..111..','.11211.','.12111.','.11111.','..333..'],
+ bolt:['....11.','...12..','..12...','.112222','...21..','..12...','.11....'],
+ zi:['...1...','1111111','..1.1..','..1.1..','...1...','..1.1..','11...11'],
+ comma:['..111..','.12111.','.11111.','..1111.','....11.','...11..','.111...'],
+ page:['.11111.','.12221.','.13321.','.12221.','.13321.','.12221.','.11111.'],
+ rock:['..111..','.12211.','1221113','1211133','1111333','.11333.','..333..'],
+ star:['...1...','...1...','..121..','1122211','..121..','...1...','...1...'],
+ leaf:['....111','..11121','.112211','1121113','121113.','11113..','1.33...'],
+ petal:['..1.1..','.12121.','1123211','.13231.','1123211','.12121.','..1.1..'],
+ thorn:['...1...','...1...','..12...','..121..','.1121..','.11213.','1112133'],
+ seed:['...3...','..313..','.12113.','.12113.','.11113.','..113..','...3...'],
+ ring:['..111..','.1...1.','12....1','1.....1','1.....1','.1...1.','..111..'],
+ arrow:['....1..','.....1.','2222211','2222222','2222211','.....1.','....1..'],
+ flame:['...1...','..11.1.','.1121..','.12211.','1122211','1122211','.11111.'],
+ gavel:['.11111.','.12221.','.11111.','...3...','...3...','...3...','...3...'],
+ seal:['.11111.','1122211','1211121','1212121','1211121','1122211','.11111.'],
+ photo:['1111111','1333331','1323231','1333331','1333331','1111111','1111111'],
+ brick:['3333333','3121113','3111113','3333333','3112113','3111113','3333333'],
+ bug:['1.....1','.1.1.1.','..111..','1123211','.11311.','1111111','..1.1..'],
+ folder:['.111...','1111111','1222221','1111111','1111111','1111111','3333333'],
+ one:['..11...','.111...','..11...','..11...','..11...','..11...','.1111..'],
+ zero:['.1111..','11..11.','11..11.','11..11.','11..11.','11..11.','.1111..'],
+ x:['11...11','111.111','.11211.','..222..','.11211.','111.111','11...11'],
+ spike:['...2...','...2...','..121..','..121..','..121..','.11311.','.33333.'],
+ germ:['1..1..1','.11111.','.12111.','1111111','.11131.','.11111.','1..1..1'],
+ wheel:['.33333.','3311133','3112113','3122213','3112113','3311133','.33333.'],
+ crown:['1..1..1','1.111.1','1111111','1121211','1111111','3333333','.......'],
+ sign:['111111.','1222221','1333321','1222221','111111.','...3...','...3...'],
+ sock:['.3333..','.1111..','.1211..','.1211..','.12111.','.112113','..11333'],
+ coin:['..111..','.12221.','1211321','1213121','1231121','.12221.','..111..'],
+ ed:['........1','........1','.11...111','1..1.1..1','1111.1..1','1....1..1','.11...111']
+};
+const TXT={half:1,ed:1,note:1,zi:1,one:1};
+const sprite=(p,n,x,y,z,P,r=0)=>{const g=SH[n];if(!g)return;const h=g.length,w=g[0].length,C=[null,P[2],P[4],P[1]],f=p.fx&&TXT[n];x=Math.round(x);y=Math.round(y);const at=(i,j)=>{let u=(f?w-1-i:i)-(w-1)/2,v=j-(h-1)/2;for(let k=0;k<(r&3);k++)[u,v]=[-v,u];return [x+u*z,y+v*z]};
+ for(let q=0;q<2;q++)for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=g[j][i];if(c==='.')continue;const [X,Y]=at(i,j);if(q)p.r(X-z/2,Y-z/2,z,z,C[+c]);else p.r(X-z/2-1.5,Y-z/2-1.5,z+3,z+3,P[0])}};
+// ----- 打中：雷是放射的電，水是水花，其他是碎片往外飛 -----
+const chips=(p,x,y,gy,k,P,seed,R=1,sh)=>{if(k<0||k>1)return;if(k<.32){const q=k/.32;for(const [w,l,c] of [[7,0,P[0]],[5,-2,P[2]],[3,-5,P[4]]])for(let i=0;i<8;i++){const a=i*.785+rnd(seed+i)*.4,L=(26+rnd(seed+i*5)*16)*R,r0=L*q*.7,r1=Math.max(r0,(L+l)*(.45+.55*q));p.line(x+r0*C(a),y+r0*S(a)*.9,x+r1*C(a),y+r1*S(a)*.9,Math.max(1,w*(1-q*.6)),c)}}
+ p.ring(x,gy,(12+36*k)*R,(3+7*k)*R,k<.6?3:2,P[2]);for(let i=0;i<11;i++){const vx=((i/10-.5)*104+(rnd(seed+i)-.5)*18)*R,vy=-(50+rnd(seed+i*3)*66)*R,X=x+vx*k,Y=y+vy*k+150*k*k,s=Math.max(2,5*(1-k*.6));if(Y>gy)continue;if(SH[sh]&&i%3===0&&k<.8)sprite(p,sh,X,Y,1,P,i+step(k*.6));else{p.r(X-s/2-1,Y-s/2-1,s+2,s+2,P[0]);p.r(X-s/2,Y-s/2,s,s,i%2?P[2]:P[3])}}};
+const boom=(p,el,x,y,gy,k,seed,R=1,sh)=>el==='雷'||el==='負'?zap(p,x,y,k,EL[el],seed,34*R):el==='水'?splash(p,x,y,gy,k,WA,seed,13,R):chips(p,x,y,gy,k,EL[el],seed,R,sh);
+const mark=(p,x,gy,t,P)=>{const k=cl(t/.16)*cl((.66-t)/.1);if(k>0){p.ring(x,gy,30*k,8*k,3,P[0]);p.ring(x,gy,30*k,8*k,1,P[3]);for(let i=0;i<4;i++){const a=t*5+i*PI/2;p.r(x+30*k*C(a)-2,gy+8*k*S(a)-1,4,3,P[4])}}};   // 腳下的光圈：這一招會打到誰
+const near=(p,a,t,P,n,f)=>{for(let i=0;i<n;i++)f(i,2*PI*i/n+t*3.2)};
+// ----- 全體攻擊從腳下竄起來的樣子：依元素不同 -----
+const rise=(p,el,a,t,up,H,P,seed)=>{if(el==='雷'||el==='負'||el==='碼'){for(let i=0;i<4;i++){const x=a.tx+(i-1.5)*17,s=seed+i*9+step(t);bolt(p,x+6*S(i*4+step(t)),a.gy-H*(.7+.3*rnd(s)),x,a.gy,s,i%3?3:2,P,9,0)}p.disc(a.tx,a.gy-3,13*up,P[2]);p.disc(a.tx,a.gy-3,8*up,P[4])}
+    else if('風霧影時'.includes(el)){for(let i=0;i<10;i++){const q=i/9,y=a.gy-H*q-3,R=(9+27*q)*(.6+.4*up),x=a.tx+5*S(q*5-t*16),w=t*26+i*1.1;for(const [d,c] of [[6,P[0]],[4,P[1+i%2]]])p.ring(x,y,R,R*.27,d,c,w,w+4.6);p.ring(x,y,R,R*.27,2,P[3+i%2],w+1,w+2.6)}for(let i=0;i<8;i++){const q=(t*2.4+i/8)%1;p.r(a.tx+(14+30*q)*C(i*2+t*14),a.gy-H*q,3,3,P[4])}}
+    else if('土金冰木'.includes(el)){for(const [o,h,w,l] of [[-25,.55,8,-6],[24,.62,8,6],[-13,.82,10,-3],[13,.9,10,3],[0,1.08,13,0]]){const hh=H*h;for(const [d,e,c] of [[3,4,P[0]],[0,0,P[1]],[-3,-5,P[2]]])for(let y=0;y<hh+e;y++){const q=y/(hh+e+.01),ww=(w+d)*(el==='土'||el==='金'?Math.min(1,(1-q)*2.4):1-q);if(ww>.4)p.r(a.tx+o+l*q-ww,a.gy-y,ww*2,1,c)}for(let y=4;y<hh*.8;y++)p.r(a.tx+o+l*y/hh-w*.45*(1-y/hh),a.gy-y,2,1,P[3])}for(let i=0;i<6;i++){const q=(t*2.6+i/6)%1;p.r(a.tx+(rnd(i)-.5)*70,a.gy-H*q*.9,3,3,P[4])}}
+    else if(el==='火'){for(const [d,c] of [[2.5,P[0]],[0,P[1]],[-4,P[2]],[-8,P[3]],[-12,P[4]]])for(let i=0;i<9;i++){const o=(i/8-.5)*2,h=H*(.55+.5*rnd(i*3+step(t)))*(1-.45*o*o),b=13+d;for(let y=0;y<h+d*2;y+=3){const q=y/(h+.01),w=b*(1-q*q)*(.75+.25*S(q*9-t*40+i));if(w>.5)p.r(a.tx+o*22+4*S(q*6-t*30+i)-w,a.gy-y,w*2,3,c)}}for(let i=0;i<8;i++){const q=(t*3+i/8)%1;p.r(a.tx+(rnd(i)-.5)*60,a.gy-H*(.3+q),3,4,P[3])}}
+    else if(el==='光'){for(const [o,h,w] of [[-22,.7,5],[22,.78,5],[-11,.92,6],[11,.86,6],[0,1.15,9]])for(const [d,c] of [[2,P[0]],[0,P[1]],[-2,P[2]],[-4,P[3]],[-6,P[4]]]){const ww=(w+d)*up;if(ww>.3)p.r(a.tx+o-ww,a.gy-H*h-d*2,ww*2,H*h+d*2,c)}for(let i=0;i<9;i++){const q=(t*2.2+i/9)%1,x=a.tx+(rnd(i)-.5)*70,y=a.gy-H*q;p.r(x-3,y,7,1,P[4]);p.r(x,y-3,1,7,P[4])}}
+    else{for(const [d,c] of [[3,P[0]],[0,P[1]],[-5,P[2]],[-13,P[3]],[-19,P[4]]])for(let y=0;y<H+d;y+=2){const q=y/122,w=(17+9*Math.pow(1-q,3)+7*q*q)+d*(.75+.25*q)+1.6*S(y*.17+t*26);if(w>0)p.r(a.tx-w+2*S(y*.05-t*12),a.gy-y,w*2,2,c)}
+     for(const [d,c] of [[1.8,P[0]],[0,P[3]],[-2.5,P[4]]])for(let i=0;i<9;i++){const o=(i/8-.5)*2,b=4+5*rnd(i+3);p.disc(a.tx+o*24,a.gy-H-5*S(t*20+i*2.3)+7*o*o,b*up+d,c)}for(let i=0;i<6;i++){const q=(t*3+i/6)%1;p.r(a.tx+(rnd(i)-.5)*26,a.gy-H*q,3,9,P[4])}}};
+// ----- 招式的樣子。每個都回傳 {hit, charge 聚氣（畫在怪物身上，一次）, draw 打到一個目標的畫面（每個目標各畫一次）} -----
+const F={
+ volley:(el,sh,o={})=>{const P=EL[el],n=o.n||5,z=o.z||2;return {hit:.92,charge(p,t,a){if(t<.6)near(p,a,t,P,n,(i,q)=>{const k=cl((t-.05-i*.06)/.14);if(k>0){const R=26+4*S(t*9+i);p.disc(a.cx+R*C(q),a.cy+R*.62*S(q),6*k,P[1]);sprite(p,sh,a.cx+R*C(q),a.cy+R*.62*S(q),z*k>1.4?z:1,P,o.spin?i+step(t*.5):0)}})},
+  draw(p,t,a,seed){for(let i=0;i<n;i++){const s=.6+i*.055,k=(t-s)/.26,q0=2*PI*i/n+1.92,x0=a.cx+26*C(q0),y0=a.cy+16*S(q0),ty=a.ty+(rnd(seed+i*3)-.5)*44,tx=a.tx+(rnd(seed+i*7)-.5)*18;if(k<0)continue;if(k<1){const q=k*k*.5+k*.5,h=-(10+rnd(i+seed)*34)*S(PI*q),x=mix(x0,tx,q),y=mix(y0,ty,q)+h;for(let j=1;j<5;j++){const v=cl(q-j*.06);p.disc(mix(x0,tx,v),mix(y0,ty,v)-(10+rnd(i+seed)*34)*S(PI*v),4-j*.7,j<3?P[2]:P[1])}sprite(p,sh,x,y,z,P,o.spin?i+step(t):o.r||0)}else boom(p,el,tx,ty,a.gy,(k-1)*.7,seed+i*13,i===n-1?1:.55,sh)}}}},
+ disc:(el,sh,o={})=>{const P=EL[el],z=o.z||4;return {hit:.86,charge(p,t,a){if(t<.62){const k=cl(t/.4);if(k>.2){gatherP(p,a.cx,a.cy,t,P,36);sprite(p,sh,a.cx,a.cy,Math.max(1,Math.round(z*k)),P,step(t*k))}}},
+  draw(p,t,a,seed){const go=(t-.6)/.26,bk=(t-.92)/.34;let x,y;if(go>=0&&go<1){const q=go*go*.4+go*.6;x=mix(a.sx,a.tx,q);y=mix(a.sy,a.ty,q)-26*S(PI*q)}else if(bk>=0&&bk<1){x=mix(a.tx,a.sx,bk);y=mix(a.ty,a.sy,bk)+30*S(PI*bk)}else if(go>=1&&bk<0){x=a.tx;y=a.ty}
+   if(x!==undefined){for(let j=0;j<3;j++)p.ring(x,y,z*4.6-j,z*4.6-j,1,P[1+j],t*20+j,t*20+j+2.4);sprite(p,sh,x,y,z,P,step(t*1.3))}boom(p,el,a.tx,a.ty,a.gy,(t-.86)/.42,seed,1.05,sh)}}},
+ ball:(el,sh,o={})=>{const P=EL[el];return {hit:.96,charge(p,t,a){if(t<.62){const y=a.cy-14*cl(t/.5),r=17*cl((t-.06)/.44);gatherP(p,a.cx,y,t,P,46);if(r>2){orb(p,a.cx,y,r,P,t);for(let i=0;i<3;i++)p.ring(a.cx,y,r+7+i*2,(r+7)*.35,2,P[1+i%3],t*9+i*2,t*9+i*2+2.2)}}},
+  draw(p,t,a,seed){const k=(t-.62)/.34;if(k>=0&&k<1){const x0=a.cx,y0=a.cy-14,f=v=>[mix(x0,a.tx,v),mix(y0,a.ty,v)-54*S(PI*v)];for(let j=1;j<8;j++){const [x,y]=f(cl(k-j*.05));p.disc(x,y,13-j*1.6,j<4?P[2]:P[1])}const [x,y]=f(k);orb(p,x,y,16,P,t);if(SH[sh])sprite(p,sh,x,y,2,P,step(t));p.ring(x,y,24,8,2,P[3],t*16,t*16+3.6)}boom(p,el,a.tx,a.ty,a.gy,(t-.96)/.48,seed,1.45,sh)}}},
+ claw:(el,sh)=>{const P=EL[el];return {hit:.72,charge(p,t,a){if(t<.62)gatherP(p,a.cx,a.cy,t,P,34,1)},
+  draw(p,t,a,seed){[[.66,1],[.78,-1],[.92,1]].forEach(([s,d],n)=>{const k=(t-s)/.24;if(k<0||k>1)return;const b=cl(k*2.6),e=cl((k-.35)*1.7);for(let g=-1;g<=1;g++)for(const [w,c] of [[10,P[0]],[7,P[1]],[5,P[2]],[2,P[4]]])for(let i=0;i<=80;i++){const q=i/80;if(q>b||q<e)continue;const x=a.tx+d*(-34+68*q)+g*13*d,y=a.ty-36+72*q+g*7-10*S(PI*q),ww=w*Math.sqrt(S(PI*cl(q,.06,.94)));p.r(x-ww/2,y-ww/2,Math.max(1,ww),Math.max(1,ww),c)}});boom(p,el,a.tx,a.ty,a.gy,(t-.94)/.42,seed,.95,sh)}}},
+ spikes:(el,sh)=>{const P=EL[el];return {hit:.88,charge(p,t,a){if(t<.62){gatherP(p,a.cx,a.cy,t,P,34,1);for(let i=0;i<8;i++){const k=(t*2.4+i/8)%1;p.r(a.mx+(rnd(i)-.5)*90,a.mgy-k*18,3,4,P[2])}}},
+  draw(p,t,a,seed){const n=6;for(let i=0;i<n;i++){const q=(i+1)/n,s=.6+q*.27,k=(t-s)/.5;if(k<0||k>1)continue;const x=mix(a.mx-30*Math.sign(a.mx-a.tx),a.tx,q),g=mix(a.mgy,a.gy,q),H=(i===n-1?92:26+i*7)*cl(k*7)*cl((1-k)*3.2),W=i===n-1?15:8;for(const [d,h,c] of [[3,4,P[0]],[0,0,P[1]],[-3,-4,P[2]],[-6,-10,P[3]]])for(let y=0;y<H+h;y++){const w=(W+d)*(1-y/(H+h+.01));if(w>.4){p.r(x-w,g-y,w*2,1,c);if(i===n-1){p.r(x-17-w*.55,g-y*.62,w*1.1,1,c);p.r(x+17-w*.55,g-y*.7,w*1.1,1,c)}}}}
+   boom(p,el,a.tx,a.gy-34,a.gy,(t-.88)/.44,seed,1,sh)}}},
+ rain:(el,sh,o={})=>{const P=EL[el];return {hit:.84,charge(p,t,a){if(t<.7){gatherP(p,a.cx,a.cy,t,P,40,1);const k=cl((t-.4)/.26);if(k>0&&k<1)for(let i=0;i<6;i++){const v=cl(k-i*.06);p.disc(a.cx+(i%2?1:-1)*i*3,a.cy-v*130,4-i*.5,i<2?P[4]:P[2])}}},
+  draw(p,t,a,seed){for(let i=0;i<9;i++){const s=.6+i*.052,k=(t-s)/.22,x=a.tx+(rnd(seed+i*3)-.5)*78,yb=i%3===2?a.ty:a.gy-4;if(k<0)continue;if(k<1){const y=mix(a.gy-190,yb,k*k);if(sh==='bolt'&&(el==='雷'||el==='負'))bolt(p,x+10,y-46,x,y,seed+i*7+step(t),2,P,8,0);else{p.r(x-1,y-34,3,24,P[1]);p.r(x,y-28,1,20,P[3]);sprite(p,sh,x,y,2,P,o.spin?i+step(t):0)}}else boom(p,el,x,yb,a.gy,(k-1)*.62,seed+i*11,.5)}}}},
+ pulse:(el,sh)=>{const P=EL[el];return {hit:.84,charge(p,t,a){if(t<.62)gatherP(p,a.cx,a.cy,t,P,44,1);const k=(t-.6)/.4;if(k>0&&k<1)for(let i=0;i<3;i++){const q=k-i*.14;if(q>0)for(const [d,c] of [[5,P[0]],[3,P[2]],[1,P[4]]])p.ring(a.mx,a.mgy,170*q,44*q,d,c)}},
+  draw(p,t,a,seed){const k=(t-.62)/.22;if(k>0&&k<1)for(const [d,c] of [[5,P[0]],[3,P[2]],[1,P[4]]])p.ring(a.tx,a.gy,70*(1-k)+12,18*(1-k)+4,d,c);const u=(t-.82)/.5;if(u>0&&u<1){const up=cl(u*5)*cl((1-u)*3),H=122*up;rise(p,el,a,t,up,H,P,seed)}
+   if(SH[sh]&&u>0&&u<1)for(let i=0;i<5;i++){const q=(u*1.4+i/5)%1;sprite(p,sh,a.tx+34*C(i*1.3+t*8),a.gy-q*110,2,P,TXT[sh]||sh==='drop'?0:i+step(t*.6))}boom(p,el,a.tx,a.gy-18,a.gy,(t-.84)/.46,seed,1.1,sh)}}},
+ pillar:(el,sh)=>{const P=EL[el];return {hit:.78,charge(p,t,a){if(t<.64)gatherP(p,a.cx,a.cy,t,P,40,1)},
+  draw(p,t,a,seed){const w0=cl((t-.3)/.3),on=cl((t-.68)/.07)*cl((1.2-t)/.22);if(t>.3&&t<.7){p.r(a.tx-1,a.gy-210,2,210,P[3]);p.r(a.tx-16*w0,a.gy-210,1,210,P[2]);p.r(a.tx+16*w0,a.gy-210,1,210,P[2])}if(on>0){for(const [w,c] of [[25,P[0]],[22,P[1]],[16,P[2]],[9,P[3]],[5,P[4]]])for(let y=0;y<212;y+=3){const ww=w*on+1.6*S(y*.16-t*40);p.r(a.tx-ww,a.gy-y,ww*2,3,c)}for(let i=0;i<8;i++){const q=(t*3+i/8)%1;p.r(a.tx+(rnd(i)-.5)*34,a.gy-212*(1-q),3,12,P[4])}if(SH[sh])for(let i=0;i<3;i++){const q=(t*2.4+i/3)%1;sprite(p,sh,a.tx+(i-1)*13,a.gy-200*(1-q),2,P,step(t)+i)}}
+   boom(p,el,a.tx,a.gy-20,a.gy,(t-.78)/.46,seed,1.15,sh);boom(p,el,a.tx,a.ty,a.gy,(t-.98)/.36,seed+9,.8)}}},
+ cage:(el,sh)=>{const P=EL[el];return {hit:1.0,charge(p,t,a){if(t<.62)gatherP(p,a.cx,a.cy,t,P,38,1)},
+  draw(p,t,a,seed,back){const k=cl((t-.5)/.18)*cl((1.02-t)/.05),R=mix(48,24,cl((t-.7)/.28));if(k>0)for(let i=0;i<6;i++){const q=i*PI/3+t*9,f=S(q)>0;if(!!back===f)continue;const y=a.ty+(i%2?-22:18);for(let j=1;j<5;j++){const v=q-j*.16;p.disc(a.tx+R*C(v),y+R*.3*S(v),4-j*.7,j<3?P[2]:P[1])}sprite(p,sh,a.tx+R*C(q),y+R*.3*S(q),2,P,0)}
+   if(k>0)for(const o of [-34,0,30]){p.ring(a.tx,a.ty+o,R,R*.3,4,P[0],back?PI:0,back?2*PI:PI);p.ring(a.tx,a.ty+o,R,R*.3,2,P[2],back?PI:0,back?2*PI:PI)}if(!back)boom(p,el,a.tx,a.ty,a.gy,(t-1.0)/.45,seed,1.35,sh)},both:1}},
+ beam:(el,sh)=>{const P=EL[el];return {hit:.7,charge(p,t,a){if(t<.62)gatherP(p,a.cx,a.cy,t,P,40,1)},
+  draw(p,t,a,seed){const on=cl((t-.6)/.07)*cl((1.1-t)/.16);if(on>0){const L=Math.hypot(a.tx-a.sx,a.ty-a.sy),n=Math.ceil(L/2),nx=-(a.ty-a.sy)/L,ny=(a.tx-a.sx)/L,e=cl((t-.6)/.09);for(const [w,c] of [[22,P[0]],[18,P[1]],[12,P[2]],[7,P[3]],[3,P[4]]])for(let i=0;i<=n*e;i++){const q=i/n,o=(3+q*5)*S(q*11-t*34),ww=Math.max(1,w*on*(.6+.4*q));p.r(mix(a.sx,a.tx,q)+nx*o-ww/2,mix(a.sy,a.ty,q)+ny*o-ww/2,ww,ww,c)}if(SH[sh])for(let i=0;i<4;i++){const q=(t*4+i/4)%1;sprite(p,sh,mix(a.sx,a.tx,q),mix(a.sy,a.ty,q)+9*S(q*12-t*30),2,P,i+step(t))}}boom(p,el,a.tx,a.ty,a.gy,(t-.7)/.3,seed,.9,sh);boom(p,el,a.tx,a.ty,a.gy,(t-.92)/.4,seed+5,1.1,sh)}}}
+};
+const gatherP=(p,x,y,t,P,R,no)=>{for(let i=0;i<14;i++){const k=(t*2.1+i/14)%1,a=i*2.4+k*1.6,q=R*(1-k)+4,s=k<.35?2:3;if(t*1.75<k*.4)continue;p.r(x+q*C(a)-1,y+q*S(a)*.9-1,s+2,s+2,P[0]);p.r(x+q*C(a),y+q*S(a)*.9,s,s,k>.6?P[3]:P[2])}if(no)orb(p,x,y,9*cl(t/.4),P,t)};
+// ----- 回復：被打到的人身上飄出光點，飛回怪物身上，再冒出綠色十字 -----
+const HP=['#0d3a22','#1f9a55','#5fe08a','#d2ffdf','#ffffff'];
+const heal={from(p,t,a,h){for(let i=0;i<9;i++){const k=(t-h-.04-i*.02)/.3;if(k<=0||k>=1)continue;const x=mix(a.tx+(rnd(i)-.5)*30,a.mx,k),y=mix(a.ty+(rnd(i*3)-.5)*40,a.mgy-a.rh*.5,k)-(20+rnd(i*7)*30)*S(PI*k);p.disc(x,y,4,HP[0]);p.disc(x,y,3,HP[2]);p.r(x-1,y-1,2,2,HP[4])}},
+ me(p,t,a,h){const k0=t-h-.2;if(k0<0)return;for(let i=0;i<8;i++){const k=(k0-i*.03)/.42;if(k<=0||k>=1)continue;const x=a.mx+(i/7-.5)*a.rw*.8,y=a.mgy-a.rh*(.15+rnd(i*5)*.4)-46*k,s=k<.75?3:2;p.r(x-s*1.5-1.5,y-s/2-1.5,s*3+3,s+3,HP[0]);p.r(x-s/2-1.5,y-s*1.5-1.5,s+3,s*3+3,HP[0]);p.r(x-s*1.5,y-s/2,s*3,s,HP[2]);p.r(x-s/2,y-s*1.5,s,s*3,HP[2]);p.r(x-s/2,y-s/2,s,s,HP[4])}
+  const u=k0/.4;if(u<1){p.ring(a.mx,a.mgy,a.rw*.5*u+12,(a.rw*.5*u+12)*.26,3,HP[2]);p.ring(a.mx,a.mgy,a.rw*.5*u+6,(a.rw*.5*u+6)*.26,1,HP[4])}}};
+// ----- 八隻的招牌招式 -----
+const sig={
+gear_robot:{name:'錶針雷擊',hit:.68,draw(p,t,a){
  if(t<.6){gather(p,a.cx,a.cy,t,TH,38,9);if(t>.22)for(let i=0;i<2;i++)bolt(p,a.cx+14*C(i*3+step(t)),a.cy+12*S(i*3+step(t)),a.mx,a.cy+52,step(t)+i*40,1,TH,7,0)}
  else if(t<1.02){const w=t<.92?4:2;bolt(p,a.sx,a.sy,a.tx,a.ty,step(t)*3.3,w,TH,15);if(t<.9)bolt(p,a.sx,a.sy,a.tx+4,a.ty+16,step(t)*5.1+9,2,TH,20,0);orb(p,a.sx,a.sy,t<.92?8:4,TH,t)}
  zap(p,a.tx,a.ty,(t-.68)/.26,TH,3,26);zap(p,a.tx-3,a.ty+4,(t-.86)/.4,TH,17,38)}},
-gear_screw:{name:'鑽頭電球',el:'雷',chg:[36,-10],src:[-6,18],hit:.9,draw(p,t,a){
+gear_screw:{name:'鑽頭電球',hit:.9,draw(p,t,a){
  const ball=(x,y,r,s)=>{for(let i=0;i<6;i++){const q=s+i*PI/3;p.line(x+r*.5*C(q),y+r*.5*S(q),x+(r+7)*C(q+.5),y+(r+7)*S(q+.5),4,TH[0]);p.line(x+r*.5*C(q),y+r*.5*S(q),x+(r+6)*C(q+.5),y+(r+6)*S(q+.5),2,TH[2])}orb(p,x,y,r,TH,t)};
  if(t<.6){gather(p,a.cx,a.cy,t,TH,34,10);if(t>.2)ball(a.cx,a.cy,11*cl((t-.1)/.4),t*16);if(t>.2)for(const s of[-13,13])bolt(p,a.cx+s,a.cy+17,a.cx+s*.3,a.cy+4,step(t)+s,1,TH,4,0)}
  else if(t<.9){const k=(t-.6)/.3,q=k*k*.4+k*.6,x=mix(a.sx,a.tx,q),y=mix(a.sy,a.ty,q)-22*S(PI*q);for(let i=1;i<6;i++){const v=cl(q-i*.07),X=mix(a.sx,a.tx,v),Y=mix(a.sy,a.ty,v)-22*S(PI*v);p.disc(X+rnd(i+step(t))*6-3,Y+rnd(i*3+step(t))*6-3,7-i,i<3?TH[2]:TH[1])}ball(x,y,12,t*26)}
  zap(p,a.tx,a.ty,(t-.9)/.45,TH,5,40)}},
-gear_half:{name:'正負電夾擊',el:'雷',chg:[-14,62],chg2:[154,56],src:[-38,90],src2:[127,86],hit:.96,draw(p,t,a){
+gear_half:{name:'正負電夾擊',hit:.96,draw(p,t,a){
  const sg=(x,y,plus,r)=>{orb(p,x,y,r,plus?TH:NG,t);if(r>6){p.r(x-4,y-1,9,3,plus?TH[0]:NG[0]);if(plus)p.r(x-1,y-4,3,9,TH[0])}};
  if(t<.6){gather(p,a.cx,a.cy,t,TH,28,10,9);gather(p,a.cx2,a.cy2,t,NG,28,10,9);const r=11*cl((t-.1)/.4);if(r>2){sg(a.cx,a.cy,1,r);sg(a.cx2,a.cy2,0,r)}if(t>.26)bolt(p,a.cx+8,a.cy,a.cx2-8,a.cy2,step(t)*2.7,2,step(t)%2?TH:NG,13)}
  else if(t<.96){const k=(t-.6)/.36,q=k*k*.5+k*.5;const A=[mix(a.sx,a.tx,q),mix(a.sy,a.ty,q)-46*S(PI*q)],B=[mix(a.sx2,a.tx,q),mix(a.sy2,a.ty,q)+34*S(PI*q)];bolt(p,...A,...B,step(t)*1.9,2,step(t)%2?TH:NG,10);
   for(let i=1;i<5;i++){const v=cl(q-i*.06);p.disc(mix(a.sx,a.tx,v),mix(a.sy,a.ty,v)-46*S(PI*v),6-i,TH[2]);p.disc(mix(a.sx2,a.tx,v),mix(a.sy2,a.ty,v)+34*S(PI*v),6-i,NG[2])}sg(...A,1,11);sg(...B,0,11)}
  zap(p,a.tx,a.ty,(t-.96)/.45,TH,11,44);zap(p,a.tx,a.ty,(t-1.0)/.4,NG,23,30)}},
-gear_shadow:{name:'負電雷雲',el:'雷',chg:[66,102],src:[-20,95],hit:.7,draw(p,t,a){
+gear_shadow:{name:'負電雷雲',hit:.7,draw(p,t,a){
  const X=a.tx+2,Y=a.ty-92;
  if(t<.6)gather(p,a.cx,a.cy,t,NG,44,6,16);
  if(t>.24&&t<.72)for(let i=0;i<9;i++){const k=cl((t-.24-i*.025)/.26);if(k<=0||k>=1)continue;const x=mix(a.cx,X,k),y=mix(a.cy,Y,k)-30*S(PI*k);p.disc(x,y,6-3*Math.abs(k-.5),NG[0]);p.disc(x,y,2,NG[2])}
  const g=cl((t-.36)/.24)*cl((1.45-t)/.2);if(g>0){const b=[[-30,2,13],[-14,-7,17],[6,-10,19],[24,-3,15],[36,4,10],[-4,5,16],[16,6,14]];for(const [x,y,r] of b)p.disc(X+x*g,Y+y*g+S(t*7+x)*1.2,r*g+2,'#3d2f73');for(const [x,y,r] of b)p.disc(X+x*g,Y+y*g+S(t*7+x)*1.2,r*g,'#15161f');for(const [x,y,r] of b.slice(0,4))p.disc(X+x*g-3,Y+y*g-4,r*g*.55,'#2a2b3f');if(g>.8&&step(t)%3===0)bolt(p,X-24,Y+4,X+26,Y-2,step(t),1,NG,6,0)}
  [[.7,0],[.84,-13],[.98,9]].forEach(([s,d],i)=>{const k=t-s;if(k>=0&&k<.13)bolt(p,X+d*1.4,Y+12,a.tx+d*.5,i===1?a.gy-4:a.ty+18,i*77+step(k*.8),i===2?6:4,NG,14);zap(p,a.tx+d*.5,i===1?a.gy-14:a.ty+10,k/(i===2?.42:.2),NG,i*13+2,i===2?42:26);if(k>=0&&k<.3)for(let j=0;j<4;j++)p.r(a.tx+d+(j-1.5)*17,a.ty-6-k*70-j%2*9,8,3,j%2?NG[2]:NG[3])})}},
-tide_parrot:{name:'迴音水環',el:'水',chg:[20,74],src:[-34,98],hit:.86,draw(p,t,a){
+tide_parrot:{name:'迴音水環',hit:.86,draw(p,t,a){
  if(t<.62)gather(p,a.cx,a.cy,t,WA,34,8);
  for(let i=0;i<4;i++){const s=.62+i*.09,k=(t-s)/.26;if(k<0)continue;if(k<1){const x=mix(a.sx,a.tx+4,k),y=mix(a.sy,a.ty,k),r=9+22*k;for(const [d,c] of [[7,WA[0]],[5,WA[1]],[3,WA[2]]])p.ring(x,y,r*.42,r,d,c);p.ring(x-1,y,r*.42,r,1,WA[4],PI*.7,PI*1.4);for(let j=0;j<3;j++)drop(p,x+12+j*6,y+(rnd(i*7+j)-.5)*r*1.6,1.6,WA)}
   splash(p,a.tx,a.ty,a.gy,(t-s-.26)/.34,WA,i*19,i===3?13:7,i===3?1.05:.7)}}},
-tide_crab:{name:'字母泡泡',el:'水',chg:[-6,42],src:[-28,84],hit:.92,draw(p,t,a){
+tide_crab:{name:'字母泡泡',hit:.92,draw(p,t,a){
  const L='ABCDE';for(let i=0;i<5;i++){const b=.08+i*.07,s=.6+i*.075,r=[14,11,13,10,15][i],hx=a.cx+[-24,14,-10,26,2][i],hy=a.cy-[10,20,34,2,14][i];
   if(t<b)continue;if(t<s){const k=cl((t-b)/.22);bubble(p,mix(a.cx,hx,k),mix(a.cy,hy,k)+2*S(t*9+i),r*k,L[i],WA)}
   else{const k=(t-s)/.3;if(k<1){const q=k*k*.6+k*.4,ty=a.ty+[-20,14,-4,26,2][i];for(let j=1;j<4;j++)p.disc(mix(hx,a.tx,cl(q-j*.08)),mix(hy,ty,cl(q-j*.08))+7*S(q*9+i),3-j*.6,WA[3]);bubble(p,mix(hx,a.tx,q),mix(hy,ty,q)+7*S(q*9+i),r,L[i],WA)}
    else{const v=(k-1)*.3/.3,ty=a.ty+[-20,14,-4,26,2][i];splash(p,a.tx,ty,a.gy,v,WA,i*23,7,i===4?1.05:.7);if(v<.5)glyph(p,L[i],a.tx+[-20,18,-8,22,0][i]*v*2,ty-30*v,3,v<.3?WA[4]:WA[3])}}}}},
-tide_siren:{name:'漩渦水柱',el:'水',chg:[30,40],src:[-6,64],hit:.72,lift:22,draw(p,t,a,back){
+tide_siren:{name:'漩渦水柱',hit:.72,lift:22,draw(p,t,a,back){
  const g=cl((t-.18)/.4)*cl((1.42-t)/.2),up=cl((t-.66)/.12)*cl((1.32-t)/.22);
  if(back){if(g>0){for(const [m,k,th] of [[1,WA[0],7],[1,WA[1],5],[.74,WA[2],4],[.46,WA[3],3]])p.ring(a.tx,a.gy,40*g*m,9*g*m,th,k);for(let i=0;i<10;i++){const q=t*7+i*.63;p.r(a.tx+40*g*C(q),a.gy+9*g*S(q),4,2,WA[4])}}
   if(up>0)col(p,t,a,up,0);return}
  if(t<.62)gather(p,a.cx,a.cy,t,WA,34,7);
  if(t>.3&&t<.66)for(let i=0;i<8;i++){const k=((t-.3)*2.6+i/8)%1;drop(p,a.tx+34*C(i*1.7+t*5)*(1-k*.4),a.gy-k*46,2,WA)}
  if(up>0)col(p,t,a,up,1);splash(p,a.tx,a.gy-10,a.gy,(t-.7)/.5,WA,41,13,1.1);splash(p,a.tx,a.gy-118*Math.max(up,.6),a.gy,(t-.78)/.5,WA,77,11,.8)}},
-tide_ghost:{name:'倒流巨浪',el:'水',chg:[70,-4],src:[-10,60],hit:.94,draw(p,t,a){
+tide_ghost:{name:'倒流巨浪',hit:.94,draw(p,t,a){
  if(t<.66){const g=cl(t/.3)*cl((.66-t)/.08),x=a.tx+(a.mx-a.tx)*.52,y=a.mgy-118,R=25*g;if(R>3){p.disc(x,y,R+3,WA[0]);p.disc(x,y,R,WA[3]);p.disc(x,y,R-4,WA[4]);for(let i=0;i<12;i++)p.r(x+(R-6)*C(i*PI/6)-1,y+(R-6)*S(i*PI/6)-1,2,2,WA[1]);const q=(p.fx?1:-1)*t*t*46;p.line(x,y,x+(R-9)*C(q),y+(R-9)*S(q),2,WA[0]);p.line(x,y,x+(R-14)*C(q/6),y+(R-14)*S(q/6),3,WA[1]);p.disc(x,y,2,WA[0]);p.ring(x,y,R+8,R+8,2,WA[2],q*.5,q*.5+4)}}
  if(t>.28&&t<1.42){const k=cl((t-.28)/.32),run=cl((t-.6)/.52),X=mix(a.mx-24,a.tx-170,run*run*.35+run*.65),H=(16+84*(k*k*(3-2*k)))*cl((1.42-t)/.2),L=150;if(t<.6&&k<=0)return;
   // 一列一列畫：前緣往內凹、頂端往前捲，後面慢慢斜下去
@@ -3836,49 +3971,137 @@ tide_ghost:{name:'倒流巨浪',el:'水',chg:[70,-4],src:[-10,60],hit:.94,draw(p
   for(let i=0;i<12;i++){const q=(t*2.6+i/12)%1;p.disc(xf(.9)-H*.22-rnd(i)*14*z+rnd(i*5)*10,B-H*.82+q*H*.6,1+rnd(i*3)*2*z,i%3?WA[4]:WA[2])}
   for(let i=0;i<16;i++)p.disc(X-8+i*4.4*z+rnd(i+step(t))*4,B-1-rnd(i*3+step(t))*9*z,2.4+rnd(i)*2*z,i%3?WA[4]:WA[3])}
  splash(p,a.tx,a.ty,a.gy,(t-.94)/.5,WA,61,15,1.2)}}
+
 };
-return {pen,by};
+// ----- 每隻怪物的出招位置（原圖座標）：chg 聚氣、src 放出去；半塊兵有左右兩隻手 -----
+const POS={gear_robot:{chg:[2,44],src:[-62,90]},gear_screw:{chg:[36,-10],src:[-6,18]},gear_half:{chg:[-14,62],chg2:[154,56],src:[-38,90],src2:[127,86]},gear_shadow:{chg:[66,102],src:[-20,95]},
+ tide_parrot:{chg:[20,74],src:[-34,98]},tide_crab:{chg:[-6,42],src:[-28,84]},tide_siren:{chg:[30,40],src:[-6,64]},tide_ghost:{chg:[70,-4],src:[-10,60]}};
+const at=(id,a,b,c,d)=>POS[id]={chg:[a,b],src:[c,d]};
+at('rune_moth',100,14,78,52);at('rune_drop',52,64,14,70);at('rune_ink',86,72,50,80);at('rune_snake',28,20,-12,52);
+at('forest_fox',30,84,-22,120);at('forest_beetle',34,54,0,86);at('forest_vine',24,20,-14,60);at('forest_tree',109,60,40,100);
+at('ridge_snake',26,20,-16,50);at('ridge_compass',54,90,0,90);at('ridge_beast',34,30,-14,80);at('ridge_eagle',62,60,18,96);
+at('law_crow',40,30,-8,60);at('law_paper',14,34,-16,54);at('law_cloak',86,84,30,96);at('law_statue',38,-6,-24,42);
+at('anc_glass',74,4,20,60);at('anc_scribe',28,34,-24,96);at('anc_shadow',76,66,20,76);at('anc_statue',26,62,-6,96);
+at('tech_mouse',26,30,-14,70);at('tech_cat',76,40,34,66);at('tech_bugs',76,60,20,66);at('tech_loop',72,72,0,70);
+at('sun_slime',78,50,30,84);at('sun_germ',73,-10,4,72);at('sun_fog',75,72,40,78);at('sun_rush',34,60,-24,100);
+at('art_bat',87,20,70,48);at('art_paint',22,8,4,60);at('art_ghost',46,54,6,62);at('art_wall',0,66,-6,110);
+at('camp_bear',56,20,20,60);at('camp_stone',54,20,0,56);at('camp_mist',84,40,30,60);at('camp_guide',126,20,50,46);
+// ----- 每隻怪物的招式表 -----
+// to：one 打一個、many 打多個（一般怪 2 個、頭目 3 個）、all 打全體。一般怪 3 招、頭目 5～6 招；每場戰鬥開始時隨機挑一招附帶回復
+const K={v:'volley',d:'disc',b:'ball',c:'claw',s:'spikes',r:'rain',w:'pulse',p:'pillar',g:'cage',l:'beam'},TO={1:'one',2:'many',0:'all'};
+// 一招寫成 '招式名 元素 目標(1/2/0) 樣子 小圖案'；樣子見 K
+const spin={screw:1,rock:1,star:1,leaf:1,petal:1,brick:1,page:1,photo:1,x:1,germ:1,seed:1,bug:0};
+const mk=s=>{const [name,el,to,k,sh]=s.split(' ');return Object.assign({name,el,to:TO[to]},F[K[k]](el,sh,{spin:spin[sh]}))},own=(id,el,to)=>{const q=sig[id];return Object.assign({},q,{el,to:TO[to],own:1,draw:(p,t,a,seed,back)=>q.draw(p,t,a,back)})};
+const L=(...a)=>a.map(x=>typeof x==='string'?mk(x):x);
+const by={
+ gear_screw:L(own('gear_screw','雷',1),'螺絲連射 金 2 v screw','過熱蒸氣 火 0 w'),
+ gear_half:L(own('gear_half','雷',1),'分數飛片 金 2 v half','對半電場 負 0 w'),
+ gear_robot:L(own('gear_robot','雷',1),'齒輪飛盤 金 2 d gear','過載火花 火 0 w gear'),
+ gear_shadow:L(own('gear_shadow','負',0),'負數利爪 影 1 c','負號連彈 雷 2 v minus','吸電黑球 負 1 b minus','影子穿刺 影 1 s','齒輪迴旋 金 2 d gear'),
+ tide_parrot:L(own('tide_parrot','水',1),'羽毛風箭 風 2 v feather','大合唱 光 0 r note'),
+ tide_crab:L('硬殼重鉗 土 1 c',own('tide_crab','水',2),'寒流漲潮 冰 0 w drop'),
+ tide_siren:L(own('tide_siren','水',1),'音符連彈 光 2 v note','寒流之歌 冰 0 w note'),
+ tide_ghost:L(own('tide_ghost','水',0),'時針飛鏢 時 2 d hand','過去式重擊 光 1 p ed','字尾連彈 風 2 v ed','凍結時間 冰 1 g hand'),
+ rune_moth:L('燈火光球 光 1 b star','亂字鱗粉 墨 2 v zi','撲翅旋風 風 0 w'),
+ rune_drop:L('大墨彈 墨 1 b drop','逗點連發 水 2 v comma','暗影墨雨 影 0 r drop'),
+ rune_ink:L('觸手墨刺 墨 1 s','吐字連彈 光 2 v zi','吞字黑潮 影 0 w zi'),
+ rune_snake:L('斷句毒牙 影 1 c','句點重擊 墨 1 b ring','逗號連彈 水 2 v comma','亂文暴雨 墨 0 r zi','纏句鎖 木 1 g comma','標點光束 光 1 l comma'),
+ forest_fox:L('假說火球 火 1 b flame','飛頁亂舞 風 2 v page','煙霧實驗 霧 0 w ring'),
+ forest_beetle:L('銅鏽衝角 金 1 c','鏽塊連彈 土 2 v rock','甲殼反光 光 0 r star'),
+ forest_vine:L('藤蔓纏繞 木 1 g leaf','花瓣飛刀 彩 2 v petal','荊棘叢生 土 0 w thorn'),
+ forest_tree:L('落葉風暴 風 0 r leaf','樹根穿刺 土 1 s','果實砲彈 木 2 v seed','溫度失控 火 1 p flame','天平金盤 金 2 d coin'),
+ ridge_snake:L('毒牙猛咬 木 1 c','等高線環 風 2 d ring','山崩落石 土 0 r rock'),
+ ridge_compass:L('磁針射線 雷 1 l arrow','指針飛鏢 金 2 v arrow','磁場亂流 負 0 w'),
+ ridge_beast:L('牛角衝撞 金 1 c','地圖飛片 風 2 v page','踏地震波 土 0 w rock'),
+ ridge_eagle:L('風刃利爪 風 1 c','羽箭齊射 光 2 v feather','濃霧吞山 霧 0 w','雷雲俯衝 雷 1 p bolt','冰晶飛羽 冰 2 d star','飛沙龍捲 土 1 g rock'),
+ law_crow:L('謠言黑羽 影 1 v feather','傳單亂飛 風 2 v page','大嗓門 光 0 w note'),
+ law_paper:L('摺紙利刃 金 1 c','紙張連射 光 2 v page','紙火雨 火 0 r flame'),
+ law_cloak:L('撕約咒 影 1 g page','假條文 墨 2 v zi','裂盟震盪 負 0 w'),
+ law_statue:L('權杖光束 光 1 l star','巨石拳 土 1 b rock','戒律重鎚 金 1 p gavel','判決火印 火 2 d seal','石柱林立 土 0 w rock'),
+ anc_glass:L('流沙漩渦 土 1 g rock','時針飛針 時 2 v hand','時間凍結 冰 0 w hand'),
+ anc_scribe:L('羽毛筆突刺 光 1 l feather','墨水潑灑 墨 2 v drop','塗改風暴 風 0 r zi'),
+ anc_shadow:L('蝕影爪 影 1 c','照片飛刀 時 2 v photo','齒輪墜落 金 0 r gear'),
+ anc_statue:L('太陽核心砲 火 1 l flame','石磚重砸 土 1 b brick','年代鎖 時 1 g hand','碎瓦連射 金 2 v brick','神殿崩塌 土 0 r brick','斷代光柱 光 1 p seal'),
+ tech_mouse:L('斷線電擊 雷 1 l bolt','火花四濺 火 2 v star','大停電 影 0 w bolt'),
+ tech_cat:L('貓爪突襲 影 1 c','資料夾飛鏢 光 2 d folder','亂碼雨 碼 0 r one'),
+ tech_bugs:L('電磁叮咬 雷 1 v bolt','蟲群突襲 碼 2 v bug','當機藍光 冰 0 w x'),
+ tech_loop:L('無限迴圈 碼 1 g one','環形電鋸 雷 2 d ring','位元洪流 碼 1 l one','記憶體溢位 水 0 w zero','咬尾重擊 影 1 c','當機黑球 負 1 b x'),
+ sun_slime:L('黏黏球 木 1 b drop','泡泡連發 水 2 v ring','滑溜冰面 冰 0 w'),
+ sun_germ:L('滾動衝撞 土 1 b spike','尖刺飛射 火 2 v spike','病菌孢子 木 0 r germ'),
+ sun_fog:L('哈欠霧彈 霧 1 b','瞌睡泡泡 水 2 v ring','懶散黑氣 影 0 w'),
+ sun_rush:L('烈焰滑板 火 1 s','輪子飛盤 金 2 d wheel','衝刺旋風 風 1 g star','太陽雨 光 0 r star','砂石連彈 土 2 v rock'),
+ art_bat:L('走音音波 風 1 l note','音符亂彈 彩 2 v note','刺耳尖叫 影 0 w note'),
+ art_paint:L('顏料大砲 彩 1 b drop','噴漆連發 火 2 v drop','大潑墨 墨 0 w drop'),
+ art_ghost:L('褪色光束 霧 1 l','彩虹碎片 彩 2 v star','灰色世界 影 0 w star'),
+ art_wall:L('灰石重拳 土 1 b rock','塗鴉飛磚 彩 2 v brick','灰牆崩落 金 0 r brick','油漆噴柱 水 1 p drop','裂縫穿刺 影 1 s'),
+ camp_bear:L('樹枝揮擊 木 1 c','果實連丟 土 2 v seed','森林大吼 風 0 w note'),
+ camp_stone:L('滾石衝撞 土 1 b rock','青苔孢子 木 2 v germ','嘀咕迴音 霧 0 w note'),
+ camp_mist:L('黑霧纏身 影 1 g','迷途鬼火 火 2 v flame','濃霧籠罩 霧 0 w'),
+ camp_guide:L('指路光箭 光 1 l arrow','路牌飛鏢 木 2 d sign','起霧 霧 0 w','雷雨夜 雷 1 p bolt','營火爆燃 火 1 b flame','落石小徑 土 2 v rock')
+};
+const KIND={one:'單體',many:'多體',all:'全體'};
+return {pen,by,EL,POS,KIND,heal,mark};
 function col(p,t,a,up,front){const H=128*up,W=26;   // 水柱：後半圈畫在主角後面，前半圈畫在前面
  if(!front){for(let y=0;y<H;y++){const w=W*(.8+.25*Math.pow(y/128,1.4))+2*S(y*.14-t*22);p.r(a.tx-w-2,a.gy-y,w*2+4,1,WA[0]);p.r(a.tx-w,a.gy-y,w*2,1,WA[1])}}
  for(let i=0;i<7;i++){const b=((i/7+t*1.5)%1)*128;if(b>H)continue;const w=W*(.84+.25*Math.pow(b/128,1.4));for(let j=0;j<=26;j++){const q=front?j/26*PI:PI+j/26*PI,x=a.tx+w*C(q),y=a.gy-b+7*S(q)-C(q)*6;if(y<a.gy+8)p.disc(x,y,front?3.2:2.4,front?WA[2]:WA[1])}if(front)for(let j=3;j<=20;j++){const q=j/26*PI;p.r(a.tx+w*C(q),a.gy-b+7*S(q)-C(q)*6-2,2,1,WA[4])}}}
 })();
-/* ----- 元素魔法接進戰鬥地圖（12-25d）----- */
-// on 開關；boss：頭目每幾次出手放一次（第一次就放）；foe：一般怪每幾次放一次（第二次放）；all＝1 每次都放（驗證用）；len 整招幾秒；speed 跟著設定頁的戰鬥速度
-const MGC={on:1,boss:2,foe:3,all:0,len:1.5,speed:{slow:.85,normal:1,fast:1.35},col:{雷:'#ffe46b',水:'#8fe3ff'}};
+/* ----- 元素招式接進戰鬥地圖（12-25d 開始，12-25e 換成每隻 3～6 招）----- */
+// on 開關；boss、foe：出手幾次為一輪、輪到哪幾次放招（一般怪每兩次放一次，頭目每三次放兩次）；all＝1 每次都放（驗證用）；len 整招幾秒；speed 跟著設定頁的戰鬥速度
+// n：多體一次打幾個（一般怪 2、頭目 3）；mul：打中第一個目標的倍率、side：多體其他人的倍率。全體是場上的主角、隊友、寵物都會被打到
+// heal：每場戰鬥隨機一招附帶回復，回復最大血量的幾成、一場最多幾次、血量低於 low 會優先放那一招
+const MGC={on:1,boss:[3,[1,2]],foe:[2,[0]],all:0,len:1.5,speed:{slow:.85,normal:1,fast:1.35},n:{foe:2,boss:3},mul:{one:1,many:1,all:.75},side:.6,heal:{pct:.08,max:2,low:.7}};
+// 這次要不要放招、放哪一招：不放就回 null。招式照洗好的順序輪流，所以每一招都看得到；u._hs 是附帶回復的那一招
 function tMagicPick(u){
- const id=TP&&sprKey(tFoeSrc(u));if(!MGC.on||!id||!MAGIC.by[id]||!SPR[id].clips.cast)return null;
- if(MGC.all)return id;const n=u._mn=(u._mn||0)+1;return (u.f.boss?n%MGC.boss===1:n%MGC.foe===2)?id:null;
+ const id=TP&&sprKey(tFoeSrc(u)),L=id&&MAGIC.by[id];if(!MGC.on||!L||!SPR[id].clips.cast)return null;
+ if(u._mi!==id){u._mi=id;u._mo=MGC.all?L.map((_,i)=>i):SH(L.map((_,i)=>i));u._hs=R(0,L.length-1);u._hn=0;u._mk=0}
+ const n=u._mn=(u._mn||0)+1,[a,b]=u.f.boss?MGC.boss:MGC.foe;if(!MGC.all&&!b.includes(n%a))return null;
+ let i=u._mo[u._mk++%L.length];if(!MGC.all&&canHeal(u)&&u.hp<=u.max*MGC.heal.low)i=u._hs;
+ return {id,i,m:L[i],heal:i===u._hs};
 }
-// 開始施法：時間停住，特效打中的那一刻才扣血；moved 是剛走過來，等牠站定再開始
-function tMagic(u,tgt,id,moved){
- const T=B.tac,m=MAGIC.by[id],rate=MGC.speed[S.bspd]||1,dl=moved?.4:0,flip=TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x;
- const M=T.mg={u,tgt,id,rate,flip,t0:performance.now()+dl*1000,hit:0};
- T.wait=Date.now()+(dl+MGC.len/rate)*1000+150;if(!TD)T.focus=[u,tgt];
+const canHeal=u=>!u.f.elite&&!u.f.trial&&u.hp>0&&u.hp<u.max&&(u._hn||0)<MGC.heal.max;
+// 會打到誰：第一個一定是牠鎖定的人，多體再加離牠最近的，全體是所有還站著的
+function mgTgts(u,tgt,m){const o=tAllies().filter(v=>v!==tgt).sort((a,b)=>dist(a,u)-dist(b,u));return m.to==='one'?[tgt]:[tgt,...(m.to==='all'?o:o.slice(0,(u.f.boss?MGC.n.boss:MGC.n.foe)-1))]}
+function mgHeal(u){if(!canHeal(u))return 0;const h=Math.min(u.max-u.hp,Math.max(1,Math.round(u.max*MGC.heal.pct)));u.hp+=h;u._hn=(u._hn||0)+1;tacLog(`${esc(u.name)}回復了 ${h} 點血量。`);return h}
+// 打中的那一刻：每個目標各自扣血，再算回復
+function mgLand(M){
+ const {u,m,ts}=M,T=B.tac,ds=ts.filter(v=>v.hp>0).map((v,i)=>[v,foeDmg(u,v,m.name,MGC.mul[m.to]*(i&&m.to==='many'?MGC.side:1))]),h=M.heal?mgHeal(u):0;
+ tacRender();for(const [v,d] of ds)tPop(v,d?'−'+d:'擋下',d?POPC.hurt:POPC.block);if(h)setTimeout(()=>{if(B&&B.tac===T&&u.hp>0)tPop(u,'+'+h,POPC.heal)},M.calm?0:260/M.rate);
+ if(tHero().hp<=0)tacLose();
+}
+// 開始施法：時間停住，特效打中的那一刻才扣血；moved 是剛走過來，等牠站定再開始。減少動態時不播特效，直接打中
+function tMagic(u,tgt,p,moved){
+ const T=B.tac,m=p.m,rate=MGC.speed[S.bspd]||1,dl=moved?.4:0,flip=!!TP&&TP.pt(tgt.x,tgt.y).x>TP.pt(u.x,u.y).x;
+ const M={u,m,id:p.id,ts:mgTgts(u,tgt,m),heal:p.heal,rate,flip,t0:performance.now()+dl*1000,hit:0,calm:calmOn()};
+ tacLog(`${esc(u.name)}施展${m.to==='one'?'':MAGIC.KIND[m.to]+'招式'}「${m.name}」！`);if(M.calm)return mgLand(M);
+ T.mg=M;T.wait=Date.now()+(dl+MGC.len/rate)*1000+150;if(!TD)T.focus=[u,...M.ts];
  sprAct(u._spr||(u._spr={hp:u.hp,ph:0}),'cast',{delay:dl*1000,rate,flip});
- tacLog(`${esc(u.name)}施展「${m.name}」！`);tacRender();tPop(u,m.name,MGC.col[m.el]);
- setTimeout(()=>{if(!B||B.tac!==T||T.mg!==M||T.over||M.hit)return;M.hit=1;foeHit(u,tgt,m.name)},(dl+m.hit/rate)*1000);
+ tacRender();tPop(u,m.name,MAGIC.EL[m.el][3]);
+ setTimeout(()=>{if(!B||B.tac!==T||T.mg!==M||T.over||M.hit)return;M.hit=1;M.healed=M.heal&&canHeal(u);mgLand(M)},(dl+m.hit/rate)*1000);
 }
-// 特效畫在兩張畫布上：一張在角色後面（暗底、水柱的後半圈），一張在角色前面。戰場重畫時會重新掛上去，接著播
+// 特效畫在兩張畫布上：一張在角色後面（暗底、腳下光圈、繞到背後的部分），一張在角色前面。戰場重畫時會重新掛上去，接著播
 function tMagicMount(){
  const T=B&&B.tac,M=T&&T.mg,g=$('#tgrid');if(!M||!g||!TP)return;
- const p=TP.pt(M.u.x,M.u.y),q=TP.pt(M.tgt.x,M.tgt.y),cw=TP.w,U=TCAM.unit,[rw,rh]=SPR[M.id].raw,m=MAGIC.by[M.id],k=cw*(M.u.f.boss?U.boss:U.foe)/rh,hv=cw*U.me/k;
- const dx=Math.round(-Math.abs(q.x-p.x)/k),dy=Math.round((q.y-p.y)/k),at=c=>[c[0]-rw/2,c[1]-rh],[cx,cy]=at(m.chg),[sx,sy]=at(m.src),c2=m.chg2?at(m.chg2):[0,0],s2=m.src2?at(m.src2):[0,0];
- g.querySelectorAll('canvas.mgc').forEach(e=>e.remove());
- M.k=k;M.a={mx:0,mgy:0,tx:dx,gy:dy,ty:Math.round(dy-hv*.5),cx,cy,sx,sy,cx2:c2[0],cy2:c2[1],sx2:s2[0],sy2:s2[1]};
- const x0=dx-190,x1=190,y0=Math.floor(Math.min(-rh-70,dy-hv*.5-130,dy-170)),y1=Math.max(0,dy)+26;M.box=[x0,y0,x1,y1];
- for(const [n,z] of [['b',19+Math.round(Math.min(p.y,q.y))],['f',21+Math.round(Math.max(p.y,q.y))]]){const c=document.createElement('canvas');c.className='mgc '+n;c.width=x1-x0;c.height=y1-y0;c.setAttribute('aria-hidden','true');
-  c.style.cssText=`left:${(p.x+(M.flip?-x1:x0)*k).toFixed(1)}px;top:${(p.y+cw*TCAM.feet+y0*k).toFixed(1)}px;width:${((x1-x0)*k).toFixed(1)}px;height:${((y1-y0)*k).toFixed(1)}px;z-index:${z}`;g.appendChild(c)}
+ const p=TP.pt(M.u.x,M.u.y),cw=TP.w,U=TCAM.unit,[rw,rh]=SPR[M.id].raw,Q=MAGIC.POS[M.id],k=cw*(M.u.f.boss?U.boss:U.foe)/rh,hv=cw*U.me/k,sg=M.flip?-1:1;
+ const at=c=>c?[c[0]-rw/2,c[1]-rh]:[0,0],[cx,cy]=at(Q.chg),[sx,sy]=at(Q.src),[cx2,cy2]=at(Q.chg2),[sx2,sy2]=at(Q.src2);
+ g.querySelectorAll('canvas.mgc').forEach(e=>e.remove());M.k=k;
+ M.as=M.ts.map(v=>{const q=TP.pt(v.x,v.y),tx=Math.round((q.x-p.x)/k*sg),gy=Math.round((q.y-p.y)/k);return {mx:0,mgy:0,tx,gy,ty:Math.round(gy-hv*.5),cx,cy,sx,sy,cx2,cy2,sx2,sy2,rw,rh}});M.a=M.as[0];
+ const xs=M.as.map(a=>a.tx),gs=M.as.map(a=>a.gy),x0=Math.min(-190,...xs.map(x=>x-190)),x1=Math.max(190,...xs.map(x=>x+110)),y0=Math.floor(Math.min(-rh-70,...gs.map(y=>y-hv-190))),y1=Math.max(0,...gs)+26,z=Math.min(1,1300/(x1-x0));M.box=[x0,y0,x1,y1];M.z=z;
+ const ys=[p.y,...M.ts.map(v=>TP.pt(v.x,v.y).y)];
+ for(const [n,zi] of [['b',19+Math.round(Math.min(...ys))],['f',21+Math.round(Math.max(...ys))]]){const c=document.createElement('canvas');c.className='mgc '+n;c.width=Math.round((x1-x0)*z);c.height=Math.round((y1-y0)*z);c.setAttribute('aria-hidden','true');
+  c.style.cssText=`left:${(p.x+(M.flip?-x1:x0)*k).toFixed(1)}px;top:${(p.y+cw*TCAM.feet+y0*k).toFixed(1)}px;width:${((x1-x0)*k).toFixed(1)}px;height:${((y1-y0)*k).toFixed(1)}px;z-index:${zi}`;g.appendChild(c)}
  mgDraw(performance.now());mgRun();
 }
 function mgDraw(now){
- const T=B&&B.tac,M=T&&T.mg;if(!M||!M.a)return false;const t=(now-M.t0)/1000*M.rate,m=MAGIC.by[M.id],[x0,y0,x1]=M.box,im=$(`.tu[data-u="${M.tgt.id}"] img`),end=t>=MGC.len;
- if(end){T.mg=null;if(im)im.style.translate='';document.querySelectorAll('canvas.mgc').forEach(e=>e.remove());return false}
- const e=t-m.hit,up=v=>v<=0?0:v<.1?v/.1:v<.55?1-(v-.1)/.45:0;
- if(im){const kx=(m.lift?5:14)*up(e)*M.k*(M.flip?1:-1),ky=m.lift?-m.lift*M.k*(e<=0?0:e<.14?e/.14:e<.42?1:Math.max(0,1-(e-.42)/.2)):0;im.style.translate=kx||ky?`${kx.toFixed(1)}px ${ky.toFixed(1)}px`:''}
+ const T=B&&B.tac,M=T&&T.mg;if(!M||!M.as)return false;const t=(now-M.t0)/1000*M.rate,m=M.m,[x0,y0,x1]=M.box,z=M.z,end=t>=MGC.len,ims=M.ts.map(v=>$(`.tu[data-u="${v.id}"] img`));
+ if(end){T.mg=null;for(const im of ims)if(im)im.style.translate='';document.querySelectorAll('canvas.mgc').forEach(e=>e.remove());return false}
+ const up=v=>v<=0?0:v<.1?v/.1:v<.55?1-(v-.1)/.45:0,many=M.ts.length>1;
+ ims.forEach((im,i)=>{if(!im)return;const e=t-m.hit-i*.05,kx=(m.lift?5:14)*up(e)*M.k*(M.flip?1:-1)*(M.as[i].tx>0?-1:1),ky=m.lift?-m.lift*M.k*(e<=0?0:e<.14?e/.14:e<.42?1:Math.max(0,1-(e-.42)/.2)):0;im.style.translate=kx||ky?`${kx.toFixed(1)}px ${ky.toFixed(1)}px`:''});
  for(const cv of document.querySelectorAll('canvas.mgc')){const c=cv.getContext&&cv.getContext('2d');if(!c)continue;const f=cv.classList.contains('f');
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(t<0)continue;if(M.flip)c.setTransform(-1,0,0,1,x1,-y0);else c.setTransform(1,0,0,1,-x0,-y0);
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(t<0)continue;c.imageSmoothingEnabled=false;if(M.flip)c.setTransform(-z,0,0,z,x1*z,-y0*z);else c.setTransform(z,0,0,z,-x0*z,-y0*z);
   if(!f){const k=Math.min(1,t/.3,(MGC.len-t)/.3),R=cv.width/2,q=c.createRadialGradient(0,0,10,0,0,R);q.addColorStop(0,`rgba(10,14,34,${(.46*k).toFixed(3)})`);q.addColorStop(1,'rgba(10,14,34,0)');c.save();c.setTransform(1,0,0,cv.height/cv.width,R,cv.height/2);c.fillStyle=q;c.fillRect(-R,-R,R*2,R*2);c.restore()}
-  if(f||m.lift)m.draw(MAGIC.pen(c,M.flip),t,M.a,!f)}
+  const p=MAGIC.pen(c,M.flip);if(!f){if(many)M.as.forEach(a=>MAGIC.mark(p,a.tx,a.gy,t,MAGIC.EL[m.el]))}else if(m.charge)m.charge(p,t,M.a);
+  if(f||m.lift||m.both)M.as.forEach((a,i)=>m.draw(p,Math.max(0,t-(t>.6?i*.05:0)),a,i*17+3,!f));
+  if(f&&M.healed){for(const a of M.as)MAGIC.heal.from(p,t,a,m.hit);MAGIC.heal.me(p,t,M.a,m.hit)}}
  return true;
 }
 let mgRaf=0;
@@ -7541,18 +7764,18 @@ addWorld('camp',{
 });
 /* ---------- boot ---------- */
 function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。沿著大路一直往南出城門就能去各個世界，往西走是萌芽村。`;show('map');peek()}
-// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題，加 &mg=1 看怪物放元素魔法（每次出手都放）。遊戲本身不會用到
+// 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題，加 &mg=1 看怪物放元素招式（每次出手都放、照順序輪流），再加 &team=1 帶三個隊友看多體和全體。遊戲本身不會用到
 let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
 function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
  const w=q.get('world'),g=+q.get('grade');if(!w||!W(w))return;PEEK=1;if([3,5,7].includes(g))S.grade=g;
  if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
- enterWorld(w);const f=q.get('foe'),k=+q.get('sk');if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
+ if(q.get('team'))PARTY=BOTS.slice(0,3);enterWorld(w);const f=q.get('foe'),k=+q.get('sk');if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
  F.msg='';let fo=mkFoe(f==='boss');for(let i=0;i<300&&/_/.test(f||'')&&fo.art!==f;i++)fo=mkFoe();fight(fo);
- if(q.get('mg')){MGC.all=1;const T=B.tac,me=tHero(),u=tFoes()[0],c=hnb(me.x,me.y).filter(([x,y])=>tFree(x,y)).sort((a,b)=>b[0]-a[0])[0];me.hp=me.max=999;if(c)[u.x,u.y]=c;T.acting=u;T.wait=Date.now()+900;return tacRender()}
+ if(q.get('mg')){MGC.all=1;const T=B.tac,me=tHero(),u=tFoes()[0],c=hnb(me.x,me.y).filter(([x,y])=>tFree(x,y)).sort((a,b)=>b[0]-a[0])[0];for(const v of tAllies())v.hp=v.max=999;if(c)[u.x,u.y]=c;T.acting=u;T.wait=Date.now()+900;return tacRender()}
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});const T=B.tac;T.turn=tHero();B.mp=99;tacRender();tacAsk(tFoes()[0],mySkills().find(x=>x.i===k-1))}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={SPR,MAGIC,MGC,tMagic,tMagicPick,mgDraw,foeHit,sprKey,sprFig,sprFrame,sprAct,sprDraw,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={SPR,MAGIC,MGC,tMagic,tMagicPick,mgTgts,mgHeal,foeDmg,mgDraw,foeHit,sprKey,sprFig,sprFrame,sprAct,sprDraw,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,tAtkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,atkCards,tgOf,atkStrip,TLOGF,tlogHTML,tacLog,ordList,drawGauges,ORD,tRing,tAim,tFit,tView,get TZ(){return TZ},gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardInit,cardDraw,cardFx,cardApply,cardWin,cardsView,tacAsk,tacResolve,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,TREC,tCam,tRec,tTargets,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,DUEL,duelSrc,tDuel,tDuelPlay,tDuelFit,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},paintGround,groundHTML,groundModel,raisedW,GP,OUTC,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,get TP(){return TP},ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,capTgt,capOk,capStart,capResolve,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,aiAct,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,RIGS,RIG,rigFig,rigPlay,rigPose,rigDraw,rigKey,TAC,TACS,SCHOOLS,QUESTS,tTile,onHigh,dist,hnb,startTac,tacTick,tacResolve,tacAsk,tCell,tReach,aiAct,tacFlee,tacRender,tHero,tFoes,tPop,tPops,tacLog,tRing,TRING,tRingPos,POPC,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,tLift,TCAM,tFoeSrc,ico,rIco,WMAP,wmModel,GAME,tZoom,wmZoom,zoomOf:()=>({w:WZ,t:TZ})};
 }
