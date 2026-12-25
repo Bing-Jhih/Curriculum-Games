@@ -2640,7 +2640,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
   ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
- ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/gear_half.png')===null&&g.sprFig('assets/gear_half.png')==='','沒有動作圖的怪物照舊用原圖');
+ ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/tide_crab.png')===null&&g.sprFig('assets/tide_crab.png')==='','沒有動作圖的怪物照舊用原圖');
  g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
  g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
  ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
@@ -2663,6 +2663,14 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  ok(foe._spr.act==='attack'&&!foe._spr.flip,'輪到機器人：往左邊的主角揮拳');ok(await waitFor(()=>inC('gear_robot','attack',tcv()._f),300),'地圖上播攻擊');
  const t0=foe._spr.t0;g.tacRender();ok(foe._spr.t0===t0&&inC('gear_robot','attack',tcv()._f),'畫面重畫，攻擊接著播');ok(await waitFor(()=>inC('gear_robot','idle',tcv()._f),2500)&&!foe._spr.flip,'攻擊完回到待機');
  foe.x=me.x-1;foe.y=me.y;mine();g.aiAct(foe);ok(foe._spr.act==='attack'&&foe._spr.flip,'主角在右邊時翻面揮拳');
+ // 其他有動作圖的怪物：對峙受擊、倒下停在最後一格、地圖上攻擊（12-25b）
+ for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&k!=='gear_robot')){
+  foe.f.src='assets/'+id+'.png';foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;foe.x=me.x+1;foe.y=me.y;g.B.q=null;mine();
+  ok(await waitFor(()=>tok().classList.contains('sprok')&&px(tcv())>2000)&&inC(id,'idle',tcv()._f),id+' 地圖上待機');
+  g.aiAct(foe);ok(await waitFor(()=>inC(id,'attack',tcv()._f),400),id+' 地圖上攻擊');mine();
+  g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');ok(!!dc&&dc.dataset.spr===id,id+' 對峙畫面用動作圖');answer(true);ok(await waitFor(()=>inC(id,'hurt',dc._f),900),id+' 答對受擊');
+  foe.hp=1;foe._spr.hp=1;g.B.q=null;mine();g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);const c=g.SPR[id].clips.down;
+  ok(await waitFor(()=>parseInt(dc._f)===c.from+c.n-1,3500)&&px(dc)>300,id+' 倒下停在最後一格')}
  // 減少動態：站著不動，倒下直接顯示結果
  d.documentElement.classList.add('calm');const st={act:'attack',t0:0};ok(g.sprFrame('gear_robot',st,99)===0&&g.sprFrame('gear_robot',{},5555)===0,'減少動態：不播動作');ok(g.sprFrame('gear_robot',{act:'down',t0:0},1)===last,'減少動態：倒下直接顯示結果');d.documentElement.classList.remove('calm');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));

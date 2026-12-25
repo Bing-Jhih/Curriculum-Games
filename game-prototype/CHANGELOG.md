@@ -4,6 +4,13 @@
 頁面：https://claude.ai/artifact/EiQcZXzyKKAHegcjuH4FAX
 固定檔案：index.html（頁面）、assets/（圖）、tests.js（所有測試）、CHANGELOG.md（本檔）
 
+## 2026-12-25（版本代號 12-25b）齒輪界四隻怪物都會動了
+- 使用者看過預覽頁後說「三隻都放進原型」。螺絲蟲、半塊兵、負數影子（守關頭目）加上待機、攻擊、受擊、倒下，做法和 12-25a 的失序機兵一樣，全部由原圖拆件做成。
+- 螺絲蟲：整隻彈出去用頭撞，倒下時翻肚。半塊兵：跳起來往下砸，受擊會裂開再合上，倒下時裂成兩半。負數影子：撲上去、手會伸長，受擊被打散再聚回來，倒下時融進地上只剩齒輪。
+- 素材：assets/spr/ 加 gear_screw.png（279 KB）、gear_half.png（328 KB）、gear_shadow.png（217 KB）。程式只在 SPR 表加三行。
+- 直接看：?world=gear&grade=5&sk=1 後面加 &foe=gear_screw、&foe=gear_half 或 &foe=boss（負數影子）。
+- tests.js 的 spr 段落加上這三隻，共 52 項。
+
 ## 2026-12-25（版本代號 12-25a）失序機兵會動了
 - 使用者看過預覽頁後說「放進原型」。齒輪界的失序機兵有四個動作：待機、攻擊、受擊、倒下，共 90 格，放在 assets/spr/gear_robot.png（355 KB），全部由原圖 gear_robot.png 拆件做成，沒有另外產圖。
 - 對峙畫面：等你答題時會呼吸、錶針會抖；答對當下受擊；血量歸零就倒下並停住。答錯維持原本的跳開。
