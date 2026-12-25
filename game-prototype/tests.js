@@ -2,7 +2,8 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：levels（怪物等級）、portal（傳送陣）、seam（無縫大世界：走過 17 條交界、各界進度、界霧、結算小卡）、smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
+// 預設組：levels（怪物等級）、portal（傳送陣）、seam（放射狀大世界：走過 22 條交界、各界進度、界霧、結算小卡）、smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
+//       dungeon（頭目地下城）、fuse（交界融合怪：挑弱點、加卡牌）
 // 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr、magic 段落也需要 canvas 套件
 // 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
 // 需要 jsdom（npm i jsdom）
@@ -18,26 +19,30 @@ const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
 const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message));const g=w.__g,$=s=>w.document.querySelector(s);
 let bad=0;const ok=(c,m)=>{console.log((c?'ok ':'FAIL ')+m);if(!c)bad++};
-const IDS=Object.keys(g.LVX.at).filter(k=>k!=='town'),R=g.lvxRange,at=g.LVX.at;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
-ok(IDS.length===11&&IDS.every(k=>{const r=R(k);return r.lo>=1&&r.lo<r.hi&&r.hi<r.boss}),'十一界都有等級：'+IDS.map(k=>`${k} ${R(k).lo}-${R(k).hi}/${R(k).boss}`).join('、'));
-const D=k=>Math.abs(at[k][0]-at.town[0])+Math.abs(at[k][1]-at.town[1]);
-ok(IDS.every(a=>IDS.every(b=>D(a)<D(b)?R(a).hi<R(b).hi&&R(a).lo<=R(b).lo:true)),'離交界城越遠的界等級越高');
-ok(new Set(IDS.map(k=>R(k).lo+'-'+R(k).hi)).size===IDS.length,'沒有兩界的範圍完全一樣');
-// 17 條交界：整條邊都是開的，所以整條都量。隔著過渡帶最近的兩格（相距 8 格上下）不會突然跳級；城外第一圈是最低等級
-{let n=0,worst=0,town=0;const M=k=>g.MAPS[k];for(const a in at)for(const b in at){const dx=at[b][0]-at[a][0],dy=at[b][1]-at[a][1];if(!(dx===1&&dy===0||dx===0&&dy===1))continue;n++;
-  if(a==='town'||b==='town'){const k=a==='town'?b:a,W=M(k)[0].length,H=M(k).length,s=a==='town'?1:-1;town=Math.max(town,g.lvxAt(k,dx?(s>0?1:W-2):16,dx?20:(s>0?3:H-5)));continue}
-  for(let i=3;i<=(dx?44:34);i++)worst=Math.max(worst,Math.abs(dx?g.lvxAt(a,34,i)-g.lvxAt(b,1,i):g.lvxAt(a,i,44)-g.lvxAt(b,i,3)))}
- ok(n===17&&worst<=3&&town<=3,`${n} 條交界：走過去的兩邊最多差 ${worst} 級，一出城門碰到的怪最高 Lv ${town}`)}
-// 同一界裡往外走只升不降
-ok(IDS.every(k=>{const sx=at[k][0]<at.town[0]?-1:at[k][0]>at.town[0]?1:0,sy=at[k][1]<at.town[1]?-1:at[k][1]>at.town[1]?1:0;let p=0;for(let i=0;i<=20;i++){const t=i/20,L=g.lvxAt(k,sx?1+33*(sx>0?t:1-t):17,sy?3+41*(sy>0?t:1-t):20);if(L<p)return false;p=L}return p===R(k).hi}),'每一界往外走等級只升不降，最外側就是最高等級');
+const IDS=g.WORLDS.map(w=>w.id).filter(k=>g.SWP[k]&&g.MAPS[k]),R=g.lvxRange,Q=g.LVX,O=k=>[g.SWP[k].ox,g.SWP[k].oy];g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+// 那一界真的會長怪的草地
+const wild=k=>{const M=g.MAPS[k],o=O(k),c=[];for(let y=3;y<M.length-3;y++)for(let x=1;x<M[0].length-1;x++)if(',;'.includes(M[y][x])&&g.swAt(x+o[0],y+o[1])===k&&g.swDeep(k,x,y)<=1)c.push([x,y]);return c};
+const WC=Object.fromEntries(IDS.map(k=>[k,wild(k)]));
+ok(IDS.length===11&&IDS.every(k=>{const r=R(k);return r.lo===1&&r.lo<r.hi&&r.hi<r.dun[0]&&r.dun[1]<r.boss}),`十一界都從 Lv ${Q.lo} 排到 Lv ${Q.hi}，地下城 ${Q.dun.join('–')}、頭目 ${Q.boss}`);
+{const out=[],wrong=[];for(const k of IDS){const L=WC[k].map(([x,y])=>g.lvxAt(k,x,y)),n=[0,0,0];for(const v of L)n[v<=9?0:v<=19?1:2]++;const p=n.map(v=>Math.round(v/L.length*100));out.push(`${k} ${p.join('/')}`);if(Math.min(...L)!==Q.lo||Math.max(...L)!==Q.hi||Math.min(...p)<12)wrong.push([k,Math.min(...L),Math.max(...L),p])}
+ ok(!wrong.length,'每一界的草地真的有最低等到最高等的怪，低中高三段的面積（%）：'+out.join('、')+(wrong.length?' 不對：'+JSON.stringify(wrong):''))}
+// 同一界：越深等級越高
+ok(IDS.every(k=>{const c=WC[k].map(([x,y])=>[g.swDeep(k,x,y),g.lvxAt(k,x,y)]).sort((a,b)=>a[0]-b[0]);return c.every((v,i)=>!i||v[1]>=c[i-1][1])}),'每一界往外走，等級只升不降');
+// 整條交界一格一格量：走過去不會突然跳級；城外第一圈是最低等
+{const xs=IDS.concat('town').flatMap(k=>[O(k)[0]-20,O(k)[0]+60]),ys=IDS.concat('town').flatMap(k=>[O(k)[1]-20,O(k)[1]+75]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pr=new Set();let worst=0,town=0,n=0;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)for(const [a,b] of [[1,0],[0,1]]){const p=g.swAt(x,y),q=g.swAt(x+a,y+b);if(!p||!q||p===q)continue;const f=(k,X,Y)=>g.lvxAt(k,X-O(k)[0],Y-O(k)[1]);if(p==='town'||q==='town'){const k=p==='town'?q:p;town=Math.max(town,p==='town'?f(q,x+a,y+b):f(p,x,y));pr.add('town+'+k);continue}n++;pr.add([p,q].sort().join('+'));worst=Math.max(worst,Math.abs(f(p,x,y)-f(q,x+a,y+b)))}
+ const nt=[...pr].filter(k=>k.startsWith('town')).length;ok(pr.size-nt>=11&&nt===11&&worst<=3&&town<=6,`${pr.size-nt} 條界和界的交界量了 ${n} 格，隔壁兩格最多差 ${worst} 級；${nt} 界都接到城外，城邊最高 Lv ${town}`)}
 // 生怪：等級照位置、單元照這個年級、深淺對得上題數
-{let n=0,wrong=[];for(const gr of [3,5,7]){g.S.grade=gr;for(const wd of g.WORLDS){if(!at[wd.id]||gr<wd.from)continue;g.enterWorld(wd.id);const us=g.UNITS[g.B.key],M=g.MAPS[wd.id],seen=new Set();
-  for(let i=0;i<60;i++){const x=1+i%(M[0].length-2),y=3+(i*7)%(M.length-7),f=g.mkFoe(false,{x,y});n++;const u=us.find(u=>u.id===f.weakUid),s=g.segOf(u&&u.id),d=g.lvxDepth(wd.id,f.lv);seen.add(f.need);
+{let n=0,wrong=[];for(const gr of [3,5,7]){g.S.grade=gr;for(const wd of g.WORLDS){if(!WC[wd.id]||gr<wd.from)continue;g.enterWorld(wd.id);const us=g.UNITS[g.B.key],C=WC[wd.id],seen=new Set();
+  for(let i=0;i<60;i++){const [x,y]=C[(i*37)%C.length],f=g.mkFoe(false,{x,y});n++;const u=us.find(u=>u.id===f.weakUid),s=g.segOf(u&&u.id),d=g.lvxDepth(wd.id,f.lv);seen.add(f.need);
    if(!u||f.lv!==g.lvxAt(wd.id,x,y)||f.need!==(d<1/3?2:d<2/3?3:4)||(d<1/3?s>3:d<2/3?s<4||s>7:s<8))wrong.push([gr,wd.id,x,y,f.lv,f.need,s])}
-  const b=g.mkFoe(true);if(b.lv!==R(wd.id).boss||!b.boss)wrong.push(['boss',wd.id]);if(g.F.mons.some(m=>m.f&&m.f.lv!==g.lvxAt(wd.id,m.x,m.y)))wrong.push(['野外',wd.id]);if(seen.size<3)wrong.push(['題數種類',gr,wd.id,[...seen]])}}
+  const b=g.mkFoe(true);if(b.lv!==Q.boss||!b.boss)wrong.push(['boss',wd.id]);if(g.F.mons.some(m=>m.f&&!m.elite&&!m.f.fx&&m.f.lv!==g.lvxAt(wd.id,m.x,m.y)))wrong.push(['野外',wd.id]);if(seen.size<3)wrong.push(['題數種類',gr,wd.id,[...seen]])}}
  ok(!wrong.length,`三個年級生了 ${n} 隻：等級照位置，弱點都是自己年級的單元，題數跟著深淺 `+JSON.stringify(wrong.slice(0,4)))}
+// 融合怪、頭目旁邊的小怪
+ok(IDS.every(k=>WC[k].every(([x,y])=>{const v=g.lvxFuse(k,'town',x,y),l=g.lvxAt(k,x,y);return v>l&&v<=Q.dun[1]&&v-l<=Q.fuse})),'融合怪比站的地方高一點，不會高過地下城');
+{g.S.grade=5;g.enterWorld('gear');const f=g.mkFoe(false,g.lvxMate('gear',Q.boss));ok(f.lv===Q.dun[0]&&f.need===2,'頭目旁邊的小怪是地下城等級、最好打的那一種');ok(g.mkFoe(false,{lv:Q.dun[1]}).lv===Q.dun[1],'可以指定地下城等級')}
 // 開戰套用：同級、走錯地方、回頭打
-{g.S.grade=5;g.enterWorld('tide');const at0=g.S.attr;g.S.attr={str:10,agi:10,con:10,wis:10};const F=lv=>Object.assign(g.mkFoe(false,{lv:R('tide').hi}),{lv});g.S.lv=1;const f0=F(1),a=g.lvxFoe(f0),b=g.lvxFoe(F(6)),c=g.lvxFoe(F(30)),bo=g.lvxFoe(g.mkFoe(true));
+{g.S.grade=5;g.enterWorld('tide');const at0=g.S.attr;g.S.attr={str:10,agi:10,con:10,wis:10};const F=lv=>Object.assign(g.mkFoe(false,{lv:28}),{lv});g.S.lv=1;const f0=F(1),a=g.lvxFoe(f0),b=g.lvxFoe(F(6)),c=g.lvxFoe(F(30)),bo=g.lvxFoe(g.mkFoe(true));
  ok(f0.max===4*g.MON.hit&&a.max===f0.max&&b.max>a.max&&c.max===b.max&&c.atk===b.atk,'比你高 5 級以上不會再更硬：血量 '+[a,b,c].map(f=>f.max).join('/'));
  ok(Math.ceil(c.max/g.MON.hit)<=f0.need+1,'冒險等級 1 走到最外圍，一般怪最多多答一題');
  ok(c.atk<=Math.round(g.hpMax()/g.LVX.guard)&&bo.atk<=Math.round(g.hpMax()/g.LVX.bossGuard),`一下最多扣 ${c.atk}（頭目 ${bo.atk}），血量上限 ${g.hpMax()}`);
@@ -46,12 +51,12 @@ ok(IDS.every(k=>{const sx=at[k][0]<at.town[0]?-1:at[k][0]>at.town[0]?1:0,sy=at[k
  const tr={trial:1,lv:9,max:3,atk:4};ok(g.lvxFoe(tr)===tr,'師父試煉不受影響');ok(g.lvxTag(3)==='Lv 3'&&g.lvxTag(4)==='Lv 4 ▲'&&g.lvxTag(6)==='Lv 6 ▲▲','名牌：高 3 級 ▲、高 5 級 ▲▲');
  g.fight(g.mkFoe(false,{lv:31}));ok(/比你高 \d+ 級/.test($('#app').textContent),'開戰時會提醒比你高幾級');g.S.attr=at0}
 // 精英、畫面文字
-{g.enterWorld('gear');g.S.eliteDay=null;const e=g.spawnElite('gear','tide');e.w='gear';e.x=5;e.y=44;const L1=g.eliteLv(e);e.y=5;ok(L1===g.lvxAt('gear',5,44)+5&&g.eliteLv(e)<=R('gear').boss&&g.eliteLv(e)>L1,'精英等級看牠站的地方：'+L1+' → '+g.eliteLv(e));g.S.elite=null;g.B=null;
+{g.enterWorld('gear');g.S.eliteDay=null;const e=g.spawnElite('gear','tide');e.w='gear';const C=WC.gear.slice().sort((a,b)=>g.swDeep('gear',...a)-g.swDeep('gear',...b));[e.x,e.y]=C[0];const L1=g.eliteLv(e);[e.x,e.y]=C[C.length-1];ok(L1===Q.lo+5&&g.eliteLv(e)<=Q.boss&&g.eliteLv(e)>L1,'精英等級看牠站的地方：'+L1+' → '+g.eliteLv(e));g.S.elite=null;g.B=null;
  g.S.grade=5;g.show('go');g.worldScr('law');ok($('#app').textContent.includes(g.lvRange(g.WORLDS.find(x=>x.id==='law')))&&!/undefined|NaN/.test($('#app').textContent),'世界頁寫的是新範圍 '+g.lvRange(g.WORLDS.find(x=>x.id==='law')))}
 // 舊存檔契靈
-{g.S.pets=[{id:'a',name:'螺絲蟲',art:'gear_screw',wid:'gear',uid:'m5lcm',lv:42,aff:3,evo:0},{id:'b',name:'舊的',art:'gear_screw',wid:'tide',uid:'',lv:45}];g.S.park=[{id:'c',name:'園裡的',art:'gear_screw',wid:'gear',uid:'m5vol',lv:49}];g.S.lvxV=0;g.lvxMigrate();const v=[...g.S.pets,...g.S.park].map(p=>p.lv);
- ok(v[0]>=1&&v[0]<=4&&v[2]>=7&&v[2]<=10&&v[1]>=R('tide').lo&&v[1]<=R('tide').hi&&g.S.pets[0].aff===3,'舊契靈換成新等級 '+v.join('、')+'，親密度沒動');
- g.S.pets[0].lv=9;ok(g.lvxMigrate()===false&&g.S.pets[0].lv===9,'只換一次')}
+{const mk=()=>{g.S.pets=[{id:'a',name:'螺絲蟲',art:'gear_screw',wid:'gear',uid:'m5lcm',lv:42,aff:3,evo:0},{id:'b',name:'舊的',art:'gear_screw',wid:'tide',uid:'',lv:45}];g.S.park=[{id:'c',name:'園裡的',art:'gear_screw',wid:'gear',uid:'m5vol',lv:49}]};mk();g.S.lvxV=0;g.lvxMigrate();const v=[...g.S.pets,...g.S.park].map(p=>p.lv);
+ ok(v.every(x=>x>=Q.lo&&x<=Q.hi)&&v[0]<v[1]&&v[1]<v[2]&&g.S.pets[0].aff===3,'舊契靈換成新等級 '+v.join('、')+'，親密度沒動');
+ g.S.pets[0].lv=9;ok(g.lvxMigrate()===false&&g.S.pets[0].lv===9,'只換一次');g.S.lvxV=1;ok(g.lvxMigrate()===true&&g.S.pets[0].lv===9,'12-25g、12-25h 收的契靈等級不動')}
 if(errs.length){bad++;console.log('FAIL 頁面錯誤',errs.slice(0,3))}
 console.log(bad?`levels：${bad} 項沒過`:'levels 全過');setTimeout(()=>process.exit(bad?1:0),50);
 };
@@ -125,7 +130,7 @@ async function fightOut(opt={}){
  // enter gear field
  g.show('go');click($('.isle[data-w="gear"]'));ok($('#view').textContent.includes('六角陣戰'),'world screen explains hex battle');click($('#enter'));g.closeDlg();
  ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok($$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'monsters drawn on map');
- ok(g.F.mons.every(m=>/[,;]/.test(g.MAPS.gear[m.y][m.x])),'monsters stand on grass');
+ ok(g.F.mons.every(m=>/[,;]/.test(g.swTile('gear',m.x,m.y))),'monsters stand on grass');
  const m0=g.F.mons[0];ok(g.solid(m0.x,m0.y),'monster blocks the way');
  const pos=JSON.stringify(g.F.mons.map(m=>[m.x,m.y]));await sleep(400);ok(JSON.stringify(g.F.mons.map(m=>[m.x,m.y]))!==pos,'monsters wander');
  // engage by bump
@@ -372,14 +377,14 @@ const css=d.querySelector('style').textContent;
   if(id==='town'){const rd=[];M.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='=')rd.push([x,y])}));ok(rd.length>60&&rd.every(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>'=.:-'.includes((M[y+dy]||'')[x+dx]||'#')).length>=1),'town: sand avenues are joined up, no lone path pieces ('+rd.length+')')}else ok(!M.some(r=>r.includes('=')),id+': no stray path pieces inside the map');
   ok($$('#wd .wblk').length>20&&!!$('#hero')&&$$('#wd img.ob').length>=5,id+': walls, objects and the hero are on the map');
  }
- ok([39,42,45].every(y=>g.swTile('town',16,y)==='.'||g.swTile('town',16,y)==='='),'town: a road leads away from the south wall');
+ ok([39,40,41].every(y=>g.swTile('town',16,y)==='.'||g.swTile('town',16,y)==='='),'town: a road leads away from the south wall');
  // 地圖放大成大約五倍面積
  { const area=id=>g.MAPS[id].length*g.MAPS[id][0].length;
   ok(area('town')>=255*4.5,'town map is about 5x bigger ('+g.MAPS.town[0].length+'x'+g.MAPS.town.length+')');
   ok(area('gear')>=352*4.5&&area('tide')>=352*4.5,'world maps are about 5x bigger ('+g.MAPS.gear[0].length+'x'+g.MAPS.gear.length+')');
   ok(['town','gear','tide'].every(id=>g.MAPS[id].every(r=>r.length===g.MAPS[id][0].length)),'every map row has the same width');
   const sp=g.SPOT;ok(!!sp&&['start','back'].every(k=>'.:'.includes(g.MAPS.town[sp.town[k][1]][sp.town[k][0]])),'town start and return spots stand on stone');
-  ok(['gear','tide'].every(id=>{const M=g.MAPS[id];return M[M.length-sp.world.fromBottom][sp.world.x]==='.'&&'.,'.includes(M[M.length-1][sp.world.x])}),'world entry spot sits on the exit lane');
+  ok(g.SW.ring.every(id=>{const q=g.swGate(id);return q&&'.,'.includes(g.swTile(id,q[0],q[1]))&&!g.swObj(id,q[0],q[1])&&g.swDeep(id,q[0],q[1])<g.swDeep(id,...g.SW.dg[id].out)}),'world entry spot sits on the road nearest the town');
   ok(g.FIELD.mons>=12,'more monsters in the bigger fields ('+g.FIELD.mons+')');
   g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.bots=[];g.F.trail=[];g.mapView();g.closeDlg();
   ok(g.F.bots.length>=10&&g.F.bots.every(b=>'.:='.includes(g.MAPS.town[b.y][b.x])&&!g.FOBJ.town.some(o=>o.b&&b.x>=o.b[0]&&b.x<o.b[0]+o.b[2]&&b.y>=o.b[1]&&b.y<o.b[1]+o.b[3])),'town has more players walking around ('+g.F.bots.length+')');
@@ -457,11 +462,8 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   else ok(false,`r${round} second battle`);
   const MN=g.FIELD.mons;g.F.mons.length=0;g.FIELD.mons=0;
   // walk out the bottom while still holding
-  g.closeDlg();g.F.x=17;g.F.y=g.MAPS[wid].length-2;g.F.hold='f';g.F.joy=1;
-  if(!g.SWP[wid].s){ok(await waitFor(()=>$('#ipr'))&&$('#ipr').textContent.includes('回')&&g.F.map===wid,`r${round} reaching the exit asks before leaving ${wid}`);click($('#ipyes'));
-   ok(await waitFor(()=>$('#ag')||(g.F&&g.F.map==='town'&&$('#fv'))),`r${round} walked out of ${wid}`);
-   if($('#hm')){click($('#hm'))}}
-  else{const fv=$('#fv');ok(await waitFor(()=>g.F.map==='town'),`r${round} 按住搖桿從${wid}一路走進交界城`);ok($('#fv')===fv&&!$('.res')&&!$('.dlg'),`r${round} 走過去沒有換頁、沒有對話框`);ok(!!$('.trip')&&/打贏 1 場/.test($('.trip').textContent),`r${round} 這一趟的成果用小卡顯示：${($('.trip')||{}).textContent}`);g.F.joy=0;g.F.hold=null}
+  g.closeDlg();{const p=g.SWP[wid],t=g.SWP.town,m=[t.ox+16,t.oy+19],c=g.SW.zc[wid].filter(([x,y])=>g.swTile(wid,x,y)===','&&!g.swObj(wid,x,y)).sort((a,b)=>Math.hypot(a[0]+p.ox-m[0],a[1]+p.oy-m[1])-Math.hypot(b[0]+p.ox-m[0],b[1]+p.oy-m[1]))[0];g.swTravel(wid,...c);ok(g.goTo(t.ox+16-p.ox,(wid==='tide'?t.oy+37:t.oy+1)-p.oy),`r${round} 從${wid}靠城的路口點城裡，找得到路`)}
+  {const fv=$('#fv');ok(await waitFor(()=>g.F.map==='town',9000),`r${round} 從${wid}一路走進交界城`);ok($('#fv')===fv&&!$('.res')&&!$('.dlg'),`r${round} 走過去沒有換頁、沒有對話框`);ok(!!$('.trip')&&/打贏 1 場/.test($('.trip').textContent),`r${round} 這一趟的成果用小卡顯示：${($('.trip')||{}).textContent}`);g.stopMove&&g.stopMove();g.F.path=[];g.F.joy=0;g.F.hold=null}
   await sleep(400);g.FIELD.mons=MN;
   ok($("#fv")&&g.F.map==="town"&&!$(".isles"),`r${round} back in town, not bounced into world select (${g.F.map} x=${g.F.x},y=${g.F.y} rows=${g.MAPS[g.F.map].length})`);
  }
@@ -2093,7 +2095,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  const m=g.F.mech.g1;
  ok($$('#wd .gnd .mech.mp.turn').length===1&&$$('#wd .gnd .mech.mk').length===1,'turntable plank and dial are drawn inside the ground layer (they lean with the map)');
  ok(/rotate\(90/.test($('.mech.mp.turn').style.transform),'turntable starts turned 90 degrees (path is broken)');
- ok($('.mkl').textContent==='刻度轉盤 90°','dial label shows the angle: '+$('.mkl').textContent);
+ ok($('.mkl:not(.lockl)').textContent==='刻度轉盤 90°','dial label shows the angle: '+$('.mkl:not(.lockl)').textContent);
  ok(g.solidT(8,17)&&!g.solidT(9,17)&&!g.solidT(9,16),'water under the turned-away arms blocks, the hub and the turned arms can be stood on');
  g.F.x=5;g.F.y=17;g.F.trail=[];
  ok(!g.goTo(10,17),'cannot walk to the far side before the turntable is turned');
@@ -2108,7 +2110,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  ok(g.F.mo.get('8,17')===2,'tiles the plank sweeps are blocked while it turns');
  await sleep(800);
  ok(m.v===2&&!g.solidT(8,17)&&!g.solidT(10,17)&&g.solidT(9,16),'after one tap the plank lies across: (8,17)-(10,17) open');
- ok(/rotate\(180/.test($('.mech.mp.turn').style.transform)&&$('.mkl').textContent==='刻度轉盤 180°','plank and label show 180°');
+ ok(/rotate\(180/.test($('.mech.mp.turn').style.transform)&&$('.mkl:not(.lockl)').textContent==='刻度轉盤 180°','plank and label show 180°');
  ok($('.bub')&&/接上/.test($('.bub').textContent),'a line says the path is connected');
  // 點地面：路線小點
  ok(g.goTo(10,17),'now the far end can be reached');
@@ -2147,14 +2149,14 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  // 潮港界
  g.enterWorld('tide');await sleep(60);g.closeDlg();g.F.mons=[];
  const t=g.F.mech.t1;
- ok($$('#wd .gnd .mech.mp.slide').length===1&&$('.mkl').textContent==='潮汐滑筏 第 1/4 格','raft and its dial are drawn, raft starts at the islet');
+ ok($$('#wd .gnd .mech.mp.slide').length===1&&$('.mkl:not(.lockl)').textContent==='潮汐滑筏 第 1/4 格','raft and its dial are drawn, raft starts at the islet');
  ok(g.solidT(10,14)&&!g.solidT(10,17),'the pier gap is open water until the raft comes');
  const r0=scr(10,17),r1=scr(10,14);
  ptr('pointerdown',$('.mech.mp.slide'),r0.x,r0.y);ptr('pointermove',null,r0.x,r0.y-30);ptr('pointermove',null,r1.x,r1.y);
  ok(t.mv===1&&t.a>1.5,'dragging the raft slides it along its track ('+t.a.toFixed(2)+')');
  ptr('pointerup',null,r1.x,r1.y);await sleep(1000);
  ok(t.v===3&&!g.solidT(10,14)&&parseFloat($('.mech.mp.slide').style.top)===14*g.TS,'it snaps to the pier gap');
- ok($('.mkl').textContent==='潮汐滑筏 第 4/4 格','label follows');
+ ok($('.mkl:not(.lockl)').textContent==='潮汐滑筏 第 4/4 格','label follows');
  g.F.x=6;g.F.y=14;g.F.trail=[];ok(g.goTo(13,14)&&g.F.path.every(p=>p.y===14),'the pier road goes straight across the raft');await walk();
  g.F.x=10;g.F.y=14;ok(g.promptCands().some(c=>c.key==='mech:t1'),'standing on the raft offers to push it');
  for(let i=0;i<3;i++){g.mechStep(t);await sleep(500)}
@@ -2163,7 +2165,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  // 交界城沒有機關
  g.show('map');g.F.map='town';g.F.x=16;g.F.y=18;g.F.mech=undefined;g.mapView();g.closeDlg();
  ok(!$$('#wd .gnd[data-z="town"] .mech').length&&Object.keys(g.F.mech).length===0,'town has no mechanisms');
- ok(g.goTo(16,22),'tap-to-walk still works in town');
+ g.F.bots=[];ok(g.goTo(16,22),'tap-to-walk still works in town');
  ok(!errs.length,'no script errors '+errs.join(' | '));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');setTimeout(()=>process.exit(fails?1:0),50);
 })();
@@ -2663,7 +2665,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;
- for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&g.SPR[k].clips.attack)){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(DIR+'assets/'+id+'.png');
+ for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&g.SPR[k].clips.attack)){const R=g.SPR[id],K=g.SPK[id],im=K?{width:K[2],height:K[3]}:await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(g.FXIMG[id]||DIR+'assets/'+id+'.png');if(K){const f=await loadImage(DIR+'assets/spr/'+K[0]+'.png');ok(f.height>=K[1]+K[3]&&f.width>=K[2],id+' 併在 '+K[0]+' 裡')}
   ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
@@ -2692,7 +2694,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
  foe.x=me.x-1;foe.y=me.y;mine();g.aiAct(foe);ok(foe._spr.act==='attack'&&foe._spr.flip,'主角在右邊時翻面揮拳');
  // 其他有動作圖的怪物（齒輪界 12-25b、潮港界 12-25c）：對峙受擊、倒下停在最後一格、地圖上攻擊
  for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&k!=='gear_robot'&&g.SPR[k].clips.attack)){
-  foe.f.src='assets/'+id+'.png';foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;foe.x=me.x+1;foe.y=me.y;g.B.q=null;mine();
+  foe.f.src=g.A(id);foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;foe.x=me.x+1;foe.y=me.y;g.B.q=null;mine();
   ok(await waitFor(()=>tok().classList.contains('sprok')&&px(tcv())>2000)&&inC(id,'idle',tcv()._f),id+' 地圖上待機');
   g.aiAct(foe);ok(await waitFor(()=>inC(id,'attack',tcv()._f),400),id+' 地圖上攻擊');mine();
   g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');ok(!!dc&&dc.dataset.spr===id,id+' 對峙畫面用動作圖');answer(true);ok(await waitFor(()=>inC(id,'hurt',dc._f),900),id+' 答對受擊');
@@ -2717,11 +2719,12 @@ let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+
 const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const by=g.MAGIC.by,ids=Object.keys(by),H=g.MGC.heal;
- ok(ids.length===44&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
+ ok(ids.filter(k=>!/^fx_/.test(k)).length===44&&ids.filter(k=>/^fx_/.test(k)).length===11&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
  const boss=k=>k in {gear_shadow:1,tide_ghost:1,rune_snake:1,forest_tree:1,ridge_eagle:1,law_statue:1,anc_statue:1,tech_loop:1,sun_rush:1,art_wall:1,camp_guide:1};
  for(const w2 of g.WORLDS)for(const f of (w2.foes||[]))if(!by[f[5]])ok(false,f[0]+' 沒有招式');
- for(const id of ids){const L=by[id],R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast,n=k=>L.filter(m=>m.to===k).length;
-  ok((boss(id)?L.length>=5&&L.length<=6:L.length===3)&&n('all')===1&&n('many')>=1&&n('one')>=1&&new Set(L.map(m=>m.el)).size>=3&&new Set(L.map(m=>m.name)).size===L.length,`${id} ${L.length} 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，元素 ${[...new Set(L.map(m=>m.el))].join('')}`);
+ for(const id of ids){const L=by[id],R=g.SPR[id],K=g.SPK[id+'_cast'],im=K?{width:K[2],height:K[3]}:await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast,n=k=>L.filter(m=>m.to===k).length;
+  if(/^fx_/.test(id)){ok(L.length===5&&n('one')>=1&&n('many')>=1&&n('all')>=1&&new Set(L.map(m=>m.el)).size>=2&&L.filter(m=>m.el2).length>=1&&new Set(L.map(m=>m.name)).size===5,`${id} 融合怪 5 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，有混合招`)}
+  else ok((boss(id)?L.length>=5&&L.length<=6:L.length===3)&&n('all')===1&&n('many')>=1&&n('one')>=1&&new Set(L.map(m=>m.el)).size>=3&&new Set(L.map(m=>m.name)).size===L.length,`${id} ${L.length} 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，元素 ${[...new Set(L.map(m=>m.el))].join('')}`);
   ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(c.n/R.cols)*R.cell[1],id+' 施法圖剛好切成整格')}
  // 每一招都實際畫一遍：座標都是數字、打中前後看得到東西
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,1),a={cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};
@@ -2730,6 +2733,7 @@ const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).d
  g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
  ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
  const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0],al=T.units.filter(u=>u.side==='ally'),full=[me,...al];ok(al.length===3,'三個隊友上場');foe.f=Object.assign({},foe.f,{boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:'',atk:20});
+ // 這裡用檔名不用內嵌圖：jsdom 每次重畫都要重新解析內嵌圖，會慢三百毫秒，量不準打中的時間（內嵌圖在 spr、fuse 段落檢查）
  const set=(id,team=0,dx=1,dy=0)=>{T.units=[me,...al.slice(0,team),foe];foe.f.src='assets/'+id+'.png';foe.f.boss=boss(id);foe.hp=foe.max=400;foe._spr=null;foe._hn=0;for(const v of full){v.hp=v.max=999;v.def=0;v.shield=0}foe.x=me.x+dx;foe.y=me.y+dy;al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x,me.y+1],[me.x-2,me.y]][i]});g.B.q=null;T.over=0;T.mg=null;T.turn=null;T.pops=[];T.log=[];g.tacRender()};
  const lost=()=>full.map(v=>999-v.hp),fx=()=>$$('canvas.mgc'),fc=()=>$(`.tu[data-u="${foe.id}"] canvas.spr`),tim=()=>$(`.tu[data-u="${me.id}"] img`),fr=()=>parseInt(fc()._f),done=()=>waitFor(()=>!T.mg,3000);
  const cast=(id,i,heal)=>g.tMagic(foe,me,{id,i,m:by[id][i],heal:!!heal},0),idx=(id,k)=>by[id].findIndex(m=>m.to===k);
@@ -2843,7 +2847,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error
 const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
 const P=g.SWP,ids=Object.keys(P),name=id=>id==='town'?g.GAME.city:g.WORLDS.find(x=>x.id===id).name,N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const abs=()=>[g.F.x+P[g.F.map].ox,g.F.y+P[g.F.map].oy];
-const block=(gx,gy,boss)=>{const z=g.swAt(gx,gy);if(!z||g.swLocked(z))return true;const x=gx-P[z].ox,y=gy-P[z].oy,t=g.swTile(z,x,y);return t==='#'||t==='~'||t==='|'&&!boss||!!g.swObj(z,x,y)};
+const block=(gx,gy,boss)=>{const z=g.swAt(gx,gy);if(!z||g.swLocked(z))return true;const x=gx-P[z].ox,y=gy-P[z].oy,t=g.swTile(z,x,y);return t==='#'||t==='~'||t==='|'&&!boss||!!g.swObj(z,x,y)||g.ptlSolid&&!!g.ptlPost(z,x,y)};
+const RING=g.SW.ring,PAIR=RING.map((a,i)=>[a,RING[(i+1)%11]]);
 const flood=(sx,sy,boss)=>{const seen=new Set([sx+','+sy]),q=[[sx,sy]];for(let i=0;i<q.length;i++)for(const [a,b] of N4){const x=q[i][0]+a,y=q[i][1]+b,k=x+','+y;if(!seen.has(k)&&!block(x,y,boss)){seen.add(k);q.push([x,y])}}return seen};
 // 不等時鐘，直接一格一格畫面往前走到定點
 let T=Date.now();
@@ -2851,34 +2856,38 @@ const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))r
 (async()=>{
  g.DRIVE.chest.on=false;g.MON.elite.wild=g.MON.elite.party=0;g.closeDlg();g.S.grade=7;g.show('map');g.closeDlg();
  // 一、地圖連起來
- ok(ids.length===12&&ids.every(id=>g.MAPS[id]),'十二張地圖都排進大世界');let edges=0;for(const id of ids){if(P[id].e)edges++;if(P[id].s)edges++}ok(edges===17,'一共 '+edges+' 條交界');
+ ok(ids.length===12&&ids.every(id=>g.MAPS[id]),'十二張地圖都排進大世界');{const s=new Set();const S2=g.SW;for(let y=0;y<S2.dunY-3;y++)for(let x=0;x<S2.W;x++){const a=g.swAt(x,y);if(!a)continue;for(const [u,v] of [[1,0],[0,1]]){const b=g.swAt(x+u,y+v);if(b&&b!==a)s.add([a,b].sort().join('+'))}}
+  ok(RING.length===11&&PAIR.every(([a,b])=>s.has([a,b].sort().join('+'))),'十一界圍成一圈，隔壁兩界都相連');ok(RING.every(id=>s.has([id,'town'].sort().join('+'))),'以交界城為中心：十一界都直接接到城外');ok(s.size===22,'沒有多出來的交界（'+s.size+' 條）')}
+ {const c=g.SW.c,a=RING.map(id=>{const r=g.swRect(id);return Math.atan2((r[1]+r[3])/2-c[1],(r[0]+r[2])/2-c[0])}),d=a.map((v,i)=>((a[(i+1)%11]-v)+Math.PI*4)%(Math.PI*2));ok(d.every(v=>v>.25&&v<1.1),'每一界占一個方向，順時針排開（相鄰夾角 '+Math.round(Math.min(...d)*57.3)+'–'+Math.round(Math.max(...d)*57.3)+' 度）')}
  const st=[P.town.ox+16,P.town.oy+18];
- for(const gr of [3,5,7]){g.S.grade=gr;const s=flood(...st),bad=[];for(const id of ids){if(g.swLocked(id))continue;let n=0,t=0;for(let y=8;y<(id==='town'?30:48);y++)for(let x=1;x<30;x++){if(block(x+P[id].ox,y+P[id].oy))continue;t++;if(s.has((x+P[id].ox)+','+(y+P[id].oy)))n++}if(n<t*.9)bad.push(id+n+'/'+t)}
+ for(const gr of [3,5,7]){g.S.grade=gr;const s=flood(...st),bad=[];for(const id of ids){if(g.swLocked(id))continue;let n=0,t=0;for(const [x,y] of g.SW.zc[id]){if(g.swBit(id,x,y)&8||block(x+P[id].ox,y+P[id].oy))continue;t++;if(s.has((x+P[id].ox)+','+(y+P[id].oy)))n++}if(n<t*.9)bad.push(id+n+'/'+t)}
   ok(!bad.length,gr+' 年級：從城裡走得到每一個開放的界 '+bad);ok(![...s].some(k=>g.swLocked(g.swAt(...k.split(',').map(Number)))),gr+' 年級：走不進還沒開放的界（'+(ids.filter(g.swLocked).map(name).join('、')||'全部開放')+'）')}
  g.S.grade=7;
- {const nar=[];for(const id of ids)for(const [k,v] of [['e',0],['s',1]]){const o=P[id][k];if(!o)continue;let n=0;const p=P[id];if(v){const y=(p.cy+1)*55;for(let x=p.cx*42;x<p.cx*42+42;x++)if(!block(x,y)&&!block(x,y-1))n++}else{const x=(p.cx+1)*42;for(let y=p.cy*55;y<p.cy*55+55;y++)if(!block(x,y)&&!block(x-1,y))n++}if(n<20)nar.push(id+k+n)}ok(!nar.length,'每條交界至少 20 格走得過去 '+nar)}
- {const s=flood(...st),b=flood(...st,1),inn=id=>{const p=P[id];return (p.ox+17)+','+(p.oy+5)},bad=ids.filter(id=>id!=='town'&&(s.has(inn(id))||!b.has(inn(id))));ok(!bad.length,'結界打開前進不了頭目房，打開後才進得去 '+bad)}
+ {const nar=[],S2=g.SW;for(const [a,b] of PAIR){let n=0;for(let y=0;y<S2.dunY-3;y++)for(let x=0;x<S2.W;x++)for(const [u,v] of [[1,0],[0,1]]){const p=g.swAt(x,y),q=g.swAt(x+u,y+v);if((p===a&&q===b||p===b&&q===a)&&!block(x,y)&&!block(x+u,y+v))n++}if(n<20)nar.push(a+b+n)}ok(!nar.length,'每條交界至少 20 格走得過去 '+nar)}
+ {const bad=[];for(const id of RING){const dg=g.SW.dg[id],p=P[id],at=(x,y)=>(x+p.ox)+','+(y+p.oy),s=flood(dg.in[0]+p.ox,dg.in[1]+p.oy),b=flood(dg.in[0]+p.ox,dg.in[1]+p.oy,1),k=at(dg.o[0]+18,dg.o[1]+10),o=flood(...st);if(s.has(k)||!b.has(k)||!s.has(at(...dg.exit))||o.has(at(...dg.in))||!o.has(at(...dg.door)))bad.push(id)}ok(!bad.length,'十一座地下城：門口走得到、封印門打開前進不了頭目房、打開後才進得去 '+bad)}
  // 二、走過交界：同一個畫面、位置連續、血量延續
  g.clearTimers();const real=w.Date.now;w.Date.now=()=>T;g.PARTY=g.BOTS.slice(0,2);g.enterWorld('gear');g.closeDlg();g.clearTimers();g.F.calm=1e15;g.F.x=17;g.F.y=44;g.F.trail=[];g.B.php=33;g.B.mp=7;g.B.cd={k:2};
  const fv=$('#fv'),hero=$('#hero'),gm=g.F.mons.map(m=>m.id).join();g.F.wins=2;
- let r=tickTo(P.town.ox+16,P.town.oy+3);ok(r.ok&&r.seq.join()==='gear,town','從齒輪界一路走進交界城（'+r.seq+'）');ok(r.step<.2,'每一步都連續，沒有跳格（最大 '+(+r.step||0).toFixed(2)+' 格）');
+ let r=tickTo(P.town.ox+16,P.town.oy+3);ok(r.ok&&r.seq[r.seq.length-1]==='town','從齒輪界一路走進交界城（'+r.seq+'）');ok(r.step<.2,'每一步都連續，沒有跳格（最大 '+(+r.step||0).toFixed(2)+' 格）');
  ok($('#fv')===fv&&$('#hero')===hero&&!$('.res')&&!$('.dlg')&&!$('.ipr'),'沒有換頁、沒有確認、沒有對話框');ok($('.banner').textContent==='交界城'&&/安全區/.test($('#hud').textContent)&&fv.classList.contains('town'),'界名、狀態列跟著換');ok($$('.ac.fol').length===2,'隊友跟著過來');ok(!g.B,'進城就是安全區');
  // 三、各界進度分開，回來還在
  r=tickTo(P.gear.ox+17,P.gear.oy+44);ok(r.ok&&g.F.map==='gear'&&g.F.wins===2,'走回齒輪界，打贏的場數還在（'+g.F.wins+'）');ok(g.F.mons.map(m=>m.id).join()===gm,'怪物也是原來那幾隻');ok(g.B&&g.B.wid==='gear'&&g.B.php===g.hpMax(),'從城裡出來血量是滿的');
- g.B.php=21;g.B.mp=5;g.B.cd={k:3};const b0=g.B;r=tickTo(P.tech.ox+18,P.tech.oy+44);ok(r.ok&&r.seq.join()==='gear,tech','從齒輪界往東走進機巧界（'+r.seq+'）');ok(g.B===b0&&g.B.php===21&&g.B.mp===5&&g.B.cd.k===3,'血量、靈力、冷卻延續');ok(g.B.wid==='tech'&&g.B.key===g.WORLDS.find(x=>x.id==='tech').set+'7'&&g.F.wins===0&&g.F.mons.length>=g.FIELD.mons,'題庫、怪物、結界換成機巧界的');
+ g.B.php=21;g.B.mp=5;g.B.cd={k:3};const b0=g.B;r=tickTo(P.tech.ox+18,P.tech.oy+44);ok(r.ok&&r.seq.join()==='gear,tech','從齒輪界走進隔壁的機巧界（'+r.seq+'）');ok(g.B===b0&&g.B.php===21&&g.B.mp===5&&g.B.cd.k===3,'血量、靈力、冷卻延續');ok(g.B.wid==='tech'&&g.B.key===g.WORLDS.find(x=>x.id==='tech').set+'7'&&g.F.wins===0&&g.F.mons.length>=g.FIELD.mons,'題庫、怪物、結界換成機巧界的');
  ok(g.F.mons.every(m=>g.WORLDS.find(x=>x.id==='tech').foes.some(f=>f[0]===m.f.name)),'野外是機巧界的怪');
- {const bad=[];for(const id of ids){if(id==='town')continue;const s=id===g.F.map?g.F:g.SWS[id];if(s)for(const m of s.mons)if(m.x<1||m.x>34||m.y<8||m.y>47)bad.push(id+m.x+','+m.y)}ok(!bad.length,'過渡帶和頭目房旁邊不放怪 '+bad.slice(0,3))}
+ {const bad=[];for(const id of ids){if(id==='town')continue;const s=id===g.F.map?g.F:g.SWS[id];if(s)for(const m of s.mons)if(!m.fx&&g.swBit(id,m.x,m.y)&7)bad.push(id+m.x+','+m.y)}ok(!bad.length,'交界帶、城郊和地下城門口不放一般怪 '+bad.slice(0,3))}
  // 四、每一條交界都真的走一次
- {const bad=[];g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.clearTimers();const fv2=$('#fv');for(const id of ids)for(const k of ['e','s']){const o=P[id][k];if(!o)continue;const p=P[id],q=P[o],s=flood(...st),pick=(z,near)=>{let b=null,bd=1e9;for(let y=0;y<g.MAPS[z].length;y++)for(let x=0;x<g.MAPS[z][0].length;x++){const X=x+P[z].ox,Y=y+P[z].oy;if(!s.has(X+','+Y))continue;const e=Math.hypot(X-near[0],Y-near[1]);if(e<bd){bd=e;b=[X,Y]}}return b};
-   const c=k==='e'?[(p.cx+1)*42,p.cy*55+(id==='town'||o==='town'?22:30)]:[p.cx*42+18,(p.cy+1)*55],A=pick(id,c),Z=pick(o,c);
-   g.swTravel(id,A[0]-p.ox,A[1]-p.oy);g.F.calm=1e15;const a=tickTo(...Z),b=a.ok&&tickTo(...A);if(!a.ok||!b.ok||a.seq[a.seq.length-1]!==o||b.seq[b.seq.length-1]!==id)bad.push(id+'>'+o+JSON.stringify([A,Z,a,b]))}
-  ok(!bad.length,'17 條交界來回都走得過去 '+bad.slice(0,4));ok($('#fv')===fv2,'全程沒有換過頁')}
+ {const bad=[];g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.clearTimers();const fv2=$('#fv');const s=flood(...st),S2=g.SW,near=(z,c)=>{let b=null,bd=1e9;for(const [x,y] of S2.zc[z]){const X=x+P[z].ox,Y=y+P[z].oy;if(!s.has(X+','+Y))continue;const e=Math.hypot(X-c[0],Y-c[1]);if(e<bd){bd=e;b=[X,Y]}}return b};
+  for(const [id,o] of [...PAIR,...RING.map(z=>['town',z])]){const l=[];for(let y=0;y<S2.dunY-3;y++)for(let x=0;x<S2.W;x++){const a=g.swAt(x,y),b=g.swAt(x+1,y);if((a===id&&b===o||a===o&&b===id)&&s.has(x+','+y)&&s.has((x+1)+','+y))l.push([x,y])}
+   if(!l.length)for(let y=0;y<S2.dunY-3;y++)for(let x=0;x<S2.W;x++){const a=g.swAt(x,y),b=g.swAt(x,y+1);if((a===id&&b===o||a===o&&b===id)&&s.has(x+','+y)&&s.has(x+','+(y+1)))l.push([x,y])}
+   const c=l[l.length>>1],A=near(id,c),Z=near(o,c),p=P[id];g.swTravel(id,A[0]-p.ox,A[1]-p.oy);g.F.calm=1e15;const a=tickTo(...Z),b=a.ok&&tickTo(...A);if(!a.ok||!b.ok||a.seq[a.seq.length-1]!==o||b.seq[b.seq.length-1]!==id)bad.push(id+'>'+o+JSON.stringify([A,Z,a,b]))}
+  ok(!bad.length,'22 條交界來回都走得過去 '+bad.slice(0,4));ok($('#fv')===fv2,'全程沒有換過頁')}
  // 五、界霧
  g.S.grade=3;g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.clearTimers();g.F.calm=1e15;const lk=ids.filter(g.swLocked);ok(lk.length>0,'小三有還沒開放的界：'+lk.map(name).join('、'));
- {const go=(id,o)=>P[id].e===o||P[id].s===o,A=ids.find(a=>!g.swLocked(a)&&(g.swLocked(P[a].e)));ok(!!A,'找一條通往界霧的交界：'+A);const p=P[A],o=P[A].e;let y=30;const s=flood(...st);while(y<48&&!(s.has((p.ox+37)+','+(p.oy+y))))y++;g.swTravel(A,37,y);g.F.calm=1e15;ok(!g.goTo(P[o].ox-p.ox+4,y),'點'+name(o)+'的地面走不過去');
-  g.F.keys.clear();g.F.keys.add('r');let say='';for(let i=0;i<80;i++){T+=33;g.fieldTick();if(g.F.map!==A)break;say=say||($$('.bub').map(b=>b.textContent).find(t=>/界霧|開放/.test(t))||'')}g.F.keys.clear();ok(g.F.map===A,'搖桿推過去也被界霧擋住（x='+g.F.x.toFixed(2)+'）');ok(!!say,'撞到界霧會說為什麼過不去：'+say);ok($$('.lockl').some(l=>l.textContent.includes(name(o))),'交界上有開放年級的名牌：'+$$('.lockl').map(l=>l.textContent)[0])}
+ {const pr=PAIR.flatMap(([a,b])=>[[a,b],[b,a]]).find(([a,b])=>!g.swLocked(a)&&g.swLocked(b));ok(!!pr,'找一條通往界霧的交界：'+pr);const [A,o]=pr,p=P[A],s=flood(...st),S2=g.SW;let c=null;for(const [x,y] of S2.zc[A]){const X=x+p.ox,Y=y+p.oy;if(s.has(X+','+Y)&&g.swAt(X+1,Y)===o&&s.has((X-1)+','+Y)){c=[x,y];break}}let dir='r',N=[1,0];if(!c)for(const [x,y] of S2.zc[A]){const X=x+p.ox,Y=y+p.oy;if(s.has(X+','+Y)&&g.swAt(X-1,Y)===o){c=[x,y];N=[-1,0];break}}
+  g.swTravel(A,...c);g.F.calm=1e15;ok(!g.goTo(c[0]+N[0]*3,c[1]),'點'+name(o)+'的地面走不過去');
+  g.F.keys.clear();let say='';g.F.jv=null;const v0=g.scr2w;for(let i=0;i<60;i++){T+=33;g.F.hold=N[0]>0?'r':'l';g.fieldTick();if(g.F.map!==A)break;say=say||($$('.bub').map(b=>b.textContent).find(t=>/界霧|開放/.test(t))||'')}g.F.hold=null;ok(g.F.map===A,'往那邊推也被界霧擋住');ok(!!say,'撞到界霧會說為什麼過不去：'+say);const nm=[...g.swItems(o).m.values()].join('');ok(nm.includes(name(o))&&/開放/.test(nm),'交界上有開放年級的名牌')}
  // 六、隔壁的戰鬥、換界之後的題目
- w.Date.now=real;g.S.grade=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.enterWorld('law');g.closeDlg();g.swTravel('forest',17,20);await sleep(20);const m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.F.x=m.x;g.F.y=m.y+1;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'在森羅界遇敵');ok(g.B.wid==='forest','戰鬥屬於森羅界');
+ w.Date.now=real;g.S.grade=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.enterWorld('law');g.closeDlg();g.swTravel('forest',17,20);await sleep(20);g.closeDlg();const m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.F.x=m.x;g.F.y=m.y+1;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'在森羅界遇敵');ok(g.B.wid==='forest','戰鬥屬於森羅界');
  ok(await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'),'輪到主角');g.tacAsk(g.tFoes()[0]);ok(g.B.key===g.WORLDS.find(x=>x.id==='forest').set+'5'&&g.UNITS[g.B.key].some(u=>u.id===g.B.q.uid),'題目是森羅界的：'+g.B.q.uname);
  g.B.q=null;g.B.total=4;g.B.correct=3;for(const f of g.tFoes())f.hp=0;g.tacWin();ok(g.F.wins===1,'只算森羅界的場數');click($('#nx'));g.closeDlg();ok($('#fv')&&g.F.map==='forest'&&(!g.SWS.law||!g.SWS.law.wins),'回到森羅界，律原界的場數沒變');
  // 七、回城的小卡、看結算
@@ -2887,6 +2896,99 @@ const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))r
  g.enterWorld('sun');g.closeDlg();g.F.wins=3;g.result(true);click($('#hm'));g.swTravel('sun',17,44);ok(g.F.wins===0,'守住之後結界重新關上');g.swTravel('town',16,24);g.SWS.sun.wins=2;g.S.grade=7;g.show('map');g.closeDlg();ok(!g.SWS.sun||g.SWS.sun.wins===0,'換年級之後各界重新開始');
  // 九、機關只動自己那一界的
  g.enterWorld('gear');g.closeDlg();g.swTravel('rune',17,30);ok(g.F.pads,'符文界有石板');g.swTravel('gear',17,30);ok(g.F.mech.g1,'齒輪界有轉盤');const v=g.F.mech.g1.v;g.S.calm=1;g.mechStep(g.F.mech.g1);ok(g.F.mech.g1.v===(v+1)%4,'轉盤轉得動');g.swTravel('rune',17,30);g.swTravel('gear',17,30);ok(g.F.mech.g1.v===(v+1)%4,'離開再回來，轉盤停在原來的位置');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== dungeon ===== 頭目地下城：入口在每一界最外圍、走上去就進去、裡面的怪和頭目、封印門、出來、氣氛、減少動態。不需要 canvas
+SECTIONS['dungeon']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+let T=Date.now();const tick=(n=1)=>{for(let i=0;i<n;i++){T+=33;g.fieldTick()}},walk=(max=2500)=>{let n=0;while(g.F.path.length&&n++<max)tick();return n<max};
+(async()=>{
+ g.MON.elite.wild=g.MON.elite.party=0;g.FUSE.on=0;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;const RING=g.SW.ring,SW=g.SW,c=SW.c;
+ // 位置：入口在最外圍，門前是空地
+ {const bad=[];for(const id of RING){const p=g.SWP[id],q=SW.dg[id],r=g.swRect(id),far=Math.hypot(q.gx-c[0],q.gy-c[1]),mid=Math.hypot((r[0]+r[2])/2-c[0],(r[1]+r[3])/2-c[1]);if(far<mid+15||g.swDeep(id,...q.door)<.9||!g.FOBJ[id].some(o=>o.act==='dun')||g.solidT&&0)bad.push(id);
+   for(let y=0;y<3;y++)for(let x=-1;x<2;x++)if(g.swObj(id,q.door[0]+x,q.door[1]+y)||'#~'.includes(g.swTile(id,q.door[0]+x,q.door[1]+y)))bad.push(id+'門前')}ok(!bad.length,'十一座入口都在那一界的最外圍，門前沒有東西擋路 '+bad)}
+ {const bad=[];for(const id of RING)for(const [x,y] of SW.zc[id])if(g.swBit(id,x,y)&8&&g.swDeep(id,x,y)<1)bad.push(id);ok(!bad.length,'地下城的格子都算在最深的地方')}
+ ok(new Set(RING.map(g.dunName)).size===11&&RING.every(id=>g.DGN.say[id]&&g.DGN.name[id]),'每座地下城都有自己的名字：'+RING.map(id=>g.DGN.name[id]).join('、'));
+ {const b=RING.filter(id=>{const o=g.FOBJ[id].filter(o=>o.act==='boss');return o.length!==1||!(g.swBit(id,o[0].b[0],o[0].b[1])&8)});ok(!b.length,'守關頭目都搬進地下城了 '+b)}
+ // 走上去就進去
+ g.PARTY=g.BOTS.slice(0,2);g.enterWorld('gear');g.closeDlg();g.clearTimers();const real=w.Date.now;w.Date.now=()=>T;g.F.calm=1e15;const q=SW.dg.gear,fv=$('#fv');g.B.php=30;g.swTravel('gear',q.door[0],q.door[1]+6);g.closeDlg();const out0=g.F.mons.map(m=>m.id).join();
+ ok(g.goTo(...q.door)&&walk()&&g.swIn(),'走到門口就進到地下城裡面');ok($('#fv')===fv&&!$('.dlg')&&!$('.ipr'),'不用確認、沒有換頁');ok(fv.classList.contains('dun')&&$('.banner').textContent===g.dunName('gear'),'畫面換成地下城，名牌是「'+$('.banner').textContent+'」');ok(g.B.php===30&&g.F.trail.length>0,'血量和隊友都跟著');ok(!!$('.bub')&&$('.bub').textContent===g.DGN.say.gear,'一進去會有一句詭異的話');
+ ok(g.F.mons.length===g.DGN.mons&&g.F.mons.every(m=>g.swBit('gear',m.x,m.y)&8)&&g.F.mons.map(m=>m.id).join()!==out0,'裡面有自己的怪（'+g.F.mons.length+' 隻）');{const r=g.lvxRange('gear');ok(g.F.mons.every(m=>m.f.lv>=r.dun[0]&&m.f.lv<=r.dun[1]),'裡面的怪是地下城等級 '+r.dun.join('–'))}
+ ok(g.SW.near.size===1&&g.SW.near.has('gear')&&!$$('#wd .bk').some(e=>!e.classList.contains('z-gear')),'看不到別座地下城和外面');
+ // 封印門、頭目
+ const o=q.o;g.F.mons.length=0;ok(!g.goTo(o[0]+18,o[1]+10),'封印門關著，點頭目房走不過去');g.F.x=o[0]+17;g.F.y=o[1]+14;tick();ok(!!$('.ipr')&&/封印門/.test($('.ipr').textContent),'走近封印門會提示：'+($('.ipr')||{}).textContent);click($('#ipyes'));ok(/再打贏 3 場/.test($('.dlg').textContent),$('.dlg').textContent.slice(0,40));g.closeDlg();
+ g.F.wins=3;g.mapView();g.clearTimers();g.F.calm=1e15;ok($('#fv').classList.contains('dun')&&$('.gbar.tbo')&&!$('.gbar.tb'),'打贏 3 場，封印門打開，畫面還是地下城');g.closeDlg();ok(g.goTo(o[0]+18,o[1]+10)&&walk()&&g.F.y<o[1]+12,'走得進頭目房');
+ const bo=g.FOBJ.gear.find(x=>x.act==='boss');g.doAct(bo);ok(/守關頭目/.test($('.dlg').textContent)&&$('.dlg').textContent.includes('Lv '+g.lvxRange('gear').boss),'頭目在最裡面等你');g.closeDlg();
+ // 出來
+ ok(g.goTo(...q.exit)&&walk()&&!g.swIn(),'走到出口就回到外面');ok(!$('#fv').classList.contains('dun')&&$('.banner').textContent==='齒輪界'&&Math.hypot(g.F.x-q.out[0],g.F.y-q.out[1])<1,'站在入口前面，畫面恢復');ok(g.F.mons.map(m=>m.id).join()===out0,'外面的怪還是原來那幾隻');tick(5);ok(!g.swIn(),'不會一出來又被吸進去');
+ g.F.x=q.out[0];g.F.y=q.out[1]+3;tick();ok(g.goTo(...q.door)&&walk()&&g.swIn()&&g.F.wins===3,'可以再進去，場數還在');g.swTravel('town',16,24);ok(g.F.map==='town'&&!$('#fv').classList.contains('dun'),'從裡面直接回城也正常');g.swTravel('gear',q.door[0],q.door[1]+6);ok(!g.swIn()&&g.F.mons.every(m=>!(g.swBit('gear',m.x,m.y)&8)),'再回來是外面的怪');
+ // 每一座都進得去、打得到、出得來
+ {const bad=[];g.PARTY=[];for(const id of RING){g.enterWorld(id);g.closeDlg();g.clearTimers();g.F.calm=1e15;const k=SW.dg[id];g.swTravel(id,k.door[0],k.door[1]+3);g.swDive(1);g.F.mons.length=0;g.F.wins=3;const a=g.swIn()&&g.goTo(k.o[0]+18,k.o[1]+9)&&walk(),b=a&&g.goTo(...k.exit)&&walk()&&!g.swIn();if(!a||!b)bad.push(id)}ok(!bad.length,'十一座都能從門口走到頭目房再走出來 '+bad)}
+ // 裡面遇敵、回來還在裡面；倒下回城
+ w.Date.now=real;g.S.grade=5;g.enterWorld('tide');g.closeDlg();g.swTravel('tide',...SW.dg.tide.out);g.swDive(1);await sleep(20);const m=g.F.mons[0];g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'裡面的怪碰到會開打');for(const f of g.tFoes())f.hp=0;g.tacWin();ok(!/北邊/.test($('#panel').textContent),'結算文字沒有再寫北邊');click($('#nx'));g.closeDlg();ok(g.swIn()&&$('#fv').classList.contains('dun')&&g.F.wins===1,'打完還在地下城裡');
+ // 光影
+ {const l=g.swLit('tide');ok(l.l.length>=6&&/^#/.test(l.dark),'裡面有 '+l.l.length+' 處光源，其他地方是暗的')}
+ g.S.calm=1;d.documentElement.classList.add('calm');g.swTravel('tide',...SW.dg.tide.out);g.swDive(1);ok(g.swIn()&&!$('.iris'),'減少動態：直接切換，不播轉場');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== fuse =====（fx）交界融合怪：只在交界附近隨機出現、每次弱點不同、出手前挑題目、加卡牌強化、答錯、招式和攻擊卡也走同一套、獎勵。不需要 canvas
+SECTIONS['fuse']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
+const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+(async()=>{
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];const SW=g.SW,RING=SW.ring;
+ ok(Object.keys(g.FUSE.mon).length===11&&RING.every((a,i)=>g.fuseKey(a,RING[(i+1)%11])),'十一條交界各有一隻融合怪：'+Object.values(g.FUSE.mon).map(m=>m[0]).join('、'));
+ // 出現：交界附近才會、同時一隻、離開就消失
+ g.enterWorld('gear');g.closeDlg();g.clearTimers();const go=(id,nb)=>{const l=SW.bc[id].filter(([x,y])=>SW.ids[SW.P[(y+g.SWP[id].oy)*SW.W+x+g.SWP[id].ox]]===nb&&!g.swObj(id,x,y));const c=l[l.length>>1];g.swTravel(id,...c);g.closeDlg();g.F.calm=1e15};
+ const real=w.Date.now;let T=real();w.Date.now=()=>T;const spin=n=>{for(let i=0;i<n;i++){T+=700;g.fuseTick()}},fx=()=>[...SW.near].flatMap(z=>((z===g.F.map?g.F:g.SWS[z])||{mons:[]}).mons).filter(m=>m.fx);
+ {const c=SW.wild.gear[0].slice().sort((a,b)=>g.swNear('gear',...b).d-g.swNear('gear',...a).d)[0];g.swTravel('gear',...c);SW.fxAt=0;spin(80);ok(!fx().length,'離交界遠的地方不會出現（離 '+g.swNear('gear',...c).d+' 格）')}
+ go('gear','tech');SW.fxAt=0;spin(3);ok(!fx().length,'剛走近不會馬上跳出來');spin(80);ok(fx().length===1,'在交界附近待一下，會隨機冒出一隻，而且只有一隻');const m=fx()[0];ok(m&&g.isBand(m.x,m.y)&&m.f.fx.key==='gear+tech'&&Math.hypot(m.x-g.F.x,m.y-g.F.y)>=4,'站在齒輪界和機巧界的交界帶上：'+m.f.name);
+ g.drawMons();ok($$('.ac.fus').length===1&&/融合・/.test($('.ac.fus').textContent)&&/Lv \d+/.test($('.ac.fus').textContent),'地圖上看得到：'+$('.ac.fus').textContent);ok(m.f.lv===g.lvxFuse('gear','tech',m.x,m.y),'等級照站的地方（Lv '+m.f.lv+'）');
+ {const p0=[m.x,m.y];for(let i=0;i<40;i++){T+=700;g.monTick()}ok(g.isBand(m.x,m.y),'走來走去都不會離開交界帶 '+p0+' → '+[m.x,m.y])}
+ g.swTravel('gear',...SW.dg.gear.out);g.F.x-=0;spin(2);ok(!fx().length||Math.hypot(m.x-g.F.x,m.y-g.F.y)<=g.FUSE.life,'走遠了就會消失');
+ {const bad=[];for(const [i,a] of RING.entries()){const b=RING[(i+1)%11];go(a,b);g.F.mons=g.F.mons.filter(x=>!x.fx);const s=g.fuseSpawn(b);if(!s||s.f.art==null||s.f.need<3)bad.push(a+b);else g.F.mons=g.F.mons.filter(x=>x!==s)}ok(!bad.length,'十一條交界都放得出來 '+bad)}
+ w.Date.now=real;
+ // 開打
+ g.S.lv=5;g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};go('gear','tech');const s=g.fuseSpawn('tech');g.F.calm=0;g.F.x=s.x;g.F.y=s.y;g.engage(s);ok(await waitFor(()=>$('#tgrid')),'碰到就開打');ok(/弱點都不一樣/.test($('#panel').textContent)&&$('#panel').textContent.includes(s.f.say),'開場白說明怎麼打');
+ const turn=async()=>{const r=await waitFor(()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const me=g.tHero(),f=g.tFoes()[0];if(f){me.hp=me.max;me.x=6;me.y=6;f.x=7;f.y=6}return r};
+ const open=()=>{const f=g.tFoes()[0];g.tacAsk(f,null,null)};
+ ok(await turn(),'輪到主角');open();const Tt=g.B.tac;ok(!g.B.q&&$$('.fxb').length===3,'出手前先跳出三個弱點讓你挑：'+$$('.fxb b').map(e=>e.textContent).join('、'));
+ {const l=Tt.fxq.list;ok(l[0].w==='gear'&&l[1].w==='tech'&&new Set(l.map(x=>x.uid)).size===3&&l[2].deep&&l[2].k>l[0].k&&l[0].k!==l[1].k,'兩界各一個、再加一個比較難但威力最大的（'+l.map(x=>'×'+x.k).join('、')+'）')}
+ ok($('#fxgo').disabled,'還沒挑之前不能出招');const n0=$$('.fxb b').map(e=>e.textContent).join();click($('#tback'));open();ok($$('.fxb b').map(e=>e.textContent).join()===n0,'返回再打開，弱點不會變，不能重抽');
+ // 挑題目、加卡
+ Tt.ce=3;Tt.hand=['g_tick','g_grid','g_scale'];g.tacRender();const x0=()=>+($('#fxgo').textContent.match(/×([\d.]+)/)||[])[1];click($('[data-fx="0"]'));const a0=x0();ok(!$('#fxgo').disabled&&a0===Tt.fxq.list[0].k,'挑好會寫威力 ×'+a0);click($('[data-fxc="g_tick"]'));const a1=x0();ok(a1>a0,'加一張卡威力變大 ×'+a1);click($('[data-fxc="g_scale"]'));const a2=x0();ok(a2>a1&&$('[data-fxc="g_grid"]').disabled,'可以加兩張 ×'+a2+'，加滿或卡能不夠就不能再加');
+ ok($('[data-fx="0"]').getAttribute('aria-checked')==='true'&&$('[data-fxc="g_tick"]').getAttribute('aria-pressed')==='true','選到的有標示');click($('[data-fx="1"]'));ok(x0()<a2||Tt.fxq.list[1].k>Tt.fxq.list[0].k,'卡牌和題目同一界，加成比較多');click($('[data-fx="0"]'));
+ const f=g.tFoes()[0],hp0=f.hp;g.tHero().hp=20;click($('#fxgo'));ok(g.B.q&&g.B.q.uid===Tt.fxq.list[0].uid&&Tt.ce===0,'按下去就出挑的那一題（'+g.B.q.uname+'），卡能花掉');ok(!!$('#tduel'),'對峙畫面照舊');
+ g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);const hit=hp0-f.hp;ok(hit===Math.max(1,Math.round(g.MON.hit*g.atkMul()*a2*(1)))||Math.abs(hit-g.MON.hit*g.atkMul()*a2)<=1,'答對，傷害乘上威力（−'+hit+'）');ok(!Tt.hand.includes('g_tick')&&!Tt.hand.includes('g_scale')&&g.tHero().hp>20,'卡用掉了，補血卡順便補血');
+ // 下一次弱點不同
+ {const seen=[Tt.fxLast.join()];let same=0;for(let i=0;i<6;i++){f.hp=f.max;Tt.fxq=null;const l=g.fuseTopics(f.f);if(l.some(x=>Tt.fxLast.includes(x.uid)))same++;seen.push(l.map(x=>x.uid).join());Tt.fxLast=l.map(x=>x.uid)}ok(!same&&new Set(seen).size>=5,'每次攻擊的弱點都換新的（連看 6 次，沒有和上一次重複）')}
+ // 答錯
+ await turn();Tt.ce=2;Tt.hand=['g_grid'];Tt.turn=g.tHero();open();click($('[data-fx="2"]'));click($('[data-fxc="g_grid"]'));click($('#fxgo'));const h1=f.hp;g.tacResolve(false,false);ok(f.hp===h1&&Tt.hand.includes('g_grid')&&Tt.ce===0,'答錯打不中，卡還在手上，卡能用掉');
+ // 招式、攻擊卡也先挑弱點
+ g.S.school='gear';g.S.sk={'gear:0':{lv:1,xp:0}};await turn();Tt.turn=g.tHero();const sk=g.mySkills&&g.mySkills()[0];if(sk){const mp=g.B.mp;g.tacAsk(f,sk,null);ok($$('.fxb').length===3&&g.B.mp===mp,'用招式也先挑弱點，這時還沒扣靈力');click($('#tback'));g.B.tac.mode='menu'}
+ Tt.ce=3;Tt.hand=['g_tick','g_grid'];Tt.turn=g.tHero();g.tacAsk(f,null,g.cardOf('g_tick'));ok($$('.fxb').length===3&&!$('[data-fxc="g_tick"]')&&!!$('[data-fxc="g_grid"]'),'配攻擊卡打，再加別的卡強化');click($('[data-fx="1"]'));click($('#fxgo'));ok(g.B.ctx.card&&g.B.ctx.fxm>=1.2&&g.B.q.uid===Tt.fxq.list[1].uid,'題目是挑的弱點，不是卡片上的單元');f.hp=f.max;const h2=f.hp;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);ok(f.hp<h2,'攻擊卡也打得到（−'+(h2-f.hp)+'）');
+ {const me=g.tHero();Tt.turn=me;Tt.ce=3;g.tacAsk(me,null,g.cardOf('g_grid'));ok(g.B.q&&!$('.fxl'),'對自己用的輔助卡照舊');g.tacResolve(true,false)}
+ // 不能收服、打贏的獎勵
+ f.hp=1;ok(!g.capTgt||!g.capTgt(),'融合怪不能收服');const mat=JSON.stringify([g.S.mat.gear||0,g.S.mat.tech||0]),mon=s;f.hp=0;g.tacWin();ok((g.S.mat.gear||0)+(g.S.mat.tech||0)>=JSON.parse(mat).reduce((a,b)=>a+b)+4,'打贏拿到兩界的素材');ok(!!(g.S.mdex||{})[s.f.name],'記進圖鑑');click($('#nx'));g.closeDlg();ok(!g.F.mons.includes(mon),'地圖上那隻不見了');
+ g.show('dex');{const t=($('#app')||{}).textContent||'';ok(/交界融合怪/.test(t)&&t.includes(s.f.name),'圖鑑有融合怪那一區 '+t.slice(0,60))}
+ // 小三：還沒開放的界不會冒出來
+ g.S.grade=3;g.show('map');g.closeDlg();g.enterWorld('gear');g.closeDlg();g.clearTimers();const lk=g.SWP.gear.nb.filter(z=>g.swLocked(z));ok(true,'小三齒輪界旁邊還沒開放的：'+(lk.join('、')||'沒有'));for(const z of lk){go('gear',z);SW.fxAt=0;let t=real();w.Date.now=()=>t;for(let i=0;i<60;i++){t+=700;g.fuseTick()}w.Date.now=real;ok(!g.F.mons.some(x=>x.fx),'隔壁還沒開放，不會冒出融合怪')}
+  ok(!JSON.stringify(g.S).includes('data:image'),'存檔裡沒有塞進內嵌的圖');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
@@ -2907,7 +3009,7 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  ok(HX.on===1&&HX.body===1&&/canvas class="spr"/.test(g.hxFig('assets/h2_r.png'))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設打開');HX.body=0;ok(!/canvas class="spr"/.test(g.hxFig('assets/h2_r.png')),'關掉就用回原本的圖');HX.body=1;
  // 慣用手：預設左手；選右手時走路、站姿、出招都換成右手那一套，隊友不變
  for(const k of ['h1','h2','h3','h4'])for(const q of ['f','f2','b','l','r','cast'])ok(fs.existsSync(DIR+'assets/'+k+'m_'+q+'.png'),k+'m_'+q+' 右手的圖');
- g.S.grade=5;ok(g.S.hand==='L'&&g.meSrc('r')==='assets/h2_r.png','慣用手預設左手');g.settings();$('#hnd [data-v="R"]').click();ok(g.S.hand==='R'&&g.meSrc('r')==='assets/h2m_r.png'&&$('#hnd [data-v="R"]').getAttribute('aria-pressed')==='true'&&g.hxFig(g.meSrc('r')).includes('data-spr="h2m_r"'),'設定頁選右手，換成右手的圖和動作');g.S.grade=7;ok(g.sprKey(g.meSrc('r'))==='h3m_r','國中也有右手的動作');g.S.grade=1;ok(g.meSrc('f')==='assets/h1m_f.png'&&!g.sprKey(g.meSrc('r')),'小一二右手先用整張圖');g.S.grade=5;$('#hnd [data-v="L"]').click();ok(g.meSrc('b')==='assets/h2_b.png','選回左手');
+ g.S.grade=5;ok(g.S.hand==='L'&&g.meSrc('r')==='assets/h2_r.png','慣用手預設左手');g.settings();$('#hnd [data-v="R"]').click();ok(g.S.hand==='R'&&g.meSrc('r')==='assets/h2m_r.png'&&$('#hnd [data-v="R"]').getAttribute('aria-pressed')==='true'&&g.hxFig(g.meSrc('r')).includes('data-spr="h2m_r"'),'設定頁選右手，換成右手的圖和動作');g.S.grade=7;ok(g.sprKey(g.meSrc('r'))==='h3m_r','國中也有右手的動作');g.S.grade=1;ok(g.meSrc('f')==='assets/h1m_f.png'&&g.sprKey(g.meSrc('r'))==='h1m_r','小一二也有右手的動作');g.S.grade=5;$('#hnd [data-v="L"]').click();ok(g.meSrc('b')==='assets/h2_b.png','選回左手');
  // 招式表
  const all=[];for(const [sid,sc] of Object.entries(g.SCHOOLS))sc.skills.forEach((s,i)=>all.push({...s,sid,i,lv:1}));
  ok(all.length===55&&all.every(s=>g.hxM(s)&&g.MAGIC.HERO.find(h=>h.sk.includes(g.hxM(s))).name===g.SCHOOLS[s.sid].name),'十一派 55 招都對得到特效 '+all.filter(s=>!g.hxM(s)).map(s=>s.n));
@@ -2921,7 +3023,7 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
  ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
  const T=g.B.tac,me=g.tHero(),al=T.units.filter(u=>u.side==='ally'),f0=g.tFoes()[0],IDS=['gear_robot','gear_screw','gear_half','tide_crab'],at=[[1,0],[2,0],[2,1],[8,0]];
- const foes=IDS.map((id,i)=>({...f0,id:'hx'+i,name:'怪'+i,f:{...f0.f,src:'assets/'+id+'.png',boss:false,elite:false,trial:0,ward:0,wardDone:1,weakUid:'',fl:''},_spr:null}));
+ const foes=IDS.map((id,i)=>({...f0,id:'hx'+i,name:'怪'+i,f:{...f0.f,src:g.A(id),boss:false,elite:false,trial:0,ward:0,wardDone:1,weakUid:'',fl:''},_spr:null}));
  const set=(n=4,flip=0,team=0)=>{T.units=[me,...al.slice(0,team),...foes.slice(0,n)];me.x=10;me.y=12;me.hp=50;me.max=200;me.shield=0;me._spr=null;foes.forEach((u,i)=>{u.hp=u.max=900;u._spr=null;u.f.elite=false;u.f.ward=0;[u.x,u.y]=[me.x+at[i][0]*(flip?-1:1),me.y+at[i][1]]});al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x-4,me.y],[me.x-2,me.y+3]][i];v.hp=100;v.max=200;v.shield=0;v._spr=null});g.B.q=null;T.over=0;T.hand=null;T.card=null;T.turn=me;T.mode='menu';T.pops=[];T.boost=0;g.B.mp=99;g.tacRender()};
  const Q=good=>{g.B.q={t:'c',a:0,ch:['對','錯'],q:'題',uid:'zz',uname:'題',hint:0,sig:'z',t0:Date.now()-60000,ex:''};g.judge(good?0:1)},go=()=>$('#go').onclick();
  const cast=(s,t,good=true)=>{g.tacAsk(t,s);Q(good)},lost=()=>foes.map(u=>900-u.hp),hc=()=>$('#tduel .dme canvas.spr'),clip=(id,n)=>g.SPR[id].clips[n],fr=cv=>parseInt(cv&&cv._f),inC=(f,c)=>f>=c.from&&f<c.from+c.n;
@@ -2952,7 +3054,7 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  g.S.hand='R';set();cast(byTo('one')[0],foes[0]);{const c=$('#tduel .dme canvas.spr[data-spr="h2m_r"]');ok(!!c&&g.hxP&&g.hxP.tip===HX.tip.h2m_r.melee&&g.hxP.raw===g.SPR.h2m_r.raw&&await waitFor(()=>inC(fr(c),clip('h2m_r','melee')),900),'右手出招：動作和特效的位置都用右手的')}go();await waitFor(()=>!g.hxP,2500);g.S.hand='L';
  set();cast(byTo('one')[0],foes[0]);ok(Math.abs(g.hxP.rate-(g.MGC.speed[g.S.bspd]||1)*1.3)<1e-9,'出招快 30%');go();await waitFor(()=>!g.hxP,2500);
  g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="h3_r"]')),clip('h3_r','melee')),2500),'國中造型也有動作');
- g.S.grade=1;set();cast(byTo('one')[1],foes[0]);ok(!hc()&&!!g.hxP&&$$('.hxc').length===2,'還沒有動作圖的造型：照舊用整張圖，特效照樣播');g.S.grade=5;
+ for(const [gr,k] of [[1,'h1'],[10,'h4']])for(const hd of ['L','R']){g.S.grade=gr;g.S.hand=hd;const key=k+(hd==='R'?'m':'')+'_r',r=g.SPR[key];ok(g.sprKey(g.meSrc('r'))===key&&['idle','melee','shoot','guard','heal','area','hurt'].every(c=>r.clips[c])&&g.HX.tip[key],key+' 有七種動作和法杖位置');set();cast(byTo('one')[1],foes[0]);ok(!!hc()&&!!g.hxP,key+' 出招有動作也有特效')}g.S.hand='L';g.S.grade=5;
  go();await waitFor(()=>!g.hxP,2500);const S2=byTo('all')[2],S3=byTo('all')[0];d.documentElement.classList.add('calm');set();cast(S2,foes[0]);ok(!g.hxP&&!$$('.hxc').length&&lost().every(x=>x>0),'減少動態：直接打中，不播特效');set(2,0,1);g.tacAsk(me,byTo('guard')[0]);Q(true);ok(!g.hxP&&me.shield===12,'減少動態：守護照樣有用');d.documentElement.classList.remove('calm');
  HX.on=0;set();cast(S3,foes[0]);ok(!g.hxP&&lost()[0]>0&&!lost()[3],'關掉開關，回到原本的樣子');HX.on=1;
  // 身體動作關著：小五、國一放招都看得到特效，人物照舊
@@ -2967,7 +3069,7 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam'];
+const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam','dungeon','fuse'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});

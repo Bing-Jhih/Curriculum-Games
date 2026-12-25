@@ -21,6 +21,8 @@ def tint(im, c):
     return Image.blend(im, Image.new('RGB', im.size, c[:3]), c[3])
 
 def old(w):
+    if w.startswith('d_'):
+        return old(w[2:])
     if w in ('town', 'gear', 'tide'):
         a, b, c, d = tile('t_grass'), tile('t_grass2'), tile('t_cobble'), tile('t_cobble2')
         p = tile('t_sand')
@@ -32,7 +34,8 @@ def old(w):
     return dict(a=a, b=b, p=p, c=c, d=d, w=tile(WATER.get(w, 't_water')), s=tile('t_soil'))
 
 def new(w):
-    f, pos = os.path.join(A, 'sea', w, 'atlas.png'), ATLAS.get(w, {})
+    z = w[2:] if w.startswith('d_') else w  # 地下城的地磚併在那一界的合圖裡
+    f, pos = os.path.join(A, 'sea', z, 'atlas.png'), ATLAS.get(z, {})
     if not os.path.exists(f) or f'g_{w}_a' not in pos:
         return None
     t, im = old(w), Image.open(f).convert('RGB')
@@ -46,7 +49,9 @@ m = re.search(r'const SEA_ATLAS=(\{.*?\n?\});', h, re.S)
 ATLAS = json.loads(re.sub(r',\s*\}', '}', m.group(1)))
 
 lines = []
-for w in WORLDS:
+for w in WORLDS + ['d_' + k for k in WORLDS[1:]]:  # d_<界> 是地下城，還沒畫的界不放，遊戲會先用那一界的地磚
+    if w.startswith('d_') and f'g_{w}_a' not in ATLAS.get(w[2:], {}):
+        continue
     t = new(w) or old(w)
     s = Image.new('RGB', (48 * len(KEYS), 48))
     for i, k in enumerate(KEYS):
