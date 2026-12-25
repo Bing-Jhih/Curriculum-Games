@@ -1,0 +1,30 @@
+{
+ "name": "fz_mammoth",
+ "subject": "a massive mammoth made of layered rock, full body, head lowered to charge",
+ "identity": "a heavy woolly mammoth whose whole body is sedimentary rock, like a cliff that learned to walk. BODY: high shoulder hump and a back that slopes down to the rear; clear horizontal rock beds of uneven thickness that follow the form, some thin, some thick, in sandstone buff, ochre brown, rust red, slate grey and pale limestone; hard beds stick out as ledges, soft beds are worn back into grooves; the ledges are broken into blocks with flat faces, sharp corners, cracks and missing chips. COAT: instead of fur, overlapping rows of hanging pointed stone slabs along the flanks, belly, cheeks and upper legs, long and shaggy in outline, each slab a separate piece. BACK: a mountain ridge of clear teal quartz crystals of many sizes growing out of rubble and cracked rock, the tallest above the shoulders, each with flat facets and one bright edge. SIDE: two spiral ammonite fossils half buried in the rock. HEAD: domed forehead with a jagged tuft of stone slabs, a heavy dark brow ledge over a narrow slanted glowing amber eye, ragged ears like thin broken flagstones, a thick trunk made of stacked rock rings that curls forward at the tip. TUSKS: two long curved fossil-ivory tusks sweeping forward and up, with fine cracks and growth rings, set in dark rock sockets. FEET: broad rocky pillars with thick stone toenails. A little moss only on upward-facing ledges",
+ "pose": "charging stance: head down, tusks pointing forward, one front leg raised to stamp",
+ "recap": "massive mammoth of layered rock with hanging stone slabs for fur, a ridge of teal crystals on its back and long cracked ivory tusks",
+ "opaque_parts": "the crystals, the tusks and the moss",
+ "schema": "generate2dsprite.master_spec.v1",
+ "facing": "left",
+ "facing_parts": "head, eye and chest",
+ "class": "boss",
+ "finish": "hibit",
+ "key": "magenta",
+ "genre": "a turn-based fantasy RPG",
+ "pronoun": "it",
+ "identity_ref": {
+  "path": "fz_mammoth_ref.png",
+  "what": "a rough 3D blockout of our own original monster",
+  "copy": "the pose, the camera angle, the silhouette, the proportions and where each part sits"
+ },
+ "extra_bans": [
+  "cute proportions",
+  "big round eyes",
+  "friendly expression",
+  "blood or gore",
+  "smooth plastic or clay surfaces",
+  "known game, film or cartoon characters"
+ ],
+ "extra": "Use the FIRST image only for composition: repaint every surface as finished art with much finer stone detail than the blockout. Build the rock from many small flat planes with crisp highlights on the edges and dark cracks between them, so that it reads as real broken stone at a small size. Keep the biggest shapes simple and clear, put the finest detail on the head, the front legs and the back, and leave calmer areas between them. The mood is fierce and about to attack."
+}

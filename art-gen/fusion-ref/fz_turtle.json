@@ -1,0 +1,30 @@
+{
+ "name": "fz_turtle",
+ "subject": "a huge armoured snapping turtle built from ancient stone tablets, full body, crouching to strike",
+ "identity": "a wild, dangerous alligator-snapping-turtle body with a broken stone monument growing out of its back. SHELL: about a dozen separate thick slabs of dark blue-grey slate, each one a different size and tilted a little differently, with flat chiselled faces, sharp broken edges, chipped corners and hairline cracks; deep gaps between the slabs, with cyan light shining up from inside the gaps so it is brightest at the bottom and the slab edges stay dark; a rim of small square blocks and blunt stone spikes. BACK: three upright weathered stone tablets of different heights, the middle one tallest, their tops snapped off at uneven angles; each tablet has two or three invented square symbols carved INTO the stone, glowing cyan at the bottom of the cut with a dark edge around each stroke (made-up symbols, no real letters or numbers). Moss and lichen only on top faces and in corners, a few strands hanging from the rim, loose rubble between the tablets. HEAD: low and pushed forward, heavy stone brow ridge pressing down on a narrow slanted glowing cyan eye with a thin dark slit, a hooked bone-coloured beak, jaws open with uneven fangs, dark red mouth. SKIN: thick overlapping grey-green reptile scales, larger on the legs, deep folds on the neck. LEGS: wide, bent and muscular, elbows out, a cracked slate plate and one spike on each knee, broad feet whose toes run naturally into long curved bone claws. TAIL: short, with a row of stone spikes",
+ "pose": "attack stance: weight on the front legs, head low and forward, jaws open, claws digging into the ground",
+ "recap": "huge snapping turtle with a shell of cracked slate slabs, three broken glowing stone tablets on its back and grey-green scaly legs",
+ "opaque_parts": "the glowing cracks, the carved symbols and the moss",
+ "schema": "generate2dsprite.master_spec.v1",
+ "facing": "left",
+ "facing_parts": "head, eye and chest",
+ "class": "boss",
+ "finish": "hibit",
+ "key": "magenta",
+ "genre": "a turn-based fantasy RPG",
+ "pronoun": "it",
+ "identity_ref": {
+  "path": "fz_turtle_ref.png",
+  "what": "a rough 3D blockout of our own original monster",
+  "copy": "the pose, the camera angle, the silhouette, the proportions and where each part sits"
+ },
+ "extra_bans": [
+  "cute proportions",
+  "big round eyes",
+  "friendly expression",
+  "blood or gore",
+  "smooth plastic or clay surfaces",
+  "known game, film or cartoon characters"
+ ],
+ "extra": "Use the FIRST image only for composition: repaint every surface as finished art with much finer stone detail than the blockout. Build the rock from many small flat planes with crisp highlights on the edges and dark cracks between them, so that it reads as real broken stone at a small size. Keep the biggest shapes simple and clear, put the finest detail on the head, the front legs and the back, and leave calmer areas between them. The mood is fierce and about to attack."
+}
