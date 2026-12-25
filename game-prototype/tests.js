@@ -2903,14 +2903,17 @@ let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+
 const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;const HX=g.HX,TO=['one','many','guard','heal','all'];
- // 身體動作先關著：人物照舊，招式特效照樣播；打開以後才換成動作圖（下面都打開來測）
- ok(HX.on===1&&HX.body===0&&!/canvas class="spr"/.test(g.hxFig('assets/h2_r.png'))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設關著，怪物的動作不受影響');HX.body=1;ok(/canvas class="spr/.test(g.hxFig('assets/h2_r.png')),'打開以後主角改用動作圖');
+ // 身體動作打開（12-25h）：小三到小六、國中的主角用動作圖；關掉就回到原本的圖，招式特效照樣播
+ ok(HX.on===1&&HX.body===1&&/canvas class="spr"/.test(g.hxFig('assets/h2_r.png'))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設打開');HX.body=0;ok(!/canvas class="spr"/.test(g.hxFig('assets/h2_r.png')),'關掉就用回原本的圖');HX.body=1;
+ // 慣用手：預設左手；選右手時走路、站姿、出招都換成右手那一套，隊友不變
+ for(const k of ['h1','h2','h3','h4'])for(const q of ['f','f2','b','l','r','cast'])ok(fs.existsSync(DIR+'assets/'+k+'m_'+q+'.png'),k+'m_'+q+' 右手的圖');
+ g.S.grade=5;ok(g.S.hand==='L'&&g.meSrc('r')==='assets/h2_r.png','慣用手預設左手');g.settings();$('#hnd [data-v="R"]').click();ok(g.S.hand==='R'&&g.meSrc('r')==='assets/h2m_r.png'&&$('#hnd [data-v="R"]').getAttribute('aria-pressed')==='true'&&g.hxFig(g.meSrc('r')).includes('data-spr="h2m_r"'),'設定頁選右手，換成右手的圖和動作');g.S.grade=7;ok(g.sprKey(g.meSrc('r'))==='h3m_r','國中也有右手的動作');g.S.grade=1;ok(g.meSrc('f')==='assets/h1m_f.png'&&!g.sprKey(g.meSrc('r')),'小一二右手先用整張圖');g.S.grade=5;$('#hnd [data-v="L"]').click();ok(g.meSrc('b')==='assets/h2_b.png','選回左手');
  // 招式表
  const all=[];for(const [sid,sc] of Object.entries(g.SCHOOLS))sc.skills.forEach((s,i)=>all.push({...s,sid,i,lv:1}));
  ok(all.length===55&&all.every(s=>g.hxM(s)&&g.MAGIC.HERO.find(h=>h.sk.includes(g.hxM(s))).name===g.SCHOOLS[s.sid].name),'十一派 55 招都對得到特效 '+all.filter(s=>!g.hxM(s)).map(s=>s.n));
  ok(all.every(s=>{const t=g.hxM(s).to;return s.t==='guard'?t==='guard':s.t==='heal'?t==='heal':s.t==='area'?t==='all':t==='one'||t==='many'}),'種類和遊戲裡的一樣');
  for(const sid in g.SCHOOLS){const L=all.filter(s=>s.sid===sid);ok(TO.every(k=>L.filter(s=>g.hxM(s).to===k).length===1),g.SCHOOLS[sid].name+'：'+L.map(s=>s.n+'（'+g.hxKind(s)+'）').join('、'))}
- for(const id of ['h2_r','h3_r']){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),n=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(n/R.cols)*R.cell[1]&&Object.values(HX.tip[id]).every(L=>L.length===24),id+' 動作圖切得剛好，每格都有法杖位置')}
+ for(const id of ['h2_r','h3_r','h2m_r','h3m_r']){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),n=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(n/R.cols)*R.cell[1]&&Object.values(HX.tip[id]).every(L=>L.length===24),id+' 動作圖切得剛好，每格都有法杖位置')}
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,0);
   for(const s of g.MAGIC.HERO)for(const m of s.sk)for(const v of [1,77,4321])for(const tx of [160,-160]){const a={v,cx:40,cy:-90,sx:60,sy:-80,cx2:0,cy2:0,sx2:0,sy2:0,tx,ty:-74,gy:0,mgy:0,mx:0,rw:90,rh:150};for(const t of [.2,.5,.75,m.hit+.05,1.2]){now=0;m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(m.name+t)}}ok(!bad.length,'每招往左往右都畫得出來 '+bad.slice(0,4))}
  // 開戰
@@ -2946,6 +2949,8 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  set(2,1);g.DUEL.on=0;cast(byTo('one')[0],foes[0]);ok(g.hxP&&g.hxP.map&&g.hxP.flip&&me._spr.flip&&g.hxP.pos[0][0]<0,'敵人在左邊：主角翻面往左打');await waitFor(()=>!g.hxP,2500);g.DUEL.on=1;
  // 普通攻擊、國中造型、沒有動作圖的造型、減少動態、關掉
  set();g.tacAsk(foes[0],null);Q(true);ok(!g.hxP&&await waitFor(()=>inC(fr(hc()),clip('h2_r','melee')),900),'普通攻擊也會揮杖');
+ g.S.hand='R';set();cast(byTo('one')[0],foes[0]);{const c=$('#tduel .dme canvas.spr[data-spr="h2m_r"]');ok(!!c&&g.hxP&&g.hxP.tip===HX.tip.h2m_r.melee&&g.hxP.raw===g.SPR.h2m_r.raw&&await waitFor(()=>inC(fr(c),clip('h2m_r','melee')),900),'右手出招：動作和特效的位置都用右手的')}go();await waitFor(()=>!g.hxP,2500);g.S.hand='L';
+ set();cast(byTo('one')[0],foes[0]);ok(Math.abs(g.hxP.rate-(g.MGC.speed[g.S.bspd]||1)*1.3)<1e-9,'出招快 30%');go();await waitFor(()=>!g.hxP,2500);
  g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="h3_r"]')),clip('h3_r','melee')),2500),'國中造型也有動作');
  g.S.grade=1;set();cast(byTo('one')[1],foes[0]);ok(!hc()&&!!g.hxP&&$$('.hxc').length===2,'還沒有動作圖的造型：照舊用整張圖，特效照樣播');g.S.grade=5;
  go();await waitFor(()=>!g.hxP,2500);const S2=byTo('all')[2],S3=byTo('all')[0];d.documentElement.classList.add('calm');set();cast(S2,foes[0]);ok(!g.hxP&&!$$('.hxc').length&&lost().every(x=>x>0),'減少動態：直接打中，不播特效');set(2,0,1);g.tacAsk(me,byTo('guard')[0]);Q(true);ok(!g.hxP&&me.shield===12,'減少動態：守護照樣有用');d.documentElement.classList.remove('calm');
