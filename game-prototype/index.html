@@ -3352,7 +3352,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-25b';
+const BUILD='12-25c';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -3705,7 +3705,11 @@ const SPR={on:1,
  gear_robot:{raw:[147,180],cell:[290,186],cols:8,w:315,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20}}},
  gear_screw:{raw:[155,120],cell:[265,180],cols:8,w:265,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
  gear_half:{raw:[121,173],cell:[257,205],cols:8,w:257,h:205,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
- gear_shadow:{raw:[130,179],cell:[268,184],cols:8,w:268,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:31,fps:20}}}
+ gear_shadow:{raw:[130,179],cell:[268,184],cols:8,w:268,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:31,fps:20}}},
+ tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:20}}},
+ tide_crab:{raw:[141,138],cell:[253,149],cols:8,w:253,h:149,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}},
+ tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:27,fps:20}}},
+ tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20}}}
 };
 const sprImg={};
 function sprKey(src){const m=/assets\/([^\/]+)\.png$/.exec(src||'');return SPR.on&&m&&m[1]!=='on'&&SPR[m[1]]?m[1]:null}
