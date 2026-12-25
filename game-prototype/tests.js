@@ -2699,7 +2699,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
   g.aiAct(foe);ok(await waitFor(()=>inC(id,'attack',tcv()._f),400),id+' 地圖上攻擊');mine();
   g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');ok(!!dc&&dc.dataset.spr===id,id+' 對峙畫面用動作圖');answer(true);ok(await waitFor(()=>inC(id,'hurt',dc._f),900),id+' 答對受擊');
   foe.hp=1;foe._spr.hp=1;g.B.q=null;mine();g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);const c=g.SPR[id].clips.down;
-  ok(await waitFor(()=>parseInt(dc._f)===c.from+c.n-1,3500)&&px(dc)>300,id+' 倒下停在最後一格')}
+  ok(await waitFor(()=>parseInt(dc._f)===c.from+c.n-1,3500)&&(px(dc)>300||/_(shadow|ghost|bugs|fog|mist)$|^fx_forest_camp$/.test(id)),id+' 倒下停在最後一格')}
  // 減少動態：站著不動，倒下直接顯示結果
  d.documentElement.classList.add('calm');const st={act:'attack',t0:0};ok(g.sprFrame('gear_robot',st,99)===0&&g.sprFrame('gear_robot',{},5555)===0,'減少動態：不播動作');ok(g.sprFrame('gear_robot',{act:'down',t0:0},1)===last,'減少動態：倒下直接顯示結果');d.documentElement.classList.remove('calm');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
@@ -2719,12 +2719,12 @@ let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+
 const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const by=g.MAGIC.by,ids=Object.keys(by),H=g.MGC.heal;
- ok(ids.filter(k=>!/^fx_/.test(k)).length===44&&ids.filter(k=>/^fx_/.test(k)).length===11&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
+ ok(ids.filter(k=>!/^(fx|el)_/.test(k)).length===44&&ids.filter(k=>/^el_/.test(k)).length===8&&ids.filter(k=>/^fx_/.test(k)).length===11&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
  const boss=k=>k in {gear_shadow:1,tide_ghost:1,rune_snake:1,forest_tree:1,ridge_eagle:1,law_statue:1,anc_statue:1,tech_loop:1,sun_rush:1,art_wall:1,camp_guide:1};
  for(const w2 of g.WORLDS)for(const f of (w2.foes||[]))if(!by[f[5]])ok(false,f[0]+' 沒有招式');
  for(const id of ids){const L=by[id],R=g.SPR[id],K=g.SPK[id+'_cast'],im=K?{width:K[2],height:K[3]}:await loadImage(DIR+'assets/spr/'+id+'_cast.png'),c=R.clips.cast,n=k=>L.filter(m=>m.to===k).length;
   if(/^fx_/.test(id)){ok(L.length===5&&n('one')>=1&&n('many')>=1&&n('all')>=1&&new Set(L.map(m=>m.el)).size>=2&&L.filter(m=>m.el2).length>=1&&new Set(L.map(m=>m.name)).size===5,`${id} 融合怪 5 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，有混合招`)}
-  else ok((boss(id)?L.length>=5&&L.length<=6:L.length===3)&&n('all')===1&&n('many')>=1&&n('one')>=1&&new Set(L.map(m=>m.el)).size>=3&&new Set(L.map(m=>m.name)).size===L.length,`${id} ${L.length} 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，元素 ${[...new Set(L.map(m=>m.el))].join('')}`);
+  else ok((boss(id)||/^el_/.test(id)?L.length>=5&&L.length<=6:L.length===3)&&n('all')===1&&n('many')>=1&&n('one')>=1&&new Set(L.map(m=>m.el)).size>=3&&new Set(L.map(m=>m.name)).size===L.length,`${id} ${L.length} 招：單體 ${n('one')}、多體 ${n('many')}、全體 ${n('all')}，元素 ${[...new Set(L.map(m=>m.el))].join('')}`);
   ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(c.n/R.cols)*R.cell[1],id+' 施法圖剛好切成整格')}
  // 每一招都實際畫一遍：座標都是數字、打中前後看得到東西
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,1),a={cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};

@@ -4693,7 +4693,7 @@ function aiAct(u){
 // TLOGB：展開/收起指令鈕大約的高度（像素），戰鬥紀錄會排在它上面
 const TLOGB=40;
 // BUILD：這一版的代號，戰鬥標題列右邊小字和設定頁都看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-25i';
+const BUILD='12-25j';
 const POPC={hit:'#ffe14d',hurt:'#ff6b5e',heal:'#6dffa8',miss:'#ffffff',block:'#9fd8ff'},POPMS=1300;
 function tPop(u,txt,color){const T=B&&B.tac;if(!T||!TP)return;(T.pops||(T.pops=[])).push({x:u.x,y:u.y,txt,color,at:Date.now()});tPops();setTimeout(tPops,POPMS+50)}
 function tPops(){
@@ -5047,50 +5047,50 @@ function rigDraw(cv,now){
 // 施法動作（12-25d）另外放一張圖 assets/spr/<圖名>_cast.png，格子大小一樣；格號從 SPRX 起算，就會去拿那一張
 const SPRX=1000,SPRC={from:SPRX,n:24,fps:16};
 const SPR={on:1,
- gear_robot:{raw:[147,180],cell:[290,186],cols:8,w:315,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20},cast:SPRC}},
- gear_screw:{raw:[155,120],cell:[265,180],cols:8,w:265,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
- gear_half:{raw:[121,173],cell:[257,205],cols:8,w:257,h:205,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
- gear_shadow:{raw:[130,179],cell:[268,184],cols:8,w:268,h:184,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:31,fps:20},cast:SPRC}},
- tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:20},cast:SPRC}},
- tide_crab:{raw:[141,138],cell:[253,149],cols:8,w:253,h:149,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
- tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:27,fps:20},cast:SPRC}},
- tide_ghost:{raw:[175,186],cell:[283,202],cols:8,w:283,h:202,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:29,fps:20},cast:SPRC}},
- rune_drop:{raw:[167,143],cell:[231,171],cols:8,w:231,h:171,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
- rune_ink:{raw:[171,146],cell:[235,182],cols:8,w:235,h:182,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
- rune_moth:{raw:[201,145],cell:[331,176],cols:8,w:331,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
- rune_snake:{raw:[168,164],cell:[276,179],cols:8,w:276,h:179,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- forest_beetle:{raw:[198,142],cell:[288,212],cols:8,w:288,h:212,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- forest_fox:{raw:[168,166],cell:[272,195],cols:8,w:272,h:195,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- forest_tree:{raw:[204,199],cell:[262,215],cols:8,w:262,h:215,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- forest_vine:{raw:[136,171],cell:[246,185],cols:8,w:246,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
- ridge_beast:{raw:[205,160],cell:[323,174],cols:8,w:323,h:174,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- ridge_compass:{raw:[116,168],cell:[224,178],cols:8,w:224,h:178,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- ridge_eagle:{raw:[205,176],cell:[369,222],cols:8,w:369,h:222,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
- ridge_snake:{raw:[138,154],cell:[260,167],cols:8,w:260,h:167,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- law_cloak:{raw:[162,179],cell:[246,195],cols:8,w:246,h:195,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
- law_crow:{raw:[180,154],cell:[274,197],cols:8,w:274,h:197,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- law_paper:{raw:[163,156],cell:[275,180],cols:8,w:275,h:180,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- law_statue:{raw:[183,197],cell:[307,247],cols:8,w:307,h:247,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- anc_glass:{raw:[150,174],cell:[254,191],cols:8,w:254,h:191,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- anc_scribe:{raw:[152,155],cell:[302,191],cols:8,w:302,h:191,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- anc_shadow:{raw:[141,163],cell:[281,176],cols:8,w:281,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
- anc_statue:{raw:[194,196],cell:[296,228],cols:8,w:296,h:228,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- tech_bugs:{raw:[152,136],cell:[262,150],cols:8,w:262,h:150,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- tech_cat:{raw:[143,140],cell:[271,165],cols:8,w:271,h:165,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- tech_loop:{raw:[144,148],cell:[226,164],cols:8,w:226,h:164,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:21,fps:16},cast:SPRC}},
- tech_mouse:{raw:[158,116],cell:[306,165],cols:8,w:306,h:165,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- sun_fog:{raw:[152,125],cell:[246,144],cols:8,w:246,h:144,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:22,fps:16},cast:SPRC}},
- sun_germ:{raw:[146,145],cell:[248,172],cols:8,w:248,h:172,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
- sun_rush:{raw:[224,184],cell:[338,253],cols:8,w:338,h:253,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:23,fps:16},cast:SPRC}},
- sun_slime:{raw:[151,141],cell:[221,176],cols:8,w:221,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
- art_bat:{raw:[174,83],cell:[268,131],cols:8,w:268,h:131,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:20,fps:16},cast:SPRC}},
- art_ghost:{raw:[113,149],cell:[217,162],cols:8,w:217,h:162,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
- art_paint:{raw:[145,148],cell:[257,185],cols:8,w:257,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:19,fps:16},cast:SPRC}},
- art_wall:{raw:[165,156],cell:[263,190],cols:8,w:263,h:190,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- camp_bear:{raw:[132,144],cell:[242,160],cols:8,w:242,h:160,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- camp_guide:{raw:[157,151],cell:[257,167],cols:8,w:257,h:167,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}},
- camp_mist:{raw:[120,149],cell:[182,163],cols:8,w:182,h:163,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
- camp_stone:{raw:[118,110],cell:[186,145],cols:8,w:186,h:145,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}}
+ gear_robot:{raw:[147,180],cell:[311,186],cols:8,w:311,h:186,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:16},cast:SPRC}},
+ gear_screw:{raw:[155,120],cell:[403,143],cols:8,w:403,h:143,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:25,fps:16},cast:SPRC}},
+ gear_half:{raw:[121,173],cell:[323,205],cols:8,w:323,h:205,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:16},cast:SPRC}},
+ gear_shadow:{raw:[130,179],cell:[268,204],cols:8,w:268,h:204,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:16},cast:SPRC}},
+ tide_parrot:{raw:[147,162],cell:[295,213],cols:8,w:295,h:213,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20},cast:SPRC}},
+ tide_crab:{raw:[141,138],cell:[265,169],cols:8,w:265,h:169,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20},cast:SPRC}},
+ tide_siren:{raw:[173,158],cell:[377,188],cols:8,w:377,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:30,fps:20},cast:SPRC}},
+ tide_ghost:{raw:[175,186],cell:[283,222],cols:8,w:283,h:222,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:14,fps:20},down:{from:60,n:26,fps:16},cast:SPRC}},
+ rune_drop:{raw:[167,143],cell:[245,162],cols:8,w:245,h:162,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ rune_ink:{raw:[171,146],cell:[231,182],cols:8,w:231,h:182,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ rune_moth:{raw:[201,145],cell:[333,189],cols:8,w:333,h:189,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ rune_snake:{raw:[168,164],cell:[378,178],cols:8,w:378,h:178,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ forest_beetle:{raw:[198,142],cell:[288,207],cols:8,w:288,h:207,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ forest_fox:{raw:[168,166],cell:[274,195],cols:8,w:274,h:195,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ forest_tree:{raw:[204,199],cell:[258,209],cols:8,w:258,h:209,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ forest_vine:{raw:[136,171],cell:[278,181],cols:8,w:278,h:181,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ ridge_beast:{raw:[205,160],cell:[325,174],cols:8,w:325,h:174,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ ridge_compass:{raw:[116,168],cell:[220,178],cols:8,w:220,h:178,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ ridge_eagle:{raw:[205,176],cell:[371,231],cols:8,w:371,h:231,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ ridge_snake:{raw:[138,154],cell:[316,166],cols:8,w:316,h:166,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ law_cloak:{raw:[162,179],cell:[260,193],cols:8,w:260,h:193,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ law_crow:{raw:[180,154],cell:[274,185],cols:8,w:274,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ law_paper:{raw:[163,156],cell:[315,183],cols:8,w:315,h:183,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ law_statue:{raw:[183,197],cell:[343,247],cols:8,w:343,h:247,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ anc_glass:{raw:[150,174],cell:[298,191],cols:8,w:298,h:191,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ anc_scribe:{raw:[152,155],cell:[302,166],cols:8,w:302,h:166,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ anc_shadow:{raw:[141,163],cell:[281,223],cols:8,w:281,h:223,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ anc_statue:{raw:[194,196],cell:[354,228],cols:8,w:354,h:228,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ tech_bugs:{raw:[152,136],cell:[262,188],cols:8,w:262,h:188,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ tech_cat:{raw:[143,140],cell:[273,154],cols:8,w:273,h:154,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ tech_loop:{raw:[144,148],cell:[296,171],cols:8,w:296,h:171,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ tech_mouse:{raw:[158,116],cell:[306,165],cols:8,w:306,h:165,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ sun_fog:{raw:[152,125],cell:[246,181],cols:8,w:246,h:181,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ sun_germ:{raw:[146,145],cell:[248,158],cols:8,w:248,h:158,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ sun_rush:{raw:[224,184],cell:[338,242],cols:8,w:338,h:242,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ sun_slime:{raw:[151,141],cell:[221,176],cols:8,w:221,h:176,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ art_bat:{raw:[174,83],cell:[268,135],cols:8,w:268,h:135,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ art_ghost:{raw:[113,149],cell:[217,209],cols:8,w:217,h:209,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ art_paint:{raw:[145,148],cell:[257,185],cols:8,w:257,h:185,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ art_wall:{raw:[165,156],cell:[325,190],cols:8,w:325,h:190,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ camp_bear:{raw:[132,144],cell:[242,160],cols:8,w:242,h:160,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ camp_guide:{raw:[157,151],cell:[271,190],cols:8,w:271,h:190,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:30,fps:20},cast:SPRC}},
+ camp_mist:{raw:[120,149],cell:[204,209],cols:8,w:204,h:209,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ camp_stone:{raw:[118,110],cell:[268,145],cols:8,w:268,h:145,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}}
 };
 // 交界融合怪 11 隻：放在 const SPR={…}; 的後面（SPRC 是現有的常數）
 Object.assign(SPR,{
@@ -5106,8 +5106,35 @@ Object.assign(SPR,{
  fx_sun_camp:{raw:[171,166],cell:[241,211],cols:8,w:241,h:211,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
  fx_tech_ancient:{raw:[147,197],cell:[267,216],cols:8,w:267,h:216,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:17,fps:16},cast:SPRC}}
 });
-// SPK：兩隻融合怪的動作圖和施法圖併成一張，[檔名, 從第幾列像素開始, 寬, 高]
-const SPK={fx_sun_camp:['fx_1',0,1928,2321],fx_sun_camp_cast:['fx_1',2321,1928,633],fx_law_forest:['fx_1',2954,2312,1500],fx_law_forest_cast:['fx_1',4454,2312,450],fx_tech_ancient:['fx_2',0,2136,2160],fx_tech_ancient_cast:['fx_2',2160,2136,648],fx_art_tide:['fx_2',2808,2200,1620],fx_art_tide_cast:['fx_2',4428,2200,486],fx_rune_law:['fx_3',0,2168,2150],fx_rune_law_cast:['fx_3',2150,2168,645],fx_sun_art:['fx_3',2795,2752,1700],fx_sun_art_cast:['fx_3',4495,2752,510],fx_forest_camp:['fx_4',0,2064,2046],fx_forest_camp_cast:['fx_4',2046,2064,558],fx_rune_gear:['fx_4',2604,2416,1790],fx_rune_gear_cast:['fx_4',4394,2416,537],fx_gear_tech:['fx_5',0,2944,1930],fx_gear_tech_cast:['fx_5',1930,2944,579],fx_ridge_tide:['fx_5',2509,1896,1790],fx_ridge_tide_cast:['fx_5',4299,1896,537],fx_ancient_ridge:['fx_6',0,2984,1820],fx_ancient_ridge_cast:['fx_6',1820,2984,546]};
+// SPK：併檔的圖放在哪裡（檔案數有上限，精英借用八個 _cast 檔名），[檔名, 從第幾列像素開始, 寬, 高]
+const SPK={fx_sun_camp:['fx_1',0,1928,2321],fx_sun_camp_cast:['fx_1',2321,1928,633],fx_law_forest:['fx_1',2954,2312,1500],fx_law_forest_cast:['fx_1',4454,2312,450],fx_tech_ancient:['fx_2',0,2136,2160],fx_tech_ancient_cast:['fx_2',2160,2136,648],fx_art_tide:['fx_2',2808,2200,1620],fx_art_tide_cast:['fx_2',4428,2200,486],fx_rune_law:['fx_3',0,2168,2150],fx_rune_law_cast:['fx_3',2150,2168,645],fx_sun_art:['fx_3',2795,2752,1700],fx_sun_art_cast:['fx_3',4495,2752,510],fx_forest_camp:['fx_4',0,2064,2046],fx_forest_camp_cast:['fx_4',2046,2064,558],fx_rune_gear:['fx_4',2604,2416,1790],fx_rune_gear_cast:['fx_4',4394,2416,537],fx_gear_tech:['fx_5',0,2944,1930],fx_gear_tech_cast:['fx_5',1930,2944,579],fx_ridge_tide:['fx_5',2509,1896,1790],fx_ridge_tide_cast:['fx_5',4299,1896,537],fx_ancient_ridge:['fx_6',0,2984,1820],fx_ancient_ridge_cast:['fx_6',1820,2984,546],
+ gear_screw:['gear_screw',0,3224,1573],gear_screw_cast:['gear_screw',1573,3224,429],
+ tide_crab:['tide_crab',0,2120,2028],tide_crab_cast:['tide_crab',2028,2120,507],
+ rune_drop:['rune_drop',0,1960,1782],rune_drop_cast:['rune_drop',1782,1960,486],
+ rune_ink:['rune_ink',0,1848,2002],rune_ink_cast:['rune_ink',2002,1848,546],
+ forest_vine:['forest_vine',0,2224,1991],forest_vine_cast:['forest_vine',1991,2224,543],
+ ridge_beast:['ridge_beast',0,2600,1914],ridge_beast_cast:['ridge_beast',1914,2600,522],
+ ridge_compass:['ridge_compass',0,1760,1958],ridge_compass_cast:['ridge_compass',1958,1760,534],
+ anc_scribe:['anc_scribe',0,2416,1826],anc_scribe_cast:['anc_scribe',1826,2416,498],
+ el_hermit_0:['gear_screw_cast',0,3520,2662],el_hermit_0_cast:['gear_screw_cast',2662,3520,726],
+ el_hermit_2:['tide_crab_cast',0,3600,2497],el_hermit_2_cast:['tide_crab_cast',2497,3600,681],
+ el_inksea_0:['rune_drop_cast',0,2072,2486],el_inksea_0_cast:['rune_drop_cast',2486,2072,678],
+ el_inksea_2:['rune_ink_cast',0,2144,2398],el_inksea_2_cast:['rune_ink_cast',2398,2144,654],
+ el_ruler_0:['ridge_compass_cast',0,3008,2475],el_ruler_0_cast:['ridge_compass_cast',2475,3008,675],
+ el_ruler_2:['ridge_beast_cast',0,3440,2167],el_ruler_2_cast:['ridge_beast_cast',2167,3440,591],
+ el_timevine_0:['forest_vine_cast',0,2824,2563],el_timevine_0_cast:['forest_vine_cast',2563,2824,699],
+ el_timevine_2:['anc_scribe_cast',0,3328,2563],el_timevine_2_cast:['anc_scribe_cast',2563,3328,699]};
+// 四隻區域精英：_0 滿血、_2 血少
+Object.assign(SPR,{
+ el_hermit_0:{raw:[220,210],cell:[440,242],cols:8,w:440,h:242,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ el_hermit_2:{raw:[230,210],cell:[450,227],cols:8,w:450,h:227,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ el_inksea_0:{raw:[187,214],cell:[259,226],cols:8,w:259,h:226,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ el_inksea_2:{raw:[186,211],cell:[268,218],cols:8,w:268,h:218,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:24,fps:16},cast:SPRC}},
+ el_ruler_0:{raw:[196,211],cell:[376,225],cols:8,w:376,h:225,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ el_ruler_2:{raw:[210,175],cell:[430,197],cols:8,w:430,h:197,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ el_timevine_0:{raw:[185,220],cell:[353,233],cols:8,w:353,h:233,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}},
+ el_timevine_2:{raw:[200,219],cell:[416,233],cols:8,w:416,h:233,clips:{idle:{from:0,n:24,fps:10},attack:{from:24,n:22,fps:20},hurt:{from:46,n:12,fps:20},down:{from:58,n:26,fps:16},cast:SPRC}}
+});
 const sprImg={};
 function sprKey(src){const fx=src&&FXKEY.get(src);if(fx)return SPR.on&&SPR[fx]?fx:null;const m=/assets\/([^\/]+)\.png$/.exec(src||'');return SPR.on&&m&&m[1]!=='on'&&SPR[m[1]]&&(HX.body||!HX.fig[m[1]])?m[1]:null}
 function sprLoad(id){if(SPK[id])id=SPK[id][0];if(!sprImg[id]){const im=sprImg[id]=new Image();im.src=A('spr/'+id)}return sprImg[id]}
@@ -5449,6 +5476,13 @@ Object.assign(by,{
 });
 at('fx_gear_tech',4,60,-24,84);at('fx_tech_ancient',60,44,-10,84);at('fx_ancient_ridge',10,40,-14,80);at('fx_ridge_tide',22,48,-14,70);at('fx_art_tide',20,80,-12,104);at('fx_sun_art',113,8,50,72);
 at('fx_sun_camp',75,30,20,80);at('fx_forest_camp',40,50,-8,80);at('fx_law_forest',24,58,-14,84);at('fx_rune_law',20,40,-14,64);at('fx_rune_gear',62,50,4,90);
+// ----- 四隻區域精英的招式（滿血 _0、血少 _2 用同一張表），放在 MAGIC 裡 const KIND= 的前一行 -----
+{const E={
+ el_hermit:L('蒸氣巨鉗 金 1 c','高壓水柱 水 1 p gear','齒輪連射 雷 2 d gear','鍋爐爆燃 火 1 b flame','寒潮湧入 冰 0 w gear'),
+ el_inksea:L('墨爪撕裂 墨 1 c','深海水牢 水 1 g zi','吞字連彈 影 2 v zi','裂光火花 雷 1 l bolt','墨海狂潮 墨 0 w zi'),
+ el_ruler:L('機械撕咬 金 1 c','量尺飛鏢 光 2 v arrow','地圖風刃 風 2 d star','引擎過熱 火 1 p flame','踏碎山脈 土 0 w rock'),
+ el_timevine:L('四季藤縛 木 1 g leaf','時砂飛針 時 2 v hand','秋葉風暴 風 0 r leaf','裂縫黑洞 影 1 b star','古樹穿刺 土 1 s')};
+ for(const k in E)by[k+'_0']=by[k+'_2']=E[k];for(const i of [0,2]){at('el_hermit_'+i,28,24,-8,60);at('el_inksea_'+i,40,20,30,66);at('el_ruler_'+i,30,84,14,124);at('el_timevine_'+i,48,60,6,140)}}
 const KIND={one:'單體',many:'多體',all:'全體'};
 // 換一個樣子：抽一個新的亂數，而且主要的軌跡、數量要和上一次明顯不同，才不會連續兩次看起來一樣
 const dice=(old=0)=>{const g=v=>[1,2,3].map(i=>rnd(v*.917+i*17.31+5));let v=1;for(let k=0;k<40;k++){v=1+Math.floor(Math.random()*99999);if(!old)break;const a=g(v),b=g(old),d=a.map((x,i)=>Math.abs(x-b[i]));if(d[0]>.26&&d[1]+d[2]>.4)break}return v};
@@ -6027,7 +6061,7 @@ function syncElite(){
  if(e&&e.w===F.map&&!has){let x=e.x,y=e.y;if(x==null||solid(x,y)||Math.hypot(x-F.x,y-F.y)<1){const s=monSpot();if(!s)return;[x,y]=s}e.x=x;e.y=y;F.mons.push({id:++MID,x,y,elite:1})}
  if(!(e&&e.w===F.map)&&has)F.mons=F.mons.filter(m=>!m.elite);
 }
-function tFoeSrc(u){const f=u.f,k=f.elite&&f.e&&ART.elite[[f.e.a,f.e.b].sort().join('+')];if(!k)return f.src;const T=B&&B.tac;return A(k+'_'+(u.hp>0&&u.hp<=u.max/3?2:T&&T.turn===u?1:0))}
+function tFoeSrc(u){const f=u.f,k=f.elite&&f.e&&ART.elite[[f.e.a,f.e.b].sort().join('+')];if(!k)return f.src;const T=B&&B.tac;return A(k+'_'+((u.hp>0||SPR.on&&SPR[k+'_2'])&&u.hp<=u.max/3?2:T&&T.turn===u&&!(SPR.on&&SPR[k+'_0'])?1:0))}
 function eliteSrc(e){const k=[e.a,e.b].sort().join('+');return ART.elite[k]?A(ART.elite[k]+'_0'):A(e.artA)}
 function eliteFoe(){
  const e=eliteFresh(),g=S.grade,ik=[e.a,e.b].sort().join('+');
@@ -9395,6 +9429,8 @@ function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return
  if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
  if(q.get('act')==='0')HX.body=0;if(q.get('hand'))S.hand=q.get('hand').toUpperCase()==='R'?'R':'L';if(q.get('team'))PARTY=BOTS.slice(0,3);enterWorld(w);const f=q.get('foe'),k=+q.get('sk');const fx=/^fx_/.test(f||'')&&Object.keys(FUSE.mon).find(z=>'fx_'+z.replace('+','_')===f);
  if(fx){F.msg='';const [a,b]=fx.split('+');if(!F.map||!fx.includes(F.map)||!openAt(a)||!openAt(b)){F.msg='這隻融合怪要從牠旁邊的兩界看，而且兩界都要開放。';return show('map')}F.mons=[];return fight(mkFuse(a,b,{x:17,y:20}))}   // &foe=fx_gear_tech：直接打一隻融合怪
+ const el=/^el_/.test(f||'')&&Object.keys(ART.elite).find(z=>f.startsWith(ART.elite[z]));
+ if(el){F.msg='';const [a,b]=el.split('+');S.elite=Object.assign(makeElite(a,b),{w});const u=eliteFoe();if(/_2$/.test(f))u.hp=Math.floor(u.max/3);return startTac([u],{elite:1})}   // &foe=el_hermit：直接打區域精英，el_hermit_2 是血少的樣子
  if(!f&&!k&&q.get('dun')){F.msg='';const g2=SW.dg[w];[F.x,F.y]=g2.in;if(q.get('dun')==='boss'){F.wins=FIELD.wins;F.x=g2.o[0]+18;F.y=g2.o[1]+10}return show('map')}   // &dun=1 站在地下城裡、&dun=boss 站在頭目房
  if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
  F.msg='';let fo=mkFoe(f==='boss');for(let i=0;i<300&&/_/.test(f||'')&&fo.art!==f;i++)fo=mkFoe();fight(fo);
