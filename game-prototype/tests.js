@@ -2678,7 +2678,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-// ===== magic =====（12-25d、12-25e）怪物元素招式：每隻的招式表、放的時機和順序、單體多體全體打到幾個人、附帶回復、翻面、重畫、減少動態。需要 canvas 套件
+// ===== magic =====（12-25d 到 12-25f）怪物元素招式：每隻的招式表、放的時機、亂數抽招、亂數樣子、單體多體全體打到幾個人、附帶回復、翻面、重畫、減少動態。需要 canvas 套件
 SECTIONS['magic']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
@@ -2709,10 +2709,17 @@ const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).d
  // 放的時機和順序
  const pat=(id,n)=>{set(id);foe._mi=null;foe._mn=0;return Array.from({length:n},()=>g.tMagicPick(foe))};
  {const a=pat('gear_screw',6),b=pat('gear_shadow',9);ok(a.map(x=>x?1:0).join('')==='010101','一般怪每兩次放一次');ok(b.map(x=>x?1:0).join('')==='110110110','頭目每三次放兩次');
-  ok(new Set(a.filter(Boolean).map(x=>x.i)).size===3,'一般怪輪流放，三招都會出現');ok(new Set(b.filter(Boolean).map(x=>x.i)).size===6,'頭目輪流放，六招都會出現');
+  const cnt=(id,n)=>{const c={},o=pat(id,n).filter(Boolean).map(x=>x.i);o.forEach(i=>c[i]=(c[i]||0)+1);return [c,o]},[c3,o3]=cnt('gear_screw',1200),[c6,o6]=cnt('gear_shadow',1800);
+  ok(Object.keys(c3).length===3&&Object.values(c3).every(n=>n>130&&n<270),'一般怪亂數抽招，三招機會差不多：'+Object.values(c3));ok(Object.keys(c6).length===6&&Object.values(c6).every(n=>n>130&&n<270),'頭目亂數抽招，六招機會差不多：'+Object.values(c6));
+  ok(o3.some((x,i)=>i&&x===o3[i-1])&&o6.some((x,i)=>i&&x===o6[i-1]),'不是照順序輪流，也會連續抽到同一招');
   const hs=new Set();for(let k=0;k<60;k++){foe._mi=null;foe._mn=1;g.tMagicPick(foe);hs.add(foe._hs)}ok(hs.size>1,'附帶回復的是哪一招，每場不一定');
-  const c=pat('tide_ghost',30).filter(Boolean);ok(new Set(c.filter(x=>x.heal).map(x=>x.i)).size===1,'每場剛好一招附帶回復');
-  pat('gear_shadow',1);foe.hp=foe.max*.5;foe._mn=0;foe._hn=0;ok(g.tMagicPick(foe).heal,'血量低的時候會先放回復的那一招')}
+  const c=pat('tide_ghost',120).filter(Boolean);ok(new Set(c.filter(x=>x.heal).map(x=>x.i)).size===1,'每場剛好一招附帶回復');
+  pat('gear_shadow',1);foe._mn=0;foe._hn=0;const low=Array.from({length:60},()=>{foe.hp=foe.max*.5;foe._mn=0;return g.tMagicPick(foe).heal}).filter(Boolean).length;ok(low>0&&low<30,'血量低的時候也是亂數，不會一直補血（60 次裡 '+low+' 次）')}
+ // 亂數樣子：同一招換一個亂數就換一種畫法，座標都是數字；連續兩次不會抽到同一個；沒有亂數時樣子固定
+ {let h,bad=0;const c={fillStyle:'',fillRect(x,y,a,b){if(!(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(a)&&Number.isFinite(b)))bad++;h=(h*31+x*7+y*13+a)|0}},p=g.MAGIC.pen(c,1),few=[],fix=[];
+  for(const id of ids)for(const m of by[id]){const look=(v,sd)=>{h=0;const a={v,cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};for(const t of [.5,.7,.8,m.hit+.05]){if(m.charge)m.charge(p,t,a);m.draw(p,t,a,sd,0);if(m.lift||m.both)m.draw(p,t,a,sd,1)}return h};
+   if(new Set([11,222,3333,44444,5,66,777,8888].map(v=>look(v,3+v))).size<8)few.push(m.name);if(look(0,3)!==look(0,3))fix.push(m.name)}
+  ok(!few.length&&!bad,'每一招換亂數都會換樣子 '+few);ok(!fix.length,'同一個亂數畫出來一樣 '+fix);let v=0,same=0;for(let i=0;i<3000;i++){const n=g.MAGIC.dice(v);if(n===v||!(n>0))same++;v=n}ok(!same,'連續兩次不會抽到同一個樣子')}
  set('gear_robot');foe.f.src='assets/n_chick.png';ok(g.tMagicPick(foe)===null,'沒有招式的怪物照舊普通攻擊');
  set('gear_robot');foe._mi='gear_robot';foe._mo=[0,1,2];foe._mk=0;foe._hs=9;foe._mn=0;g.aiAct(foe);const nd=999-me.hp;ok(nd===20&&!T.mg,'第一次是普通攻擊，傷害 '+nd);
  // 每一隻放一招（輪流抽單體、多體、全體）：打中才扣血、打到的人數和傷害對
@@ -2731,7 +2738,7 @@ const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).d
  // 主角在右邊會翻面；斜的方向；重畫；戰鬥中途結束；防禦、護盾；減少動態；被打倒
  set('tide_crab',0,-1);cast('tide_crab',0);ok(T.mg&&T.mg.flip&&foe._spr.flip&&T.mg.a.tx<0,'主角在右邊時翻面');await done();
  for(const dy of [1,-1]){set('tide_ghost',0,0,dy);cast('tide_ghost',0);ok(!!T.mg&&Math.sign(T.mg.a.gy)===-dy,'斜的方向也打得到（'+dy+'）');await done()}
- set('gear_shadow',3);cast('gear_shadow',0);const M0=T.mg;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await done();ok(lost().every(x=>x===15),'重畫不會重複扣血');
+ set('gear_shadow',3);cast('gear_shadow',0);const M0=T.mg,v0=M0.v;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&M0.v===v0&&M0.as.every(a=>a.v===v0)&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await done();ok(lost().every(x=>x===15),'重畫不會重複扣血');
  set('gear_half');cast('gear_half',0);T.over=1;await sleep(1300);ok(me.hp===999,'戰鬥已經結束就不再扣血');
  set('gear_shadow',3);me.def=1;al[0].shield=30;cast('gear_shadow',0);await done();ok(lost()[0]===8&&lost()[1]===0&&al[0].shield===15,'防禦減半、護盾照算');
  d.documentElement.classList.add('calm');set('tide_siren',3);foe.hp=300;cast('tide_siren',idx('tide_siren','all'),1);ok(!T.mg&&!fx().length&&lost().every(x=>x===15)&&foe.hp===300+hv&&T.log.join('').includes('寒流之歌'),'減少動態：直接打中、直接補血，不播特效');d.documentElement.classList.remove('calm');
