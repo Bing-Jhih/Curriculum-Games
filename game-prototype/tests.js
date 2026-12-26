@@ -2093,7 +2093,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  g.enterWorld('gear');await sleep(60);
  ok(/刻度轉盤/.test($('.dlg').textContent),'entering the gear world explains the dial');g.closeDlg();g.F.mons=[];
  const m=g.F.mech.g1;
- ok($$('#wd .gnd .mech.mp.turn').length===1&&$$('#wd .gnd .mech.mk').length===1,'turntable plank and dial are drawn inside the ground layer (they lean with the map)');
+ ok($$('#wg .gnd .mech.mp.turn').length===1&&$$('#wg .gnd .mech.mk').length===1,'turntable plank and dial are drawn inside the ground layer (they lean with the map)');
  ok(/rotate\(90/.test($('.mech.mp.turn').style.transform),'turntable starts turned 90 degrees (path is broken)');
  ok($('.mkl:not(.lockl)').textContent==='刻度轉盤 90°','dial label shows the angle: '+$('.mkl:not(.lockl)').textContent);
  ok(g.solidT(8,17)&&!g.solidT(9,17)&&!g.solidT(9,16),'water under the turned-away arms blocks, the hub and the turned arms can be stood on');
@@ -2114,10 +2114,10 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  ok($('.bub')&&/接上/.test($('.bub').textContent),'a line says the path is connected');
  // 點地面：路線小點
  ok(g.goTo(10,17),'now the far end can be reached');
- const n=g.F.path.length,dots=$$('#wd .pdot').length;ok(n>=5&&dots===n-2,'path dots mark the way ('+dots+' dots for '+n+' steps)');
+ const n=g.F.path.length,dots=$$('#wg .pdot').length;ok(n>=5&&dots===n-2,'path dots mark the way ('+dots+' dots for '+n+' steps)');
  await walk();
  ok(Math.round(g.F.x)===10&&Math.round(g.F.y)===17,'hero walks along the path onto the plank end');
- ok($$('#wd .pdot').length===0,'dots are gone after arriving');
+ ok($$('#wg .pdot').length===0,'dots are gone after arriving');
  const pc=g.promptCands();ok(pc[0]&&pc[0].key==='o:11,17,1,1','next to the 界痕石 the first prompt is to look at it');
  ok(pc.some(c=>c.key==='mech:g1'),'standing on the plank you can also turn it from the prompt (keyboard)');
  const gem=g.S.gem;g.doAct(g.FOBJ.gear.find(o=>o.act==='relic'));ok(g.S.gem===gem+g.MECHA.relic.gem,'界痕石 gives 界晶 once');g.closeDlg();
@@ -2149,7 +2149,7 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  // 潮港界
  g.enterWorld('tide');await sleep(60);g.closeDlg();g.F.mons=[];
  const t=g.F.mech.t1;
- ok($$('#wd .gnd .mech.mp.slide').length===1&&$('.mkl:not(.lockl)').textContent==='潮汐滑筏 第 1/4 格','raft and its dial are drawn, raft starts at the islet');
+ ok($$('#wg .gnd .mech.mp.slide').length===1&&$('.mkl:not(.lockl)').textContent==='潮汐滑筏 第 1/4 格','raft and its dial are drawn, raft starts at the islet');
  ok(g.solidT(10,14)&&!g.solidT(10,17),'the pier gap is open water until the raft comes');
  const r0=scr(10,17),r1=scr(10,14);
  ptr('pointerdown',$('.mech.mp.slide'),r0.x,r0.y);ptr('pointermove',null,r0.x,r0.y-30);ptr('pointermove',null,r1.x,r1.y);
@@ -2164,7 +2164,27 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
  g.doAct(g.FOBJ.tide.find(o=>o.act==='relic'));ok(/界痕石亮了/.test($('.dlg').textContent),'the tide 界痕石 can be reached by raft');g.closeDlg();
  // 交界城沒有機關
  g.show('map');g.F.map='town';g.F.x=16;g.F.y=18;g.F.mech=undefined;g.mapView();g.closeDlg();
- ok(!$$('#wd .gnd[data-z="town"] .mech').length&&Object.keys(g.F.mech).length===0,'town has no mechanisms');
+ // 平貼地面的東西整層在人物下面；名稱標籤碰到人物就退到後面（12-26h：iPhone 上石板蓋住主角的頭）
+ {const flat='.gnd,.fp,.spad,.sbrg,.mech,.gdoor,.gbar,.tapm,.pdot',g0=g.S.grade;let n=0,lab=0;const bad=[];
+  for(const gr of [3,5,7])for(const id of ['town',...g.WORLDS.map(x=>x.id)]){
+   g.S.grade=gr;try{if(id==='town')g.show('map');else g.enterWorld(id)}catch(e){continue}
+   if(g.F.map!==id)continue;g.closeDlg();g.F.busy=true;g.F.mons=[];g.drawMons();n++;
+   const wg=$('#wg'),wd=$('#wd'),T=id+gr;
+   if(!wg||!wd||!(wg.compareDocumentPosition(wd)&4)||wg.parentNode!==wd.parentNode)bad.push(T+' 地面層不在人物層前面');
+   if(wg.style.transform!==wd.style.transform)bad.push(T+' 兩層沒有對齊');
+   if(wd.querySelector(flat))bad.push(T+' 人物層裡有平貼地面的東西：'+wd.querySelector(flat).className);
+   if(wg.querySelector('.ac,.ob,.wblk,.mkl'))bad.push(T+' 地面層裡有直立的東西');
+   if(!wg.querySelector('.gnd[data-z="'+id+'"]'))bad.push(T+' 沒有地面層');
+   if(g.F.pads){const ds=[[0,0],[1,1],[.8,.8],[1,0],[0,1],[-1,-1],[-1,0],[0,-1],[.5,.5]];
+    for(let i=0;i<g.F.pads.ord.length;i++)for(const [a,b] of ds){
+     const [x,y]=g.F.pads.d.pads[i],h=$('#hero'),l=$('.padl[data-pad="'+i+'"][data-z="'+id+'"]'),q=g.isoPos(x+a,y+b),TS=g.TS;
+     $$('#wd .ac').forEach(e=>{if(e!==h)e.style.left='-9999px'});h.style.left=q.x+'px';h.style.top=q.y+'px';h.style.zIndex=g.zOf?g.zOf(x+a,y+b)+3:500;g.labUnder(1);lab++;
+     const t=parseFloat(l.style.top),hit=q.y-TS*1.25<t+16&&q.y+TS*.08>t&&Math.abs(q.x-parseFloat(l.style.left))<TS*.25;
+     if(hit&&+l.style.zIndex>=+h.style.zIndex)bad.push(T+' 標籤「'+l.textContent+'」蓋住人物 '+a+','+b);
+     if(q.y<t-TS*.2&&+l.style.zIndex<9000)bad.push(T+' 站在石板上方，標籤不該退到後面 '+a+','+b)}}}
+  ok(n>=30&&!bad.length,'石板、機關、傳送陣、入口都畫在人物下面（'+n+' 張地圖）'+[...new Set(bad)].slice(0,4).join('、'));
+  ok(lab>100&&!bad.length,'名稱標籤不會蓋住人物（走過 '+lab+' 個位置）');g.S.grade=g0;g.show('map');g.closeDlg()}
+ ok(!$$('#wg .gnd[data-z="town"] .mech').length&&Object.keys(g.F.mech).length===0,'town has no mechanisms');
  g.F.bots=[];ok(g.goTo(16,22),'tap-to-walk still works in town');
  ok(!errs.length,'no script errors '+errs.join(' | '));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');setTimeout(()=>process.exit(fails?1:0),50);
@@ -2613,7 +2633,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
    ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length===g.FIELD.mons,T('野外有怪'));
    {let bad=0;for(let i=0;i<40;i++){const q=g.teleQ(id);if(q.ch.length!==4||/undefined|NaN/.test(q.q+q.ex))bad++}ok(!bad,T(gr+' 年級傳送陣的題目都有 4 個選項（壞 '+bad+'）'))}
    // 機關：照順序踩石板，走到界痕石
-   if(F.pads){const ls=$$('#wd .padl[data-z="'+id+'"]'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top),T(gr+' 年級：石板的字疊在所有擺設上面'));
+   if(F.pads){$$('#wd .ac').forEach(e=>{e.style.left='-9999px'});g.labUnder(1);const ls=$$('#wd .padl[data-z="'+id+'"]'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top),T(gr+' 年級：石板的字疊在所有擺設上面'));
     ok(F.pads.d.pads.every(([x,y])=>!g.FOBJ[id].some(o=>o.n&&!o.act&&o.b&&[[1,1],[2,2]].some(d=>o.b[0]===x+d[0]&&o.b[1]===y+d[1]))),T(gr+' 年級：石板正前方沒有擺設擋住'))}
    if(F.pads){const P=F.pads,rel=g.FOBJ[id].find(o=>o.act==='relic'),nb=[[1,0],[-1,0],[0,1],[0,-1]];F.mons.length=0;
     const reach=()=>{const q=[[Math.round(F.x),Math.round(F.y)]],seen=new Set([q[0].join()]);while(q.length){const [a,b]=q.shift();for(const [i,j] of nb){const k=(a+i)+','+(b+j);if(seen.has(k)||g.solidT(a+i,b+j))continue;seen.add(k);q.push([a+i,b+j])}}return seen};
@@ -2793,7 +2813,7 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
  for(const id of all){if(id==='town')g.show('map');else g.enterWorld(id);g.closeDlg();g.F.mons=[];g.F.bots=[];const M=g.MAPS[id],o=g.ptlHost.org(id);let bad=0;const st=id==='town'?[16,24]:[17,M.length-3],seen=new Set([st+'']),q=[st];
   while(q.length){const [x,y]=q.shift();for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0]]){const k=[x+a,y+b];if(y+b<0||y+b>=M.length||seen.has(k+'')||g.solidT(...k))continue;seen.add(k+'');q.push(k)}}
   for(const k of ['g','s'])for(let j=0;j<P.size[k];j++)for(let i=0;i<P.size[k];i++){const x=o[0]+P.at[id][k][0]+i,y=o[1]+P.at[id][k][1]+j;if(g.objAt(x,y)||!seen.has(x+','+y)&&!g.ptlSolid(x,y))bad++}
-  ok(!bad,`${g.ptlName(id)}：兩座陣都走得到、沒壓到東西`);ok($$(`#wd .ptl[data-w="${id}"]`).length===2&&$$(`#wd .ptl.g[data-w="${id}"] .pts`).length===10,`${g.ptlName(id)}：地圖上有大小兩座`);
+  ok(!bad,`${g.ptlName(id)}：兩座陣都走得到、沒壓到東西`);ok($$(`#wd .ptl[data-w="${id}"]`).length===2&&$$(`#wg .ptl[data-w="${id}"]`).length===2&&$$(`#wg .ptl.g[data-w="${id}"] .pts`).length===2&&$$(`#wd .ptl.g[data-w="${id}"] .pts`).length===8,`${g.ptlName(id)}：地圖上有大小兩座`);
   const m=g.ptlMid(id,'g');ok(g.goTo(m.x,m.y)&&g.F.path.length>0,`${g.ptlName(id)}：點得到大型陣的中心`);g.F.path=[]}
  g.enterWorld('gear');g.closeDlg();for(let i=0;i<60;i++)g.spawnMon();ok(g.F.mons.every(m=>!g.ptlSafe(m.x,m.y)),'陣的附近不會冒出怪物');
  // 二、點亮
@@ -3153,7 +3173,10 @@ const wide=()=>{const bad=[],cs=e=>w.getComputedStyle(e),p=$('#panel');if(!p)ret
   for(const k of e.children)if(cs(k).width==='100%'&&cs(k).position!=='absolute')bad.push((e.className||e.id)+' > '+(k.className||k.id))}return bad};
 const chk=n=>{const b=wide();ok(!b.length,n+'：沒有東西會撐出螢幕'+(b.length?' '+b.join('、'):''))};
 (async()=>{
- await sleep(300);g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.PTL.on=0;g.closeDlg();g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
+ await sleep(300);
+ // 地圖浮字：動畫後半沒有寫位移，要靠自己的 transform 留在正中間；太長要換行（12-26g）
+ {const b=d.createElement('div');b.className='bub';d.body.appendChild(b);const c=w.getComputedStyle(b);ok(/translate\(-50%/.test(c.transform)&&/100%/.test(c.maxWidth)&&c.whiteSpace!=='nowrap','地圖浮字留在正中間，太長會換行');b.remove()}
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.PTL.on=0;g.closeDlg();g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
  g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};g.S.school='gear';g.S.sk={};for(let i=0;i<5;i++)g.S.sk['gear:'+i]={lv:1,xp:0};
  g.enterWorld('gear');g.closeDlg();g.clearTimers();const SW=g.SW,l=SW.bc.gear.filter(([x,y])=>SW.ids[SW.P[(y+g.SWP.gear.oy)*SW.W+x+g.SWP.gear.ox]]==='tech'&&!g.swObj('gear',x,y));g.swTravel('gear',...l[l.length>>1]);g.closeDlg();const m=g.fuseSpawn('tech');
  g.F.calm=0;g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);await waitFor(()=>$('#tgrid')&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me');const T=g.B.tac,f=g.tFoes()[0],me=g.tHero();me.x=6;me.y=6;f.x=7;f.y=6;
