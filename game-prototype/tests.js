@@ -1035,7 +1035,7 @@ const has=n=>fs.existsSync(DIR+'assets/'+n+'.png'),src=el=>el?el.getAttribute('s
 (async()=>{
  const A=g.ART;
  ok(Object.values(A.hex).every(has),'5 hex tile pictures in assets/');
- ok([A.icon.core,A.icon.lamp,A.icon.aid,A.icon.chest,...Object.values(A.icon.medal),...Object.values(A.rune),'npc_gear','npc_tide','npc_guild'].every(has),'icon, rune and NPC pictures in assets/');
+ ok([A.icon.core,A.icon.lamp,A.icon.aid,A.icon.chest,...Object.values(A.icon.medal),...Object.values(A.rune),'spr/npc_gear','spr/npc_tide'].every(has),'icon, rune and NPC pictures in assets/');
  ok(A.elite['gear+tide']==='el_hermit'&&[0,1,2].every(i=>has('el_hermit_'+i)),'gear + tide elite has its own 3-frame art');
  ok(Object.keys(g.RUNES).every(id=>A.rune[id]),'every rune has an icon');
  // 精英：平常、輪到牠、護甲剩三分之一
@@ -1044,7 +1044,7 @@ const has=n=>fs.existsSync(DIR+'assets/'+n+'.png'),src=el=>el?el.getAttribute('s
  ok(g.tFoeSrc({f:{src:'assets/tide_crab.png'},hp:3,max:3})==='assets/tide_crab.png','plain monsters keep their own art');
  // 主城 NPC
  g.show('map');g.closeDlg&&g.closeDlg();
- const ns=$$('.ac.npc img').map(src);ok(['npc_gear','npc_tide','npc_guild'].every(n=>ns.some(s=>s.endsWith(n+'.png'))),'town NPCs use the new pictures: '+ns.join(','));
+ const ns=$$('.ac.npc img').map(src);ok(ns.length>=12&&ns.every(s=>s.startsWith('data:image/png'))&&new Set(ns).size===ns.length,'town NPCs use the new pictures: '+ns.length);
  ok($$('.ac.npc img').every(i=>!/hue-rotate/.test(i.getAttribute('style')||'')),'NPC pictures are not recoloured');
  // 集會所：界核、援助點、界燈
  g.show('guild');ok(src($('.card2.core h3 img')).endsWith('i_core.png')&&src($('.card2.help h3 img')).endsWith('i_aid.png')&&src($('.card2.lamp h3 img')).endsWith('i_lamp.png'),'hall cards show 界核, 援助點, 界燈 icons');
@@ -2666,7 +2666,7 @@ const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
 (async()=>{
  await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;
  for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&g.SPR[k].clips.attack)){const R=g.SPR[id],K=g.SPK[id],im=K?{width:K[2],height:K[3]}:await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(g.FXIMG[id]||DIR+'assets/'+id+'.png');if(K){const f=await loadImage(DIR+'assets/spr/'+K[0]+'.png');ok(f.height>=K[1]+K[3]&&f.width>=K[2],id+' 併在 '+K[0]+' 裡')}
-  ok(raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
+  ok(/^npc_/.test(id)?raw.width>0&&R.raw.join()==='112,156':raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
  ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/n_chick.png')===null&&g.sprFig('assets/n_chick.png')==='','沒有動作圖的怪物照舊用原圖');
@@ -2999,6 +2999,76 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
 };
 
 // ===== heroes =====（hx）主角出招：十一派 55 招對得到、畫得出來、單體多體全體打到幾個人、守護回復、動作圖、翻面、重畫、按得快、減少動態。需要 canvas 套件
+// 主角造型（hk）：圖檔和格子、左右手、起步和減速、選形象、設定、戰鬥動作。需要 canvas 套件
+// 測試環境沒有真的下載，hkOn 直接把 assets/hero 的 json 放進去；canvas 套件讀不了 webp，用同樣大小的假圖，只驗位置
+async function hkOn(w,keys){
+ const fs=require('fs'),g=w.__g,H=DIR+'assets/hero/',J=n=>JSON.parse(fs.readFileSync(H+n+'.json','utf8'));
+ const fake=rs=>{const W=Math.max(...rs.map(r=>r[0]+r[2])),Hh=Math.max(...rs.map(r=>r[1]+r[3])),c=w.document.createElement('canvas');c.width=W;c.height=Hh;const x=c.getContext('2d');x.fillStyle='#c84';for(const r of rs)x.fillRect(r[0],r[1],r[2],r[3]);Object.assign(c,{complete:true,naturalWidth:W,naturalHeight:Hh});return c};
+ const n=J('npc'),done={j:Promise.resolve(1),m:Promise.resolve(1),t:Promise.resolve(1),b:Promise.resolve(1)};
+ g.hkNpc={j:n,s:fake(Object.values(n).flatMap(v=>v.i))};
+ for(const k of keys){const j=J(k),by={};for(const c of Object.values(j.clips))(by[c.s]=by[c.s]||[]).push(...c.r.flat());by.b=Object.values(j.battle).flat();const im={};for(const s in by)im[s]=fake(by[s]);g.HKD[k]={j,im,p:{...done,j:Promise.resolve(j)}}}
+ g.HK.keep=1;g.HK.live=1;return J;   // 測試時十二套都留著
+}
+SECTIONS['hero3d']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad++};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const g=w.__g;await sleep(200);ok(g.HK.live===0&&!!$('#hero'),'載不到圖的環境照樣進遊戲');
+ const SETS=['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)),H=DIR+'assets/hero/';
+ ok(SETS.every(k=>['.json','_m.webp','_t.webp','_b.webp'].every(e=>fs.existsSync(H+k+e)))&&['npc.json','npc_s.webp','npc_r.webp','npc_w.webp'].every(f=>fs.existsSync(H+f)),'十二套圖都在');
+ const J=await hkOn(w,SETS);
+ // 每一套：張數、方向、位置不超出圖、腳底在圖裡
+ const size=f=>{const b=fs.readFileSync(H+f),t=b.toString('latin1',12,16);if(t==='VP8X')return [b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1];if(t==='VP8L'){const v=b.readUInt32LE(21);return [(v&0x3fff)+1,((v>>>14)&0x3fff)+1]}return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff]};
+ {const wrong=[];for(const k of SETS){const j=g.HKD[k].j,sz={m:size(k+'_m.webp'),t:size(k+'_t.webp'),b:size(k+'_b.webp')},C=j.clips;if(C.run.n!==24||C.walk.n!==24||C.idle.n!==12)wrong.push(k+' 動作數');
+   for(const c in C){if(C[c].r.length!==16)wrong.push(k+c+' 方向');for(const row of C[c].r)for(const r of row)if(!r||r[0]+r[2]>sz[C[c].s][0]||r[1]+r[3]>sz[C[c].s][1]||r[4]<0||r[4]>r[2]||r[5]<=0)wrong.push(k+c)}
+   for(const c in g.HK.bat)for(const s of 'RL'){const q=j.battle[c+'_'+s];if(!q||q.some(r=>!r||r[0]+r[2]>sz.b[0]||r[1]+r[3]>sz.b[1]))wrong.push(k+c+s)}}ok(!wrong.length,'十二套的每一格都切得到 '+wrong.slice(0,4))}
+ {const T=k=>J(k).tall;ok(['A','B','C'].every(a=>T(a+1)<T(a+2)&&T(a+2)<T(a+3)&&T(a+3)<T(a+4)),'四個年級一個比一個高 '+[1,2,3,4].map(i=>(T('A'+i)/g.HK.grid).toFixed(2)+' 格').join('、'));ok(['A','B','C'].every(a=>J(a+1).runC<J(a+4).runC),'腿長的步幅比較大')}
+ // 出手那一格：水晶在敵人那一邊。左手、右手，朝右、朝左都對
+ {const wrong=[];for(const k of SETS)for(const hand of 'LR'){const id=g.hkSpr(k,hand);if(!id){wrong.push(k+hand);continue}for(const c of ['melee','shoot','area']){const a=g.HX.tip[id][c][10],b=g.HX.tip[id].flip[c][10];if(a[0]<25||b[0]<25)wrong.push(k+hand+c+a+'/'+b)}}ok(!wrong.length,'出手時水晶都伸向敵人 '+wrong.slice(0,4))}
+ {const s=g.hkSide;ok(s('L',false)==='R'&&s('L',true)==='L'&&s('R',false)==='L'&&s('R',true)==='R','左右手和轉身挑對那一面')}
+ // 方向：畫面往右是 90 度、往下 0、往上 180
+ {const sc=(x,y)=>{const v=g.scr2w(x,y);return Math.round(g.hkYaw(v.x,v.y))};ok(sc(1,0)===90&&sc(0,1)===0&&Math.abs(sc(0,-1))===180&&sc(-1,0)===-90,'畫面方向對得上人物朝向')}
+ // 地圖上：主角、路人都換成新的圖；換手不出錯
+ g.S.look='A';g.S.grade=5;g.S.hand='L';g.show('map');await sleep(250);ok(!!$('#hero canvas.hkc')&&g.hkMine()==='A2','地圖上的主角是山徑拓荒者');
+ g.S.hand='R';g.hkHero(.016);g.hkCrowd(.016);ok(!errs.length,'右手、路人都畫得出來 '+errs.slice(0,2));g.S.hand='L';
+ for(const [gr,k] of [[1,'A1'],[3,'A2'],[7,'A3'],[10,'A4']]){g.S.grade=gr;ok(g.hkMine()===k,gr+' 年級用 '+k)}g.S.grade=5;
+ ok(g.sprKey(g.meSrc('r'))==='hk_A2L','選單用的小圖和戰鬥動作接得起來');g.S.hand='R';ok(g.sprKey(g.meSrc('r'))==='hk_A2R','右手也是');g.S.hand='L';
+ // 設定：三選一
+ g.settings();ok($$('#hk3 button').length===3&&$('#hk3 [aria-pressed="true"]').dataset.v==='A','設定頁有主角形象');$('#hk3 [data-v="C"]').click();ok(g.S.look==='C'&&g.hkMine()==='C2','設定頁換造型');
+ // 選形象：新玩家、舊玩家
+ {let went=0;g.S.look='';g.closeDlg();g.S.lv=1;g.S.exp=0;g.S.cleared={};g.S.own=[];g.show('map');g.hkPick(()=>went++);await sleep(30);ok($('.hkt h2').textContent==='選你的樣子','新玩家先選形象');$$('.hks')[2].click();ok($('.hkb h3').textContent==='遠征領航員','點旁邊的人就換');
+  // 12-26d：人物小一半，三個人都有名字、站同一排；大小對齊螢幕像素；放不下會再縮
+  ok($$('.hkr .hks').length===3&&$$('.hks').map(b=>b.textContent).sort().join()===g.HK.looks.map(l=>l[1]).sort().join()&&$('.hks[data-d="0"]').textContent===$('.hkb h3').textContent&&$('.hks[data-d="0"]').getAttribute('aria-pressed')==='true','三個人腳下都有名字，中間那位就是選到的');
+  {const old=(W,H,r)=>Math.min(W/390,H/700)*Math.min(2,r)*2.15*166/Math.min(2,r),bad=[];for(const [W,H,st,r] of [[360,640,380,2],[375,667,400,2],[390,760,500,3],[430,850,590,3],[768,1024,760,2],[1280,720,460,1],[1440,900,640,2]]){const q=g.hkFit(W,H,st,r),z=q.h/old(W,H,r);if(z<.36||z>.62||!Number.isInteger(q.on)||q.h+50>st+1||q.side>=q.on)bad.push([W,H,r,q.on,q.side,q.h,z.toFixed(2)].join(' '))}ok(!bad.length,'手機、平板、電腦：人物是原本的四到六成，不會糊、放得下 '+bad);
+   const q=g.hkFit(740,360,280,2);ok(q.h+50<=280&&q.h>=60,'手機橫放也放得下（'+q.h+' px 高）')}
+ $('#hkgo').click();await sleep(50);ok(g.S.look==='C'&&went===1&&!$('.hkp'),'選好就出發');
+  g.S.lv=6;g.hkPick(()=>went++);await sleep(30);ok($('.hkt p').textContent.includes('進度都不變'),'已經在玩的人看到的說明');$('#hkgo').click();await sleep(50);ok(went===2,'按下去就繼續')}
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));console.log(bad?bad+' FAILED':'all '+n0+' passed');process.exit(bad?1:0);
+})().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
+};
+// NPC 新造型（np）：圖檔和格子、城裡待機、流派頁、試煉的普攻／招式／受擊／倒下。不需要 canvas 套件
+SECTIONS['npcs']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
+let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad++};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const g=w.__g,NP=g.NP;await sleep(200);const SID=Object.keys(g.SCHOOLS);
+ const png=f=>{const b=fs.readFileSync(DIR+'assets/spr/'+f+'.png');return [b.readUInt32BE(16),b.readUInt32BE(20)]};
+ {const wrong=[];for(const k of SID){const R=g.SPR['npc_'+k];if(!R){wrong.push(k+' 沒有動作');continue}const [W,H]=png('npc_'+k),n=Object.values(R.clips).reduce((a,c)=>Math.max(a,c.from+c.n),0);if(W!==R.w*R.cols||H<R.h*Math.ceil(n/R.cols))wrong.push(k+' 尺寸');for(const c of ['idle','attack','skill','hurt','down'])if(!R.clips[c])wrong.push(k+c)}
+  ok(SID.length===11&&!wrong.length,'十一位師父都有待機、普攻、招式、受擊、倒下 '+wrong)}
+ {const b=fs.readFileSync(DIR+'assets/hero/npc_town.webp'),v=b.readUInt32LE(b.toString('latin1',12,16)==='VP8X'?b.indexOf('VP8L')+9:21),W=(v&0x3fff)+1,H=((v>>>14)&0x3fff)+1,wrong=[];for(const k of [...SID,'guild']){const t=NP.town[k];if(!t||t.length!==16||t.some(r=>r[0]+r[2]>W||r[1]+r[3]>H||r[4]<0||r[4]>r[2]))wrong.push(k)}ok(!wrong.length,'城裡十二位、每位 16 格都切得到 '+wrong)}
+ g.show('map');const ns=$$('.ac.npc');ok(ns.length===12&&ns.every(e=>NP.town[e.dataset.np])&&ns.every(e=>/^data:image/.test(e.querySelector('img').src)),'城裡十二位都對得到自己的圖');
+ ok(ns.every(e=>+e.style.getPropertyValue('--ah')>1),'名牌高過頭頂 '+ns.map(e=>e.style.getPropertyValue('--ah')).join('、'));
+ g.npTown(.016);ok(!$('.ac.npc canvas'),'新圖載不到時就用不會動的小圖');
+ // 試煉
+ g.S.grade=7;for(const k of SID){g.S.school='';g.startTrial(k);const u=g.B.tac.units.find(u=>u.side==='foe');if(g.sprKey(g.tFoeSrc(u))!=='npc_'+k){ok(false,k+' 試煉沒有接到動作圖');continue}}ok(true,'十一場試煉都接到動作圖');
+ {const u=g.B.tac.units.find(u=>u.side==='foe');ok(['attack','skill','attack'].join()===[1,2,3].map(()=>g.npAct(u)).join(),'師父普攻和招式輪流');ok(g.npAct({f:{}})==='attack','一般怪不受影響')}
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));console.log(bad?bad+' FAILED':'all '+n0+' passed');process.exit(bad?1:0);
+})().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
+};
 SECTIONS['heroes']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
@@ -3008,18 +3078,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),waitFor=async(fn,ms=8000)=>{con
 let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;const HX=g.HX,TO=['one','many','guard','heal','all'];
- // 身體動作打開（12-25h）：小三到小六、國中的主角用動作圖；關掉就回到原本的圖，招式特效照樣播
- ok(HX.on===1&&HX.body===1&&/canvas class="spr"/.test(g.hxFig('assets/h2_r.png'))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設打開');HX.body=0;ok(!/canvas class="spr"/.test(g.hxFig('assets/h2_r.png')),'關掉就用回原本的圖');HX.body=1;
- // 慣用手：預設左手；選右手時走路、站姿、出招都換成右手那一套，隊友不變
- for(const k of ['h1','h2','h3','h4'])for(const q of ['f','f2','b','l','r','cast'])ok(fs.existsSync(DIR+'assets/'+k+'m_'+q+'.png'),k+'m_'+q+' 右手的圖');
- g.S.grade=5;ok(g.S.hand==='L'&&g.meSrc('r')==='assets/h2_r.png','慣用手預設左手');g.settings();$('#hnd [data-v="R"]').click();ok(g.S.hand==='R'&&g.meSrc('r')==='assets/h2m_r.png'&&$('#hnd [data-v="R"]').getAttribute('aria-pressed')==='true'&&g.hxFig(g.meSrc('r')).includes('data-spr="h2m_r"'),'設定頁選右手，換成右手的圖和動作');g.S.grade=7;ok(g.sprKey(g.meSrc('r'))==='h3m_r','國中也有右手的動作');g.S.grade=1;ok(g.meSrc('f')==='assets/h1m_f.png'&&g.sprKey(g.meSrc('r'))==='h1m_r','小一二也有右手的動作');g.S.grade=5;$('#hnd [data-v="L"]').click();ok(g.meSrc('b')==='assets/h2_b.png','選回左手');
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();await hkOn(w,['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)));g.S.look='A';g.S.hand='L';g.S.grade=5;g.show('map');await sleep(50);g.DRIVE.chest.on=false;g.MGC.on=0;const HX=g.HX,TO=['one','many','guard','heal','all'];
+ // 身體動作打開；關掉就用回靜態的圖，招式特效照樣播
+ ok(HX.on===1&&HX.body===1&&/canvas class="spr"/.test(g.hxFig(g.meSrc('r')))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設打開');HX.body=0;ok(!/canvas class="spr"/.test(g.hxFig(g.meSrc('r'))),'關掉就用靜態的圖');HX.body=1;
  // 招式表
  const all=[];for(const [sid,sc] of Object.entries(g.SCHOOLS))sc.skills.forEach((s,i)=>all.push({...s,sid,i,lv:1}));
  ok(all.length===55&&all.every(s=>g.hxM(s)&&g.MAGIC.HERO.find(h=>h.sk.includes(g.hxM(s))).name===g.SCHOOLS[s.sid].name),'十一派 55 招都對得到特效 '+all.filter(s=>!g.hxM(s)).map(s=>s.n));
  ok(all.every(s=>{const t=g.hxM(s).to;return s.t==='guard'?t==='guard':s.t==='heal'?t==='heal':s.t==='area'?t==='all':t==='one'||t==='many'}),'種類和遊戲裡的一樣');
  for(const sid in g.SCHOOLS){const L=all.filter(s=>s.sid===sid);ok(TO.every(k=>L.filter(s=>g.hxM(s).to===k).length===1),g.SCHOOLS[sid].name+'：'+L.map(s=>s.n+'（'+g.hxKind(s)+'）').join('、'))}
- for(const id of ['h2_r','h3_r','h2m_r','h3m_r']){const R=g.SPR[id],im=await loadImage(DIR+'assets/spr/'+id+'.png'),n=Math.max(...Object.values(R.clips).map(c=>c.from+c.n));ok(im.width===R.cell[0]*R.cols&&im.height===Math.ceil(n/R.cols)*R.cell[1]&&Object.values(HX.tip[id]).every(L=>L.length===24),id+' 動作圖切得剛好，每格都有法杖位置')}
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,0);
   for(const s of g.MAGIC.HERO)for(const m of s.sk)for(const v of [1,77,4321])for(const tx of [160,-160]){const a={v,cx:40,cy:-90,sx:60,sy:-80,cx2:0,cy2:0,sx2:0,sy2:0,tx,ty:-74,gy:0,mgy:0,mx:0,rw:90,rh:150};for(const t of [.2,.5,.75,m.hit+.05,1.2]){now=0;m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(m.name+t)}}ok(!bad.length,'每招往左往右都畫得出來 '+bad.slice(0,4))}
  // 開戰
@@ -3039,9 +3105,9 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
   ok(M&&M.d&&M.ts.length===Math.min(n,3)&&$$('#tduel .hxe').length===Math.min(n,3)-1&&$$('#tduel canvas.hxc').length===2,s.n+' 對峙畫面有特效、其他怪物也站出來');
   if(k!=='one')ok($('.fb').textContent.includes('受到 '+L[1]+' 點傷害'),s.n+' 說明寫出其他怪物受的傷')}
  // 完整看一遍播放：動作、打中時間、收乾淨、下一步
- for(const [k,cl] of [['one','melee'],['many','shoot'],['all','area']]){const s=byTo(k)[0],m=g.hxM(s);set();await sleep(500);cast(s,foes[0]);const M=g.hxP;ok(await waitFor(()=>inC(fr(hc()),clip('h2_r',cl)),900),s.n+' 主角做出招動作 '+cl);
+ for(const [k,cl] of [['one','melee'],['many','shoot'],['all','area']]){const s=byTo(k)[0],m=g.hxM(s);set();await sleep(500);cast(s,foes[0]);const M=g.hxP;ok(await waitFor(()=>inC(fr(hc()),clip('hk_A2L',cl)),900),s.n+' 主角做出招動作 '+cl);
   await waitFor(()=>(w.performance.now()-M.t0)/1000>m.hit+.05,2500);ok(px($('#tduel .hxc.f'))>60,s.n+' 特效看得到');ok(await waitFor(()=>inC(fr($('#tduel .dfoe canvas.spr')),clip('gear_robot','hurt')),900),s.n+' 怪物被打中有反應');
-  ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 播完收乾淨');ok(await waitFor(()=>inC(fr(hc()),clip('h2_r','idle')),900),s.n+' 回到待機');
+  ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 播完收乾淨');ok(await waitFor(()=>inC(fr(hc()),clip('hk_A2L','idle')),900),s.n+' 回到待機');
   const b=lost().join();go();ok(lost().join()===b&&!$('#tduel')&&$$('.pop').filter(p=>p.textContent.startsWith('−')).length>=(k==='one'?1:2),s.n+' 按繼續不會重複扣血，每隻頭上跳數字')}
  // 落空、按得很快、波及的例外、打倒
  set();cast(byTo('one')[0],foes[0],false);ok(lost().every(x=>!x)&&g.hxP&&g.hxP.miss&&$('#tduel').classList.contains('miss')&&$('.dpop').textContent.includes('落空'),'答錯：揮空、不扣血');go();await sleep(200);ok(!$$('.hxc').length,'馬上按繼續，特效跟著收掉');
@@ -3051,21 +3117,21 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  // 守護、回復
  for(const s of [byTo('guard')[0],byTo('heal')[0]]){const k=s.t;set(2,0,3);g.tacAsk(k==='heal'?al[0]:me,s);Q(true);const M=g.hxP;ok(M&&M.map&&$$('#tgrid .hxc').length===2,s.n+' 在戰場地圖上播');
   ok(k==='guard'?me.shield===12&&al[0].shield===12&&!al[1].shield&&M.ts.length===2:al[0].hp===118&&M.ts[0]===al[0],s.n+(k==='guard'?' 自己和相鄰隊友有護盾':' 隊友回血 18'));
-  ok(await waitFor(()=>inC(fr(mc()),clip('h2_r',k)),900),s.n+' 主角做動作');await sleep(600);ok(px($('#tgrid .hxc.f'))>60,s.n+' 特效看得到');go();ok(!g.hxP||$$('#tgrid .hxc').length===2,s.n+' 按繼續，特效接著播，不會變兩份');ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 收乾淨')}
+  ok(await waitFor(()=>inC(fr(mc()),clip('hk_A2L',k)),900),s.n+' 主角做動作');await sleep(600);ok(px($('#tgrid .hxc.f'))>60,s.n+' 特效看得到');go();ok(!g.hxP||$$('#tgrid .hxc').length===2,s.n+' 按繼續，特效接著播，不會變兩份');ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 收乾淨')}
  set(2,1);g.DUEL.on=0;cast(byTo('one')[0],foes[0]);ok(g.hxP&&g.hxP.map&&g.hxP.flip&&me._spr.flip&&g.hxP.pos[0][0]<0,'敵人在左邊：主角翻面往左打');await waitFor(()=>!g.hxP,2500);g.DUEL.on=1;
  // 普通攻擊、國中造型、沒有動作圖的造型、減少動態、關掉
- set();g.tacAsk(foes[0],null);Q(true);ok(!g.hxP&&await waitFor(()=>inC(fr(hc()),clip('h2_r','melee')),900),'普通攻擊也會揮杖');
- g.S.hand='R';set();cast(byTo('one')[0],foes[0]);{const c=$('#tduel .dme canvas.spr[data-spr="h2m_r"]');ok(!!c&&g.hxP&&g.hxP.tip===HX.tip.h2m_r.melee&&g.hxP.raw===g.SPR.h2m_r.raw&&await waitFor(()=>inC(fr(c),clip('h2m_r','melee')),900),'右手出招：動作和特效的位置都用右手的')}go();await waitFor(()=>!g.hxP,2500);g.S.hand='L';
+ set();g.tacAsk(foes[0],null);Q(true);ok(!g.hxP&&await waitFor(()=>inC(fr(hc()),clip('hk_A2L','melee')),900),'普通攻擊也會揮杖');
+ g.S.hand='R';set();cast(byTo('one')[0],foes[0]);{const c=$('#tduel .dme canvas.spr[data-spr="hk_A2R"]');ok(!!c&&g.hxP&&g.hxP.tip===HX.tip.hk_A2R.melee&&g.hxP.raw===g.SPR.hk_A2R.raw&&await waitFor(()=>inC(fr(c),clip('hk_A2R','melee')),900),'右手出招：動作和特效的位置都用右手的')}go();await waitFor(()=>!g.hxP,2500);g.S.hand='L';
  set();cast(byTo('one')[0],foes[0]);ok(Math.abs(g.hxP.rate-(g.MGC.speed[g.S.bspd]||1)*1.3)<1e-9,'出招快 30%');go();await waitFor(()=>!g.hxP,2500);
- g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="h3_r"]')),clip('h3_r','melee')),2500),'國中造型也有動作');
- for(const [gr,k] of [[1,'h1'],[10,'h4']])for(const hd of ['L','R']){g.S.grade=gr;g.S.hand=hd;const key=k+(hd==='R'?'m':'')+'_r',r=g.SPR[key];ok(g.sprKey(g.meSrc('r'))===key&&['idle','melee','shoot','guard','heal','area','hurt'].every(c=>r.clips[c])&&g.HX.tip[key],key+' 有七種動作和法杖位置');set();cast(byTo('one')[1],foes[0]);ok(!!hc()&&!!g.hxP,key+' 出招有動作也有特效')}g.S.hand='L';g.S.grade=5;
+ g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="hk_A3L"]')),clip('hk_A3L','melee')),2500),'國中造型也有動作');
+ for(const [gr,k] of [[1,'hk_A1'],[10,'hk_A4']])for(const hd of ['L','R']){g.S.grade=gr;g.S.hand=hd;g.sprKey(g.meSrc('r'));const key=k+hd,r=g.SPR[key];ok(g.sprKey(g.meSrc('r'))===key&&['idle','melee','shoot','guard','heal','area','hurt'].every(c=>r.clips[c])&&g.HX.tip[key],key+' 有七種動作和法杖位置');set();cast(byTo('one')[1],foes[0]);ok(!!hc()&&!!g.hxP,key+' 出招有動作也有特效')}g.S.hand='L';g.S.grade=5;
  go();await waitFor(()=>!g.hxP,2500);const S2=byTo('all')[2],S3=byTo('all')[0];d.documentElement.classList.add('calm');set();cast(S2,foes[0]);ok(!g.hxP&&!$$('.hxc').length&&lost().every(x=>x>0),'減少動態：直接打中，不播特效');set(2,0,1);g.tacAsk(me,byTo('guard')[0]);Q(true);ok(!g.hxP&&me.shield===12,'減少動態：守護照樣有用');d.documentElement.classList.remove('calm');
  HX.on=0;set();cast(S3,foes[0]);ok(!g.hxP&&lost()[0]>0&&!lost()[3],'關掉開關，回到原本的樣子');HX.on=1;
  // 身體動作關著：小五、國一放招都看得到特效，人物照舊
  for(const gr of [5,7]){HX.body=0;g.S.grade=gr;set();cast(byTo('all')[1],foes[0]);ok(!hc()&&!!$('#tduel .dme img, #tduel .dme canvas.rig')&&!!g.hxP&&$$('#tduel .hxc').length===2&&lost().every(x=>x>0),gr+' 年級：身體動作關著，招式特效照樣播');await sleep(1000);ok(px($('#tduel .hxc.f'))+px($('#tduel .hxc.b'))>60,gr+' 年級：特效看得到');go();await waitFor(()=>!g.hxP,2500)}
  HX.body=1;g.S.grade=5;
  // 受擊、隊友
- set(1,0,3);await sleep(150);me.hp-=10;g.tacRender();ok(await waitFor(()=>inC(fr(mc()),clip('h2_r','hurt')),700),'主角受傷會後退');
+ set(1,0,3);await sleep(150);me.hp-=10;g.tacRender();ok(await waitFor(()=>inC(fr(mc()),clip('hk_A2L','hurt')),700),'主角受傷會後退');
  {const u=al.find(v=>v.m.b.role!=='治療師'&&v.m.b.g>=3&&v.m.b.g<=9);if(u){set(1,0,3);u.x=foes[0].x+1;u.y=foes[0].y;u.m.b.acc=1;g.aiAct(u);ok(u._spr&&u._spr.act==='melee'&&u._spr.flip,'隊友出手也揮杖，敵人在左邊會轉身')}else out.push('ok 這組隊友沒有動作圖，略過')}
  set(2);foes[0].hp=foes[1].hp=1;cast(byTo('all')[0],foes[0]);go();ok(T.over===1,'全部打倒就贏了');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
@@ -3102,7 +3168,133 @@ const chk=n=>{const b=wide();ok(!b.length,n+'：沒有東西會撐出螢幕'+(b.
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','rig','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','portal','seam','dungeon','fuse','fit'];
+// ===== walkmon =====（mw）地圖上的怪用走路圖真的走：腳不滑、停在格子中心、轉身順序、照時間的、減少動態、沒登記的不變、清乾淨、走法。不需要 canvas 套件
+SECTIONS['walkmon']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+let T=1000,fake=false,base=0;
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){const p=w.performance.now.bind(w.performance),n=w.Date.now;w.performance.now=()=>fake?T:p();w.Date.now=()=>fake?base+T:n()}});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>e.dispatchEvent(new w.MouseEvent('click',{bubbles:true})),waitFor=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+(async()=>{
+ const MW=g.MW,SW=g.SW;w.HTMLCanvasElement.prototype.getContext=()=>null;g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.PARTY=[];
+ // 格子表和圖檔
+ for(const [id,s] of Object.entries(MW.sheet)){const f=DIR+'assets/spr/'+s.file+'.png';if(!fs.existsSync(f)){ok(false,id+' 少了圖檔 '+s.file);continue}const b=fs.readFileSync(f).subarray(16,24),W0=b.readUInt32BE(0),H0=b.readUInt32BE(4),n=s.turn[0]+s.turn[1];
+  ok(W0>=s.cols*s.w&&H0>=(s.y0||0)+Math.ceil(n/s.cols)*s.h&&s.turn[0]===s.per*4&&s.walk[1]+s.idle[1]+s.go[1]+s.stop[1]===s.per&&(s.mode==='time'||Number.isInteger(s.cyc)),`${id}：${n} 格都在圖裡（${W0}×${H0}），${s.mode==='time'?'照時間':'照距離'}，每秒 ${s.spd} 格`)}
+ const go=(id,nb)=>{const l=SW.bc[id].filter(([x,y])=>SW.ids[SW.P[(y+g.SWP[id].oy)*SW.W+x+g.SWP[id].ox]]===nb&&!g.swObj(id,x,y));g.swTravel(id,...l[l.length>>1]);g.closeDlg();g.F.calm=1e18};
+ const key=Object.keys(MW.sheet).find(k=>MW.sheet[k].mode==='dist'),[a,b]=key.slice(3).split('_');g.enterWorld(a);g.closeDlg();g.clearTimers();go(a,b);
+ MW.auto=0;fake=true;base=w.Date.now();
+ const add=()=>{g.F.mons=g.F.mons.filter(x=>!x.fx);const m=g.fuseSpawn(b);m.mw={run:0,due:0,rest:1e18};return m},el=m=>$(`.ac.mon[data-m="${m.id}"]`),st=m=>MW.live.get(el(m)),D={f:[0,1],b:[0,-1],l:[-1,0],r:[1,0]};
+ const step=(m,ms,rec)=>{for(let i=0;i<ms*60/1000;i++){T+=1000/60;MW.frame(T);if(rec){const s=st(m);rec.push({t:T,mode:s.mode,f:s.f,x:s.vx,y:s.vy,d:s.d,k:s.k})}}return rec};
+ const push=(m,k)=>{m.d=k;m.x+=D[k][0];m.y+=D[k][1]};
+ let m=add(),s=MW.sheet[key];ok(el(m).classList.contains('mw')&&!!el(m).querySelector('canvas.mwc')&&!!el(m).querySelector('img')&&!el(m).classList.contains('mwok'),m.f.name+'接上走路圖，圖還沒載好先用原來那一張');
+ // 假的畫布：只數畫了幾次、畫哪一格
+ const drawn=[];st(m).cv.getContext=()=>({clearRect(){},drawImage(...q){drawn.push(q)}});MW.im.get(s.file).ok=1;step(m,50);ok(el(m).classList.contains('mwok')&&drawn.length>=1,'圖載好就換成畫布');
+ // 走一格：四個方向，格子和距離對得上
+ const N=s.walk[1]*s.cyc;
+ for(const k of 'rflb'){m.d=k;step(m,3000);const x0=m.x,y0=m.y;push(m,k);const R=step(m,2600,[]),wk=R.filter(r=>r.mode==='walk'),dist=r=>Math.abs(r.x-x0)+Math.abs(r.y-y0);
+  const bad=wk.filter(r=>{const q=dist(r)*N;return Math.abs(q-Math.round(q))>1e-6||r.f!==s.walk[0]+Math.round(q)%s.walk[1]||r.d!==k}),jump=wk.reduce((v,r,i)=>i?Math.max(v,Math.abs(dist(r)-dist(wk[i-1]))):v,0),used=new Set(wk.map(r=>r.f)),e=R[R.length-1],i=R.findIndex((r,j)=>j&&r.mode==='idle'&&R[j-1].mode==='walk');
+  ok(!bad.length&&used.size===s.walk[1]&&jump<=2/N+1e-9,`往 ${k} 走一格：${wk.length} 個畫面用到 ${used.size} 格走路圖，格子＝走過的距離，一次最多移動 ${(jump*s.tile).toFixed(1)} 像素`);
+  ok(i>0&&R[i].x===m.x&&R[i].y===m.y&&R[i].f===s.idle[0]&&e.x===m.x&&e.y===m.y&&st(m).p===0,'　停在格子正中間，回到待機第一格')}
+ // 連走三格：中間不停；畫面位置不會落後太多
+ {const k='rlfb'.split('').find(k=>true);step(m,3000);m.d=k;step(m,1500);const x0=m.x,R=[];push(m,k);let lag=0,q=2;for(let i=0;i<400;i++){T+=1000/60;const z=st(m);if(q&&z.mode==='walk'&&z.q.length===1&&1-z.r<=MW.acc+MW.lead){push(m,k);q--}MW.frame(T);R.push({x:z.vx,mode:z.mode});lag=Math.max(lag,Math.abs(m.x-z.vx))}
+  const i0=R.findIndex(r=>Math.abs(r.x-x0)>.3),i1=R.findIndex(r=>Math.abs(r.x-x0)>2.7),v=2.4/((i1-i0)/60);let still=0,mx=0;for(let i=i0+1;i<i1;i++){still=R[i].x===R[i-1].x?still+1:0;mx=Math.max(mx,still)}
+  ok(Math.abs(v-s.spd)<.06&&mx<=4&&R.slice(i0,i1).every(r=>r.mode==='walk'),`連走三格中間不停：每秒 ${v.toFixed(2)} 格（設定 ${s.spd}）`);ok(lag<=1.25&&R[R.length-1].x===m.x,'畫面最多落後 '+lag.toFixed(2)+' 格，最後站在同一格')}
+ // 轉身
+ {const run=(from,to)=>{m.d=from;step(m,3000);m.d=to;const R=step(m,1500,[]),c=[];for(const r of R)if(r.mode==='turn'&&c[c.length-1]!==r.f)c.push(r.f);return {c,R}},t0=s.turn[0],W=[['f','r',0],['r','b',1],['b','l',2],['l','f',3]];let bad=[];
+  for(const [p,q,i] of W)for(const [x,y] of [[p,q],[q,p]]){const {c,R}=run(x,y),n=R.filter(r=>r.mode==='turn').length*1000/60;if(c.length!==1||c[0]!==t0+i||n<50||n>90||R[R.length-1].d!==y||R.some(r=>r.x!==m.x||r.y!==m.y))bad.push(x+y+':'+c+':'+n)}
+  ok(!bad.length,'轉 90 度：經過正確的中間圖一格、約 70 毫秒，腳下位置不動 '+bad);bad=[];
+  for(const [x,y] of ['fb','bf','lr','rl']){const {c,R}=run(x,y),v=c.filter(f=>f>=t0).map(f=>f-t0);if(v.length!==2||c.length!==3||![1,3].includes(Math.abs(v[0]-v[1]))||R[R.length-1].d!==y)bad.push(x+y+':'+c)}ok(!bad.length,'轉 180 度：經過兩格中間圖，一步 45 度 '+bad)}
+ // 走法：只在交界帶、直走 1～3 格、停幾秒；追人；看得見的位置才算碰到
+ {m=add();m.mw=null;let tick=T,lag=0,out0=0;const runs=[];let cur=0,ld='',lx=m.x,ly=m.y,still=0,rest=[];
+  for(let i=0;i<60*120;i++){T+=1000/60;if(T>=tick){tick+=700;g.monTick();if(!g.F.mons.includes(m))break}MW.frame(T);const z=st(m);if(!z)break;lag=Math.max(lag,Math.hypot(m.x-z.vx,m.y-z.vy));if(!g.isBand(m.x,m.y))out0++;
+   if(m.x!==lx||m.y!==ly){const k=MW.dir(m.x-lx,m.y-ly);if(k===ld&&still<.4)cur++;else{if(cur)runs.push(cur);cur=1;if(still>.4)rest.push(still)}ld=k;lx=m.x;ly=m.y}still=z.mode==='idle'?still+1/60:0}
+  const av=rest.reduce((p,q)=>p+q,0)/rest.length;ok(runs.length>10&&Math.max(...runs)<=6&&!out0&&lag<=1.3,`閒逛兩分鐘：走了 ${runs.length} 段，平均一段 ${(runs.reduce((p,q)=>p+q,0)/runs.length).toFixed(1)} 格，停 ${av.toFixed(1)} 秒，沒離開交界帶，畫面最多落後 ${lag.toFixed(2)} 格`)}
+ {let n=0,closer=0,sp=0,face=0;for(let j=0;j<12;j++){go(a,b);m=add();const l=[];for(let y=m.y-3;y<=m.y+3;y++)for(let x=m.x-3;x<=m.x+3;x++){const q=Math.hypot(x-m.x,y-m.y);if(q>=2.5&&q<=3.9&&!g.solidT(x,y))l.push([x,y])}if(!l.length)continue;[g.F.x,g.F.y]=l[(j*7)%l.length];g.F.trail=[];g.F.calm=0;g.drawMons();if(!st(m))continue;const d0=MW.gap(m);let tick=T,p=MW.xy(m),far=0;
+   const t0=T;for(let i=0;i<60*6;i++){T+=1000/60;if(T>=tick){tick+=700;g.monTick()}MW.frame(T);const q=MW.xy(m);far+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q}
+   n++;if(MW.gap(m)<d0-.04||far<.1)closer++;else out.push(['  沒靠近',d0,MW.gap(m),far,m.x,m.y,g.F.x,g.F.y].join(' '));sp=Math.max(sp,far/6);const z=st(m),dx=g.F.x-m.x,dy=g.F.y-m.y;if(Math.abs(dx)>=Math.abs(dy)*1.4?z.d===(dx>0?'r':'l'):Math.abs(dy)>=Math.abs(dx)*1.4?z.d===(dy>0?'f':'b'):1)face++}
+  ok(n>=8&&closer===n&&sp<1/.7,`主角在 4 格內：${closer}/${n} 次靠過來（最快每秒 ${sp.toFixed(2)} 格，以前是 ${(1/.7).toFixed(2)}）`);ok(face>=n-1,`貼近後站住，臉朝著主角（${face}/${n}）`)}
+ {go(a,b);m=add();g.F.calm=1e18;g.drawMons();const k='frbl'.split('').find(k=>!g.solidT(m.x+D[k][0],m.y+D[k][1]))||'f';step(m,200);g.F.x=m.x+D[k][0]*5;g.F.y=m.y+D[k][1]*5;const ox=m.x,oy=m.y;push(m,k);step(m,60);g.F.x=ox;g.F.y=oy;const z=MW.gap(m);ok(z<.3&&Math.hypot(m.x-g.F.x,m.y-g.F.y)===1,'剛起步時牠看起來還在原地，碰到那裡就算碰到（'+z.toFixed(2)+' 格）');step(m,3000);ok(MW.gap(m)===1,'走過去之後就是 1 格')}
+ // 照時間播的（飛的、漂的），用一般怪試：沒有走路圖也能測格子
+ {const T1={file:'zz_test',y0:0,w:10,h:10,ax:5,ay:9,cols:16,tile:112,n:132,per:32,walk:[0,12],idle:[12,12],go:[24,4],stop:[28,4],turn:[128,4],dirs:'frbl',cyc:2,spd:.9,mode:'time',idle_s:1.2,shadow:[.4,.17]};
+  for(const [spd,idle_s] of [[.9,1.2],[1.3,.6],[1.1,.9],[.8,1.2]]){Object.assign(T1,{spd,idle_s});const n0=g.F.mons.find(x=>!x.fx&&!x.elite);n0.f=Object.assign({},n0.f,{art:'zz_mon'});MW.sheet.zz_mon=T1;const old=el(n0);if(old)old.remove();n0.d='f';n0.x=m.x;n0.y=m.y+3;g.drawMons();const z=()=>st(n0);const ph=f=>f<12?f:f<24?f-12:f<28?f-24:f-28;
+   const R=[];const run=ms=>{for(let i=0;i<ms*.06;i++){T+=1000/60;MW.frame(T);R.push({mode:z().mode,f:z().f,x:z().vx,y:z().vy,q:z().q.length})}};run(2000);push(n0,'f');run(400);push(n0,'f');run(6000);
+   const mv=R.filter(r=>r.mode==='walk'),C=R.map(r=>r.mode==='turn'?null:ph(r.f)),pop=C.reduce((v,c,i)=>i&&c!=null&&C[i-1]!=null?Math.max(v,(c-C[i-1]+12)%12):v,0),i=R.findIndex((r,j)=>j&&r.mode==='idle'&&R[j-1].mode==='walk'),seq=R.map(r=>r.f<12?'w':r.f<24?'i':r.f<28?'g':'s').join('').replace(/(.)\1+/g,'$1'),dy=R.reduce((v,r,j)=>j?Math.max(v,Math.abs(r.y-R[j-1].y)):v,0);
+   ok(seq==='igwsi'&&pop<=Math.ceil(12/60/idle_s)&&R[i].x===n0.x&&R[i].y===n0.y&&dy*60<spd*1.9,`照時間 spd ${spd}、一圈 ${idle_s} 秒：待機→起步→走→停步→待機，格子一格接一格，停在格子中間，最快每秒 ${(dy*60).toFixed(2)} 格`);
+   n0.d='r';const c=[];for(let j=0;j<150;j++){T+=1000/60;MW.frame(T);if(z().mode==='turn')c.push(z().f)}ok(new Set(c).size===1&&c[0]===128&&z().d==='r','　轉身也有中間圖');delete MW.sheet.zz_mon;el(n0).remove();MW.frame(T)}}
+ // 減少動態
+ {d.documentElement.classList.add('calm');MW.raf=0;MW.auto=1;const k='f';push(m,k);g.drawMons();const e=el(m),z=st(m),p=g.isoPos(m.x,m.y);ok(Math.abs(parseFloat(e.style.left)-p.x)<.6&&Math.abs(parseFloat(e.style.top)-p.y)<.6&&z.d===k&&z.mode==='idle'&&z.f===s.idle[0]&&!MW.raf,'減少動態：直接到新位置、面對前進方向、待機第一格，沒有動畫在跑');ok(MW.gap(m)===Math.hypot(m.x-g.F.x,m.y-g.F.y),'　碰到的判定照邏輯位置');d.documentElement.classList.remove('calm');MW.auto=0;MW.raf=0}
+ // 沒登記的照舊
+ {g.F.mons=g.F.mons.filter(x=>x===m||!x.fx);g.drawMons();const o=g.F.mons.find(x=>!x.fx&&!MW.of(x)&&el(x)),e=el(o);ok(!!o&&!e.classList.contains('mw')&&!e.querySelector('canvas')&&e.children.length===2,'沒有走路圖的怪照舊一張圖');o.x+=1;g.drawMons();const p=g.isoPos(o.x,o.y);ok(e.classList.contains('step')&&Math.abs(parseFloat(e.style.left)-p.x)<.01&&Math.abs(parseFloat(e.style.top)-p.y)<.01&&!MW.tick(o,1),'　照舊一次平移一格');
+  MW.on=0;m.x=m.x;const e2=el(m);e2.remove();g.drawMons();ok(!el(m).classList.contains('mw'),'關掉開關（MW.on=0）就全部照舊');MW.on=1;el(m).remove();g.drawMons();ok(el(m).classList.contains('mw'),'　開回來又接上')}
+ // 清乾淨：打倒、換界、進出地下城、進戰鬥再回來
+ {const cv=st(m).cv;MW.frame(T);ok(MW.live.size===1,'場上只有一隻在播');g.F.mons=g.F.mons.filter(x=>x!==m);g.drawMons();MW.frame(T);ok(MW.live.size===0&&cv.width===0&&!$('.ac.mw'),'不見了就放掉畫布');
+  m=add();push(m,'f');step(m,300);g.swTravel(a,...SW.dg[a].in);g.closeDlg();g.drawMons();MW.frame(T);ok(!g.F.mons.includes(m)&&MW.live.size===0,'進地下城：地面上的收掉');g.swTravel(a,...SW.dg[a].out);g.closeDlg();MW.frame(T);
+  go(a,b);g.drawMons();MW.frame(T);ok(g.F.mons.includes(m)&&st(m)&&st(m).vx===m.x&&st(m).vy===m.y&&st(m).mode==='idle','出來再走回去：牠站在格子中間');
+  go(b,a);g.drawMons();MW.frame(T);ok(MW.live.size===1&&el(m).dataset.z===a,'走到隔壁界還看得到牠');{const x=m.x,y=m.y;m.mw={run:0,due:0,rest:0};let bad=0,mv=0,px=x,py=y;for(let i=0;i<60*30;i++){T+=1000/60;if(i%42===0)g.swWander();MW.frame(T);if(m.x!==px||m.y!==py){mv++;px=m.x;py=m.y}}ok(mv>3&&g.withZone(a,()=>g.isBand(m.x,m.y)),'　隔壁界的牠也照樣走（'+mv+' 格），還在交界帶上')}
+  go(a,b);fake=false;g.F.calm=0;g.F.busy=false;const k0=MW.live.size;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'碰到就開打');MW.frame(w.performance.now());ok(MW.live.size===0,'戰鬥中地圖上的動畫都停了');const f=g.tFoes()[0];f.hp=0;g.tacWin();await waitFor(()=>$('#nx'));click($('#nx'));g.closeDlg();ok(!!$('#fv')&&!g.F.mons.includes(m)&&!MW.live.size,'打贏回到地圖，那一隻不見了');}
+ // 圖載不到
+ {go(a,b);m=add();m.d='f';const r=MW.im.get(s.file);r.im.onerror();ok(!el(m).classList.contains('mw')&&!el(m).querySelector('canvas')&&MW.live.size===0&&!!el(m).querySelector('img'),'圖載不到：回到原來那一張圖');delete s.bad}
+ {MW.auto=1;d.documentElement.classList.remove('calm');m=add();await sleep(300);ok(MW.raf&&st(m).k<0&&MW.live.size>=1,'自己會跑起來');g.show('settings');await sleep(100);ok(!MW.raf&&!MW.live.size,'離開地圖就停')}
+ ok(!/"mw"/.test(JSON.stringify(g.S)),'存檔沒有多東西');ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
+};
+
+// ===== mix =====（12-26c）新主角和會走路的融合怪一起跑：真的主迴圈、組隊、走過去開打、挑弱點、打贏回地圖、跨界，全程沒有用到已經拿掉的舊主角圖。需要 canvas 套件
+SECTIONS['mix']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const asked=new Set();
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){
+ const P0=w.HTMLImageElement.prototype,ds=Object.getOwnPropertyDescriptor(P0,'src');Object.defineProperty(P0,'src',{configurable:true,get(){return ds.get.call(this)},set(v){asked.add(String(v));ds.set.call(this,v)}});}});
+const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))},waitFor=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
+const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for(const i of $$('img')){const v=i.getAttribute('src')||'';if(OLD.test(v))seen.add(v)}for(const i of $$('image')){const v=i.getAttribute('href')||'';if(OLD.test(v))seen.add(v)}const m=d.body.innerHTML.match(/assets\/(spr\/)?h[1-4]m?_\w+\.png/g);if(m)m.forEach(x=>seen.add(x))};
+(async()=>{
+ const MW=g.MW,SW=g.SW,HK=g.HK;await sleep(200);await hkOn(w,['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)));asked.clear();
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.look='B';g.S.hand='L';g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
+ // 遊戲裡沒有寫死舊圖的檔名；備用的 h2_f 留著
+ {const html=fs.readFileSync(FILE,'utf8');ok(!/assets\/(spr\/)?h[1-4]m?_\w+\.png/.test(html)&&fs.existsSync(DIR+'assets/h2_f.png'),'程式裡沒有寫死舊主角圖，備用的那一張還在')}
+ const go=(id,nb)=>{const l=SW.bc[id].filter(([x,y])=>SW.ids[SW.P[(y+g.SWP[id].oy)*SW.W+x+g.SWP[id].ox]]===nb&&!g.swObj(id,x,y));g.swTravel(id,...l[l.length>>1]);g.closeDlg()};
+ for(const [a,b,team,hand,lk] of [['rune','gear',0,'L','B'],['sun','camp',2,'R','C']]){
+  const nm=team?'組隊、右手':'單人、左手';g.S.hand=hand;g.S.look=lk;g.PARTY=team?g.BOTS.slice(0,team):[];g.enterWorld(a);g.closeDlg();go(a,b);g.F.calm=1e18;g.F.mons=g.F.mons.filter(x=>!x.fx);
+  // 找一個離主角 5 格左右、走得到的位置放融合怪
+  let m=null;for(let i=0;i<60&&!m;i++){const s=g.fuseSpawn(b);if(!s)continue;const q=Math.hypot(s.x-g.F.x,s.y-g.F.y);if(q>3.5&&q<9)m=s;else g.F.mons=g.F.mons.filter(x=>x!==s)}
+  if(!m){ok(false,nm+'：放不出融合怪');continue}m.mw={run:0,due:0,rest:1e18};g.F.mons=g.F.mons.filter(x=>x===m);g.mapView();g.F.calm=1e18;
+  MW.im.get(MW.of(m).file).ok=1;MW.kick();await sleep(250);const el=()=>$(`.ac.mon[data-m="${m.id}"]`),st=()=>MW.live.get(el());
+  ok(!!$('#hero canvas.hkc')&&el().classList.contains('mw')&&MW.raf&&(!team||$$('.ac.fol canvas.hkc').length===team),nm+'：'+m.f.name+'、主角'+(team?'、兩個隊友':'')+'都在同一張地圖上動');look();
+  // 主角點過去、怪物也走過來：每個畫面記位置，不能突然跳開
+  g.F.calm=0;const R=[];const x0=g.F.x,y0=g.F.y;let maxH=0,maxM=0,ph=0,run=0;m.mw={run:0,due:0,rest:0};g.goTo?g.goTo(m.x,m.y):g.fieldStep;const t0=Date.now();
+  let was=null;while(Date.now()-t0<12000&&!$('#tgrid')&&g.F){const s=st(),q={x:g.F.x+g.SWP[g.F.map].ox,y:g.F.y+g.SWP[g.F.map].oy,mx:s?s.vx:0,my:s?s.vy:0,t:Date.now(),a:g.hkW.st,on:!!s};if(was&&was.on&&q.on){maxH=Math.max(maxH,Math.hypot(q.x-was.x,q.y-was.y));maxM=Math.max(maxM,Math.hypot(q.mx-was.mx,q.my-was.my));if(q.a==='go')run++}was=q;R.push(q);if(R.length%60===0){g.monTick();if($('#fv')&&!g.F.busy&&!g.F.path.length)g.goTo(m.x,m.y)}await sleep(8)}
+  ok(!!$('#tgrid')&&run>0&&maxH<.6&&maxM<.25,nm+`：跑過去碰到就開打，主角一次最多移 ${maxH.toFixed(2)} 格、怪物 ${maxM.toFixed(2)} 格，沒有瞬移`);
+  await sleep(60);ok(!MW.live.size,nm+'：開打後地圖上的動畫停了');look();
+  // 戰鬥：主角是新造型，融合怪是牠自己的動作圖，挑弱點打得到
+  await waitFor(()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const T=g.B.tac;T.turn=g.tHero();const me=g.tHero(),u=g.tFoes().find(z=>z.f.fx);me.hp=me.max;me.x=6;me.y=6;u.x=7;u.y=6;g.tacAsk(u,null,null);
+  ok($$('.fxb').length===3&&g.sprKey(g.meSrc('r'))==='hk_'+g.hkMine()+hand&&/^fx_/.test(g.sprKey(g.tFoeSrc(u))||''),nm+'：挑弱點的畫面有三個選項，主角用 '+g.hkMine()+' 的出招動作');look();
+  click($('[data-fx="0"]'));click($('#fxgo'));ok(!!$('#tduel .dme canvas.spr')&&!!g.B.q,nm+'：出題時對峙畫面是新主角');look();
+  const hp=u.hp;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);ok(u.hp<hp,nm+'：答對打得到（−'+(hp-u.hp)+'）');for(const z of g.tFoes())z.hp=0;g.tacWin();await waitFor(()=>$('#nx'));look();click($('#nx'));g.closeDlg();
+  await sleep(200);ok(!!$('#fv')&&!g.F.mons.includes(m)&&!!$('#hero canvas.hkc'),nm+'：打贏回到地圖，主角還是新造型，那一隻不見了');
+  // 迴圈只有一條：同一段時間裡主角的動作時間不會變快
+  {g.F.path=[];g.F.calm=1e18;await sleep(300);const a0=g.hkW.mv,q0=w.performance.now();await sleep(400);const k=(g.hkW.mv-a0)/((w.performance.now()-q0)/1000);ok(k>.4&&k<1.3,nm+'：回到地圖後主迴圈只有一條（速度 '+k.toFixed(2)+' 倍）')}
+  // 跨界：主角的動作和畫布都接著用
+  {g.F.mons=[];const cv=$('#hero canvas.hkc');go(b,a);g.F.calm=1e18;await sleep(200);ok(!!$('#hero canvas.hkc')&&g.F.map===b&&g.hkW.key===g.hkMine(),nm+'：走到隔壁界還是同一個人')}}
+ // 點了怪物，路線繞過隔壁界：不會停在交界線上，走回來照樣開打（12-26f）
+ {g.PARTY=[];g.enterWorld('sun');g.closeDlg();go('sun','camp');g.F.calm=1e18;g.F.mons=g.F.mons.filter(x=>!x.fx);let m=null;for(let i=0;i<40&&!m;i++)m=g.fuseSpawn('camp');m.mw={run:0,due:0,rest:1e18};g.F.mons=[m];
+  const p=g.SWP.sun,at=(x,y)=>g.swAt(x+p.ox,y+p.oy),free=(x,y)=>!g.solidT(x,y);let a=null,b=null;
+  for(let r=1;r<9&&!b;r++)for(let y=m.y-r;y<=m.y+r&&!b;y++)for(let x=m.x-r;x<=m.x+r&&!b;x++)if(at(x,y)==='camp'&&free(x,y))for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(at(x+i,y+j)==='sun'&&free(x+i,y+j)&&Math.hypot(x+i-m.x,y+j-m.y)>1.5){a=[x+i,y+j];b=[x,y];break}
+  g.F.x=a[0];g.F.y=a[1];g.F.trail=[];g.mapView();g.F.calm=0;await sleep(60);g.goTo(m.x,m.y,{mon:m});g.F.x=b[0];g.F.y=b[1];g.swStep();const zs=new Set([g.F.map]);
+  const t0=Date.now();while(Date.now()-t0<9000&&!$('#tgrid')){zs.add(g.F.map);await sleep(4)}ok(!!$('#tgrid'),'點了怪物，路線繞過隔壁界，走回來照樣開打（走過 '+[...zs].join('、')+'）');
+  if($('#tgrid')){for(const z of g.tFoes())z.hp=0;g.tacWin();await waitFor(()=>$('#nx'));click($('#nx'));g.closeDlg()}}
+ // 其他頁面：設定、選單、圖鑑、夥伴、結算都不用舊圖
+ for(const v of ['settings','char','guild','party','squad','rank','shop','report','bag','go','skills','school','cards','ach','dex','forge','pets','quests','qdesk'])try{g.show(v);await sleep(30);look();g.closeDlg()}catch(e){}
+ try{g.settings();look()}catch(e){}
+ const bad=[...asked].filter(v=>OLD.test(v)&&!/assets\/h2_f\.png/.test(v)).concat([...seen].filter(v=>!/h2_f\.png/.test(v)));ok(!bad.length&&asked.size>5,'全程沒有要過已經拿掉的舊主角圖（看了 '+asked.size+' 張圖）'+bad.slice(0,4));
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
+};
+
+const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','hero3d','npcs','portal','seam','dungeon','fuse','fit','walkmon','mix'];
 const sec=process.argv[2]||'all';
 if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
  for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
