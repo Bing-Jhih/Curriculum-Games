@@ -790,6 +790,12 @@ html.calm .dun.shake .dial{animation:none}
 /* 結算、設定 */
 .b-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:10px;background:var(--ink);border:3px solid var(--ink);border-radius:12px;overflow:hidden}.b-stats div{background:#fff;padding:5px 4px;text-align:center}.b-stats b{display:block;font-size:22px;font-weight:900;line-height:1.2}.b-stats span{font-size:13px;color:var(--mute)}
 .b-rk{font-style:normal;display:inline-block;margin-left:10px;padding:0 12px;border-radius:8px;background:var(--gold);border:3px solid var(--ink);line-height:1.2}
+.drops{margin:10px 0 0;border:2px solid var(--gold,#e0a92e);border-radius:12px;background:#fffaf0;padding:6px 10px;color:#2a2620}.drops h3{margin:2px 0 0;font-size:14px;line-height:1.4}
+.drop{display:flex;align-items:center;gap:10px;padding:7px 0;line-height:1.35;text-align:left}.drop+.drop{border-top:1px solid #efe3c8}.drop b{font-size:16px}.drop small,.gp small{display:block;font-size:13px;color:#5d5a52}.drop .grow,.plist .grow{flex:1;min-width:0}.drop .btn2{flex:0 0 auto;min-width:66px}
+.gic{flex:0 0 44px;width:44px;height:44px;border-radius:9px;border:3px solid #b9b3a5;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}.gic img{width:36px;height:36px;object-fit:contain}.gic.no{opacity:.55}
+.gic.q1{border-color:#2f9b57}.gic.q2{border-color:#2f7fd0}.gic.q3{border-color:#c9731a;box-shadow:0 0 0 2px #ffe08a}
+.gq{font-style:normal;display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;font-size:12px;line-height:1.6;vertical-align:1px;color:#fff;background:#6f6a60}.gq.q1{background:#23773f}.gq.q2{background:#2364ab}.gq.q3{background:#a2540c}
+.gn{font-style:normal;margin-left:6px;font-size:12px;color:#b3261e}.gbt{flex:0 0 88px}.gbt .btn2{display:block;width:100%}.gbt .btn2+.btn2{margin-top:6px}
 .b-msgs p{margin:9px 0 0;font-size:15px;line-height:1.5}.b-res .kpick{margin:10px 0 0;padding:8px}.b-res .b-big{margin:14px 0 8px}
 .b-seg{display:flex;border:3px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}.b-sg{flex:1;min-height:44px;font-weight:700;font-size:15px}.b-sg+.b-sg{border-left:2px solid var(--ink)}.b-sg[aria-pressed=true]{background:var(--ink);color:#fff}
 .b-sh{margin:12px 0 5px;font-weight:700;font-size:14px}.b-set>.b-sh:first-child{margin-top:0}.b-set .note{margin:5px 0 0}
@@ -877,8 +883,10 @@ const MON={
 };
 // 野外地圖與遭遇戰
 const FIELD={
- mons:13,                        // 野外同時有幾隻看得到的怪（會在草叢裡走來走去；地圖放大後從 5 隻加到 13 隻）
- range:30,                       // 怪只放在主角幾格以內，走遠了的怪會換到新的地方
+ per:55,                         // 幾格草叢放一隻怪：整界照這個密度排開，一界大約 32 到 42 隻；0 就不放
+ roam:3,                         // 怪只在自己的位置附近幾格走動，不會越走越擠在一起
+ near:5,back:9,                  // 進到一界時離主角至少幾格；打倒後重新冒出來時離主角至少幾格
+ range:30,                       // 精英和謎匣放在主角幾格以內
  respawn:15,                     // 打倒一隻怪之後，幾秒會再冒出一隻
  wins:3,                         // 打贏幾場之後，通往守關頭目的結界會打開
  chase:5                         // 區域精英看到你在幾格內就會追過來
@@ -1067,6 +1075,17 @@ const DUN={on:1,wid:'gear',name:'發條迴廊',n:2,miss:3,day:3,gem:3,exp:15};
 // slots：每件裝備的名字、鍛造步驟、操作（mix 熔煉配比、temp 淬火溫度：數線；rune 刻印符文：拼字）、用哪一界的素材、圖示
 const FORGE={on:1,lvMax:10,atk:.04,hp:5,mp:2,floor:.1,perfect:.01,
  slots:{w:{n:'越界者之劍',k:'熔煉配比',op:'mix',mat:'gear',ic:'c_atk',fx:'攻擊'},a:{n:'裂界護甲',k:'淬火溫度',op:'temp',mat:'gear',ic:'c_def',fx:'血量上限'},c:{n:'界紋墜飾',k:'刻印符文',op:'rune',mat:'tide',ic:'i_ring',fx:'靈力上限'}}};
+// 打倒怪物的掉落（12-29b）：item、gear 是掉道具和掉裝備的機率；四種怪分開。收服的怪不掉東西
+// use 道具各佔多少；q 裝備品質（普通、良好、精良、極品）各佔多少，看這一場答對的比例：全對、一半以上、不到一半；min 是最低品質
+const DROP={on:1,mob:{item:.4,gear:.25},fuse:{item:.7,gear:.5},elite:{item:1,gear:1,min:1},boss:{item:1,gear:1,min:1},
+ use:{potion:50,ether:35,seal:15},q:{all:[40,35,18,7],half:[60,28,10,2],low:[80,18,2,0]}};
+// 裝備：三個部位各穿一件，等級跟著打倒的怪。base＋每級 k，再乘品質加成；鍛造的強化屬於部位，換裝備不會不見
+// 背包最多放 max 件，滿了新撿到的會直接拆成素材；拆一件拿到（品質＋1）個那一界的素材
+const GEAR={max:24,q:[['普通',0],['良好',.05],['精良',.1],['極品',.15]],
+ slots:{w:{n:'武器',f:'攻擊',u:'%',base:3,k:.4,ic:'c_atk'},a:{n:'護甲',f:'血量上限',u:'',base:6,k:1.4,ic:'c_def'},c:{n:'墜飾',f:'靈力上限',u:'',base:4,k:.6,ic:'i_ring'}},
+ names:{gear:{w:'銅齒長劍',a:'機匣胸甲',c:'發條墜'},tech:{w:'電弧短刃',a:'晶片護胸',c:'微光墜'},ancient:{w:'時砂古劍',a:'鑄紋青甲',c:'沙漏墜'},ridge:{w:'岩脊重劍',a:'岩心胸甲',c:'羅盤墜'},
+  tide:{w:'潮鋒彎刀',a:'貝鱗護甲',c:'潮音墜'},art:{w:'虹彩畫刃',a:'彩繪護甲',c:'音叉墜'},sun:{w:'曜日輕劍',a:'日鱗護甲',c:'暖陽墜'},camp:{w:'營火獵刀',a:'皮革背甲',c:'餘燼墜'},
+  forest:{w:'星木劍',a:'樹脂藤甲',c:'葉脈墜'},law:{w:'盟約銅劍',a:'銅片胸甲',c:'天秤墜'},rune:{w:'墨玉劍',a:'字紋護甲',c:'硯石墜'}}};
 // 怪物收服（12-23b 試作）：野外一般怪血量剩 hp 以下時，戰鬥「道具」裡的契印石可以收服牠（守關頭目、精英、試煉不行）
 // 成功率 =（1 − 剩下的血量比例）× 答對比例；全對而且血量剩 sure 以下一定成功。失敗契印石用掉、怪逃走（沒有獎勵，也不扣東西）
 // 收服的怪叫契靈：身上最多 max 隻，多的放進契靈園；選一隻上陣，牠自己出手不用答題，傷害 = 一般傷害 ×（pow0 + pow × 你在牠單元的精熟度）
@@ -1733,7 +1752,30 @@ function uzNeedAsk(){return S.uz==null&&!S.uzAsked&&uzDetect()===1&&uzCoarse()&&
 addEventListener('resize',()=>uzApply());
 function calmApply(){document.documentElement.classList.toggle('calm',!!S.calm)}
 const need=lv=>60+lv*30;
-const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6+gearLv('a')*FORGE.hp;
+const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6+gearLv('a')*FORGE.hp+gearVal(gearOn('a'));
+// 掉落的裝備：S.eq 身上三個部位、S.eqs 背包裡的；一件是 {id,s 部位,w 哪一界,lv,q 品質}
+const gearOn=k=>S.eq&&S.eq[k]||null;
+const gearVal=g=>{const o=g&&GEAR.slots[g.s];return o?Math.round((o.base+g.lv*o.k)*(1+GEAR.q[g.q][1])):0};
+const gearName=g=>GEAR.names[g.w][g.s],gearTxt=g=>`${GEAR.slots[g.s].f} +${gearVal(g)}${GEAR.slots[g.s].u}`,gearDiff=g=>gearVal(g)-gearVal(gearOn(g.s));
+const gearCmp=g=>{const d=gearDiff(g),u=GEAR.slots[g.s].u;return !gearOn(g.s)?'這個部位還空著':d>0?`比身上的多 ${d}${u}`:d<0?`比身上的少 ${-d}${u}`:'和身上的一樣'};
+const gearIc=g=>`<span class="gic q${g.q}">${img(GEAR.slots[g.s].ic)}</span>`;
+function gearFit(){if(B&&B.php!=null){B.php=Math.min(B.php,hpMax());B.mp=Math.min(B.mp,mpMax())}}
+function gearWear(id){const l=S.eqs||[],g=l.find(x=>x.id===id);if(!g)return false;S.eq=S.eq||{};const old=S.eq[g.s];S.eqs=l.filter(x=>x!==g);if(old)S.eqs.push(old);S.eq[g.s]=g;delete g.n;gearFit();save();return true}
+function gearTake(k){const g=gearOn(k);if(!g||(S.eqs||[]).length>=GEAR.max)return false;delete S.eq[k];(S.eqs=S.eqs||[]).push(g);gearFit();save();return true}
+function gearBreak(ids){let t={};for(const id of [].concat(ids)){const g=(S.eqs||[]).find(x=>x.id===id);if(!g)continue;S.eqs=S.eqs.filter(x=>x!==g);t[g.w]=(t[g.w]||0)+g.q+1;S.mat[g.w]=(S.mat[g.w]||0)+g.q+1}save();return Object.entries(t).map(([w,n])=>`${W(w).mat} ${n}`).join('、')}
+// 一隻怪掉什麼：f 打倒的怪、ws 可能是哪幾界的裝備、r 這一場答對的比例。回傳結算畫面的那幾行
+const pickW=o=>{const l=Object.entries(o),t=l.reduce((a,x)=>a+x[1],0);let r=Math.random()*t;for(const [k,v] of l)if((r-=v)<0)return k;return l[0][0]};
+function dropRoll(f,ws,r){
+ if(!DROP.on)return '';const k=f.elite?'elite':f.boss?'boss':f.fx?'fuse':'mob',D=DROP[k];let h='';
+ if(Math.random()<D.item){const u=pickW(CAP.on?DROP.use:{...DROP.use,seal:0}),it=SHOP.find(x=>x.bag===u);S.bag[u]=(S.bag[u]||0)+1;h+=`<div class="drop"><span class="gic">${img(it.icon||'i_potion')}</span><span class="grow"><b>${esc(it.name)} × 1</b><small>${u==='seal'?'可以收服怪物':u==='ether'?'回復靈力':'回復血量'}，現在有 ${S.bag[u]} 個</small></span></div>`}
+ if(Math.random()<D.gear){
+  const g={id:'g'+Date.now().toString(36)+R(1000,9999),s:P(['w','a','c']),w:P(ws),lv:Math.max(1,f.lv||1),q:Math.max(D.min||0,+pickW(Object.assign({},r>=1?DROP.q.all:r>=.5?DROP.q.half:DROP.q.low))),n:1};
+  S.eqs=S.eqs||[];S.eqs.push(g);let tail=gearCmp(g),btn=`<button type="button" class="btn2" data-wear="${g.id}">換上</button>`;
+  if(S.eqs.length>GEAR.max){tail=`背包滿了，已拆成${gearBreak(g.id)}`;btn=''}
+  h+=`<div class="drop">${gearIc(g)}<span class="grow"><b><i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}</b><small>Lv ${g.lv}・${gearTxt(g)}・${tail}</small></span>${btn}</div>`}
+ return h;
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wear]');if(!b||b.disabled)return;if(gearWear(b.dataset.wear)){b.disabled=true;b.textContent='已換上';const v=$('#eqv')&&$('#view');if(v){const y=v.scrollTop;bag();$('#view').scrollTop=y}}});
 const gearLv=k=>FORGE.on&&S.gear&&S.gear[k]?S.gear[k].lv:0;
 function gainExp(n){S.exp+=n;let up=0;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;up++}if(up){S.pts=(S.pts||0)+3*up;S.cpick=(S.cpick||0)+up}save();return up}
 const fmtN=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
@@ -2288,7 +2330,7 @@ function forgeView(){
  const g=S.gear;
  shell(`<div class="sec"><div class="card2"><h3>鍛造台</h3><p class="note" style="margin:0">每次鍛造先付素材，再做一題鍛造的操作題。全部答對是完美鍛造，直接升一級；部分答對照比例加進度，全錯也有 ${Math.round(FORGE.floor*100)}% 保底。強化不會失敗，也不會掉級。</p></div>
  ${Object.entries(FORGE.slots).map(([k,o])=>{const x=g[k]||{lv:0,p:0},max=x.lv>=FORGE.lvMax,c=forgeCost(k,x.lv);const eff=k==='w'?`攻擊 +${Math.round(x.lv*FORGE.atk*100+(x.pf||0)*FORGE.perfect*100)}%`:k==='a'?`血量上限 +${x.lv*FORGE.hp}`:`靈力上限 +${x.lv*FORGE.mp}`;
-  return `<div class="card2 fg"><div class="row">${img(o.ic,'bico')}<div class="grow"><b>${o.n} +${x.lv}</b><small style="display:block;color:var(--soft)">${eff}・鍛造步驟：${o.k}${x.pf?`・完美鍛造 ${x.pf} 次`:''}</small></div></div><div class="mbar" title="鍛造進度"><i style="width:${Math.round((x.p||0)*100)}%"></i></div><p class="note" style="margin:4px 0 8px">${max?'已經強化到最高。':`進度 ${Math.round((x.p||0)*100)}%・這次要 ${costTxt(c)}`}</p><button class="btn2" data-fg="${k}" ${max||!canPay(c)?'disabled':''}>${max?'已到最高':canPay(c)?'鍛造':'素材不夠'}</button></div>`}).join('')}
+  return `<div class="card2 fg"><div class="row">${img(o.ic,'bico')}<div class="grow"><b>${gearOn(k)?gearName(gearOn(k)):o.n} +${x.lv}</b><small style="display:block;color:var(--soft)">${GEAR.slots[k].n}・${eff}・鍛造步驟：${o.k}${x.pf?`・完美鍛造 ${x.pf} 次`:''}</small></div></div><div class="mbar" title="鍛造進度"><i style="width:${Math.round((x.p||0)*100)}%"></i></div><p class="note" style="margin:4px 0 8px">${max?'已經強化到最高。':`進度 ${Math.round((x.p||0)*100)}%・這次要 ${costTxt(c)}`}</p><button class="btn2" data-fg="${k}" ${max||!canPay(c)?'disabled':''}>${max?'已到最高':canPay(c)?'鍛造':'素材不夠'}</button></div>`}).join('')}
  <div class="card2"><h3>素材</h3>${walletHtml()}<p class="note">素材靠打怪、謎匣和秘境拿，不能用現實金錢買。</p></div></div>`,'forge');
  app.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>pzStart('forge',{slot:b.dataset.fg,wid:'gear'}));
 }
@@ -3922,7 +3964,7 @@ function swSpan(c,mg){
 }
 /* ----- 鏡頭附近的東西：先準備好，走遠了拿掉 ----- */
 function swWake(id){if(id===F.map||SWS[id]||swLocked(id))return;withZone(id,()=>{mechInit();if(id==='town')F.bots=townBots();else swFill()})}
-function swFill(){const n=swIn()?DGN.mons:FIELD.mons;while(F.mons.length<n&&spawnMon());if(!F.chest&&Date.now()>=(F.chestAt||0))chestSpawn()}
+function swFill(){while(spawnMon(FIELD.near));if(!F.chest&&Date.now()>=(F.chestAt||0))chestSpawn()}
 // 地面上和地下城各有自己的怪和謎匣：進出時對調
 function swFlip(){if(!F||F.map==='town')return;const on=swIn();if(!!F.in===on)return;const o=F.alt||{mons:[],chest:null};F.alt={mons:F.mons,chest:F.chest};F.mons=o.mons;F.chest=o.chest;F.in=on;return true}
 function swImgs(id){const c=SW.items[id];if(!c||c.pre||SW.test)return;c.pre=[...c.img].concat(id==='town'?[]:W(id).foes.map(f=>A(f[5]))).map(s=>{const i=new Image();i.src=s;return i})}
@@ -4018,7 +4060,7 @@ function swFog(h){if(!h)return;const p=SWP[F.map],z=swAt(h.tx+p.ox,h.ty+p.oy);if
 // 隔壁的怪也會走動
 function swWander(){
  if(!F||F.busy||!$('#fv')||$('.menu')||$('.dlg'))return;
- for(const z of SW.near)if(z!==F.map&&z!=='town'&&SWS[z])withZone(z,()=>{for(const m of F.mons){if(MW.tick(m,0)||m.elite||Math.random()>.45)continue;const d=P(['f','b','l','r']),x=m.x+DIR[d][0],y=m.y+DIR[d][1];m.d=d;if(isWild(x,y)&&!solid(x,y))[m.x,m.y]=[x,y]}});
+ for(const z of SW.near)if(z!==F.map&&z!=='town'&&SWS[z])withZone(z,()=>{for(const m of F.mons){if(MW.tick(m,0)||m.elite||Math.random()>.45)continue;const d=P(['f','b','l','r']),x=m.x+DIR[d][0],y=m.y+DIR[d][1];m.d=d;if(isWild(x,y)&&!solid(x,y)&&monStay(m,x,y))[m.x,m.y]=[x,y]}});
  if(F.map==='town')drawMons();
 }
 function mapView(){
@@ -4464,8 +4506,8 @@ const QUESTS=[
  {id:'boss',k:'boss',n:1,txt:'打倒任一界的守關頭目',rw:{pot:50,gem:8,exp:80}}
 ];
 const AT=()=>S.attr||(S.attr={str:10,agi:10,con:10,wis:10});
-const mpMax=()=>20+(S.lv-1)*2+(AT().wis-10)*3+gearLv('c')*FORGE.mp;
-const atkMul=()=>(1+(AT().str-10)*.05)*(1+gearLv('w')*FORGE.atk+(FORGE.on&&S.gear&&S.gear.w&&S.gear.w.pf||0)*FORGE.perfect);
+const mpMax=()=>20+(S.lv-1)*2+(AT().wis-10)*3+gearLv('c')*FORGE.mp+gearVal(gearOn('c'));
+const atkMul=()=>(1+(AT().str-10)*.05)*(1+gearVal(gearOn('w'))/100+gearLv('w')*FORGE.atk+(FORGE.on&&S.gear&&S.gear.w&&S.gear.w.pf||0)*FORGE.perfect);
 const learnMul=()=>Math.max(.6,1-(AT().wis-10)*.04);
 const masterIds=()=>Object.keys(SCHOOLS).filter(id=>openAt(id));
 const masterList=()=>`${GAME.city}裡有 ${masterIds().length} 位師父：${masterIds().map(id=>`${SCHOOLS[id].at}的${esc(SCHOOLS[id].master)}（${esc(SCHOOLS[id].name)}，${esc(W(id).subj)}）`).join('、')}。`;
@@ -4487,7 +4529,7 @@ function startTac(list,o){
 }
 
 // BUILD：這一版的代號，設定頁看得到，方便確認手機拿到的是不是最新版
-const BUILD='12-29a';
+const BUILD='12-29b';
 
 // 出征大地圖的六角地磚圖有多大：[寬, 一般高, 高地高]
 const TCAM={img:[148,184,203]};
@@ -5113,6 +5155,7 @@ function skillUsed(sk,msgs){
 function tacWin(){
  const T=B.tac;T.over=1;clearTimers();
  const foes=RB.T.list.filter(f=>!f.fled),w=W(B.wid),team=B.team.length,lines=[];
+ const qs=RB.T.qs,qr=qs.length?qs.filter(q=>q.ok).length/qs.length:0;let drops='';
  let xp=0,gem=0,mt=0,pot=0,up=0;
  if(T.o.trial){
   const sid=T.o.trial;S.school=sid;const k=skKey(sid,0);if(!S.sk[k])S.sk[k]={lv:1,xp:0};S.contrib=S.contrib||{};S.contrib[sid]=S.contrib[sid]||0;save();
@@ -5120,6 +5163,7 @@ function tacWin(){
   return {html:`<p>你成為${esc(SCHOOLS[sid].name)}的${myRank(sid)}，學會了第一招「${SKS(sid)[0].n}」。以後可以用潛能跟師父學更多招式。</p>`,btn:'回到地圖',go(){B=null;show('map')}};
  }
  for(const f of foes){
+  if(!f.caught)drops+=dropRoll(f,f.elite?[f.e.a,f.e.b]:f.fx?[f.fx.a,f.fx.b]:[w.id],qr);
   if(f.elite){const E=MON.elite,rf=RB.T.half?E.rift:0;xp+=Math.round(E.expMul*(MON.xp+MON.xpNeed*3)*lvxXp(f));gem+=E.gem;pot+=30;for(const id of [f.e.a,f.e.b])S.mat[id]=(S.mat[id]||0)+E.frag;S.mat.rift=(S.mat.rift||0)+rf;
    const ik=[f.e.a,f.e.b].sort().join('+'),d=S.dex[ik]||(S.dex[ik]={names:[],n:0});d.n++;if(!d.names.includes(f.name))d.names.push(f.name);
    lines.push(`${esc(W(f.e.a).mat)}和${esc(W(f.e.b).mat)}各 ${E.frag} 個${rf?`、裂晶 ${rf} 個`:''}，${rf?'':'這場答對不到一半，沒有掉裂晶。'}「${esc(f.name)}」記進精英圖鑑。`);
@@ -5135,13 +5179,13 @@ function tacWin(){
  const boss=foes.some(f=>f.boss),elite=foes.some(f=>f.elite);
  if(!boss){B.php=Math.min(hpMax(),B.php+Math.round(hpMax()*.3));B.mp=Math.min(mpMax(),B.mp+5)}
  for(const m of B.team)m.hp=Math.max(m.hp,Math.round(m.max*.5));
- if(F&&T.o.mon){F.mons=F.mons.filter(m=>m!==T.o.mon);F.respawnAt=Date.now()+FIELD.respawn*1000}
+ if(F&&T.o.mon){F.mons=F.mons.filter(m=>m!==T.o.mon);F.respawnAt=Date.now()+FIELD.respawn*1000;F.won1=1}
  if(F&&!boss&&!elite)F.wins++;
  save();achCheck();
  const left=F?FIELD.wins-F.wins:0;
  const cp=RB.T.capMsg||'';
  return {up,pick:cardPickHTML(1),btn:boss?'守住這一層，看結算':'回到地圖',
-  html:`<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}${cp}</p><p>獲得 ${xp+RB.T.qxp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。</p><p>${lines.join('')}</p>${up?`<p><b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b></p>`:''}${boss||elite?'':left===0?'<p><b>地下城裡的封印門打開了！</b></p>':left>0?`<p>再打贏 ${left} 場，地下城裡的封印門就會打開。</p>`:''}`,
+  html:`<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}${cp}</p><p>獲得 ${xp+RB.T.qxp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。</p>${drops?`<div class="drops"><h3>掉落</h3>${drops}</div>`:''}<p>${lines.join('')}</p>${up?`<p><b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b></p>`:''}${boss||elite?'':left===0?'<p><b>地下城裡的封印門打開了！</b></p>':left>0?`<p>再打贏 ${left} 場，地下城裡的封印門就會打開。</p>`:''}`,
   go(){B.mode='run';B.tac=null;boss?result(true):backToField(left===0&&!elite?`地下城裡的封印門打開了，守關頭目「${esc(bossOf(W(B.wid))[0])}」在最裡面。`:'')}};
 }
 function tacLose(){
@@ -5282,7 +5326,25 @@ function monSpot(){
  for(let i=0;i<60;i++){const s=P(l);if(ok(s,5,FIELD.range))return s}
  const c=l.filter(s=>ok(s,4,FIELD.range));if(c.length)return P(c);const n=l.filter(s=>ok(s,4,1e9)).sort((p,q)=>Math.hypot(p[0]-F.x,p[1]-F.y)-Math.hypot(q[0]-F.x,q[1]-F.y));return n.length?P(n.slice(0,60)):null;
 }
-function spawnMon(){const s=monSpot();if(!s)return null;const m={id:++MID,x:s[0],y:s[1],f:mkFoe(false,{x:s[0],y:s[1]})};F.mons.push(m);return m}
+// 怪的位置：把整界的草叢平均分成幾塊，一塊一隻。先挑離大家最遠的格子，再往自己那一塊的中間挪幾次；每次開遊戲排的都不一樣
+const monN=(id,dun)=>{const l=SW.wild[id]&&SW.wild[id][dun?1:0];return !l||!l.length||!FIELD.per?0:dun?DGN.mons:Math.max(1,Math.round(l.length/FIELD.per))};
+function monPosts(){
+ const dun=swIn(),k=F.map+(dun?'*':''),n=monN(F.map,dun),C=SW.posts||(SW.posts={});if(!n)return [];if(C[k]&&C[k].n===n)return C[k];
+ const l=SW.wild[F.map][dun?1:0].filter(([x,y])=>isWild(x,y)&&!solidT(x,y)),D=new Float64Array(l.length).fill(1e9);if(!l.length)return [];
+ let q=P(l),o=[];while(o.length<n&&o.length<l.length){o.push(q);let b=-1,bi=0;for(let i=0;i<l.length;i++){const d=(l[i][0]-q[0])**2+(l[i][1]-q[1])**2;if(d<D[i])D[i]=d;if(D[i]>b){b=D[i];bi=i}}q=l[bi]}
+ const own=()=>l.map(c=>{let b=1e9,j=0;for(let i=0;i<o.length;i++){const d=(c[0]-o[i][0])**2+(c[1]-o[i][1])**2;if(d<b){b=d;j=i}}return j});
+ for(let t=0;t<6;t++){const w=own(),m=o.map(()=>[0,0,0]);l.forEach((c,i)=>{const z=m[w[i]];z[0]+=c[0];z[1]+=c[1];z[2]++});
+  o=m.map((z,j)=>{if(!z[2])return o[j];const cx=z[0]/z[2],cy=z[1]/z[2];let b=1e9,r=o[j];for(let i=0;i<l.length;i++)if(w[i]===j){const d=(l[i][0]-cx)**2+(l[i][1]-cy)**2;if(d<b){b=d;r=l[i]}}return r})}
+ // 三種怪一樣多：照離城遠近排好，近的三分之一是第一種、中間是第二種、遠的是第三種（等級還是看位置；地下城照原本的）
+ const r=o.map((q,i)=>[i,swDeep(F.map,q[0],q[1])]).sort((a,b)=>a[1]-b[1]);if(!dun)r.forEach(([i],j)=>{o[i]=[o[i][0],o[i][1],(j+.5)/o.length]});
+ o.n=n;return C[k]=o;
+}
+// 在空著的位置放一隻怪；far 是離主角至少幾格。沒有空位就不放
+function spawnMon(far=FIELD.back){
+ const used=new Set(F.mons.map(m=>m.h)),l=monPosts().filter(q=>!used.has(q)&&Math.hypot(q[0]-F.x,q[1]-F.y)>=far&&!solid(q[0],q[1]));if(!l.length)return null;
+ const s=P(l),m={id:++MID,x:s[0],y:s[1],h:s,f:mkFoe(false,{x:s[0],y:s[1],d:s[2]})};F.mons.push(m);return m;
+}
+const monStay=(m,x,y)=>!m.h||Math.hypot(x-m.h[0],y-m.h[1])<=FIELD.roam;
 function syncElite(){
  const e=eliteFresh();if(!F||F.map==='town'||swIn())return;
  const has=F.mons.find(m=>m.elite);
@@ -5308,9 +5370,9 @@ function engage(m){
 function monTick(){
  if(!F||F.map==='town'||F.busy||!$('#fv')||$('.menu')||$('.dlg'))return;
  const others=WORLDS.filter(w=>worldOpen(w)&&w.id!==F.map);
- {const f=F.mons.find(m=>!m.elite&&!m.fx&&Math.hypot(m.x-F.x,m.y-F.y)>FIELD.range+10);if(f){F.mons=F.mons.filter(m=>m!==f);spawnMon()}}
- if(F.mons.filter(m=>!m.elite&&!m.fx).length<(swIn()?DGN.mons:FIELD.mons)&&Date.now()>=(F.respawnAt||0)){
-  if(!swIn()&&!eliteFresh()&&F.respawnAt&&eliteDay().n<MON.elite.perDay&&others.length&&Math.random()<(PARTY.length?MON.elite.party:MON.elite.wild)*surgeMul()){
+ if(F.mons.filter(m=>!m.elite&&!m.fx).length<monN(F.map,swIn())&&Date.now()>=(F.respawnAt||0)){
+  const won=F.won1;F.won1=0;
+  if(!swIn()&&!eliteFresh()&&won&&eliteDay().n<MON.elite.perDay&&others.length&&Math.random()<(PARTY.length?MON.elite.party:MON.elite.wild)*surgeMul()){
    const s=monSpot();if(s){const e=spawnElite(F.map,P(others).id);e.w=F.map;e.x=s[0];e.y=s[1];save();F.mons.push({id:++MID,x:s[0],y:s[1],elite:1});bubble(`草叢裡冒出一道裂光：區域精英「${e.name}」出現了！`)}
   }else spawnMon();
   F.respawnAt=Date.now()+FIELD.respawn*1000;
@@ -5329,7 +5391,7 @@ function monTick(){
   if(!d)continue;
   const x=m.x+DIR[d][0],y=m.y+DIR[d][1];m.d=d;
   if(m.elite&&me(x,y)){drawMons();return engage(m)}
-  if(solid(x,y)||near(x,y)||(!isWild(x,y)&&!m.elite)||tileAt(x,y)==='|')continue;
+  if(solid(x,y)||near(x,y)||(!isWild(x,y)&&!m.elite)||tileAt(x,y)==='|'||(!m.elite&&!monStay(m,x,y)))continue;
   if(m.elite&&!isWild(x,y)&&!(TILE[tileAt(x,y)]||[])[0])continue;
   m.x=x;m.y=y;if(m.elite){const e=eliteFresh();if(e){e.x=x;e.y=y}}
  }
@@ -5566,13 +5628,27 @@ function char(){
  const nm=$('#nm');nm.value=S.name;nm.oninput=()=>{S.name=nm.value.trim()||'見習越界者';save();$('#hn').textContent=fullName()};
  app.querySelectorAll('.gr[data-g]').forEach(b=>{if(b.dataset.g&&!b.disabled)b.onclick=()=>{S.grade=+b.dataset.g;save();if(HK.live)hkWarm();if(F&&F.map==='town')F.bots=[];const y=$('#view').scrollTop;char();$('#view').scrollTop=y}});
 }
+// 身上的裝備和撿到的裝備。弱的排後面；拆掉要按兩次
+function gearBag(){
+ const on=GEAR.slots,l=(S.eqs||[]).slice().sort((a,b)=>gearDiff(b)-gearDiff(a)||b.lv-a.lv),low=l.filter(g=>gearDiff(g)<=0&&gearOn(g.s));
+ const full=l.length>=GEAR.max;
+ return `<div class="card2" id="eqv"><h3>身上的裝備</h3><div class="plist">${Object.entries(on).map(([k,o])=>{const g=gearOn(k),fl=gearLv(k);return `<div class="p">${g?gearIc(g):`<span class="gic no">${img(o.ic)}</span>`}<span class="grow"><b>${g?`<i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}`:FORGE.slots[k].n}${fl?` +${fl}`:''}</b><small>${o.n}・${g?`Lv ${g.lv}・${gearTxt(g)}`:'一開始就有的，沒有加成'}</small></span>${g?`<button class="btn2 alt" data-off="${k}" ${full?'disabled':''}>脫下</button>`:''}</div>`}).join('')}</div><p class="note" style="margin:6px 0 0">鍛造的強化跟著部位，換裝備不會不見。</p></div>
+ <div class="card2"><h3>撿到的裝備 ${l.length}/${GEAR.max}</h3>${l.length?`<div class="plist">${l.map(g=>`<div class="p gp">${gearIc(g)}<span class="grow"><b><i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}${g.n?'<em class="gn">新</em>':''}</b><small>${GEAR.slots[g.s].n}・Lv ${g.lv}・${gearTxt(g)}<br>${gearCmp(g)}</small></span><span class="gbt"><button class="btn2" data-wear="${g.id}">換上</button><button class="btn2 alt" data-brk="${g.id}">拆掉</button></span></div>`).join('')}</div>${low.length>1?`<button class="btn2 alt" id="brkall" style="width:100%;margin-top:8px">拆掉 ${low.length} 件沒有比較強的</button>`:''}`:`<p class="note" style="margin:0">還沒有。打倒野外和地下城的怪物，有機會掉裝備，答對越多品質越好。</p>`}<p class="note" style="margin:6px 0 0">拆掉會變成那一界的素材。背包滿了，新撿到的會直接拆掉。</p></div>`;
+}
+function gearBagOn(){
+ const again=()=>{const y=$('#view').scrollTop;bag();$('#view').scrollTop=y},sure=(b,fn)=>b.onclick=()=>{if(b.dataset.ok)return fn();b.dataset.ok=1;b.textContent='再按一次拆掉'};
+ app.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{gearTake(b.dataset.off);again()});
+ app.querySelectorAll('[data-brk]').forEach(b=>sure(b,()=>{toast('拆掉了','拿到 '+gearBreak(b.dataset.brk));again()}));
+ const a=$('#brkall');if(a)sure(a,()=>{toast('拆掉了','拿到 '+gearBreak((S.eqs||[]).filter(g=>gearDiff(g)<=0&&gearOn(g.s)).map(g=>g.id)));again()});
+ let n=0;for(const g of S.eqs||[])if(g.n){delete g.n;n=1}if(n)save();
+}
 function bag(){
  const owned=SHOP.filter(it=>S.own.includes(it.id)&&it.type!=='use');
-shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化與契靈</h3><div class="row">${FORGE.on?'<button class="btn2" id="gofg">鍛造台</button>':''}${CAP.on?`<button class="btn2" id="gopt">契靈 ${S.pets.length}/${CAP.max}</button>`:''}</div><p class="note" style="margin:6px 0 0">鍛造台也在交界城工坊主那裡。</p></div>`:''}${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
+shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化與契靈</h3><div class="row">${FORGE.on?'<button class="btn2" id="gofg">鍛造台</button>':''}${CAP.on?`<button class="btn2" id="gopt">契靈 ${S.pets.length}/${CAP.max}</button>`:''}</div><p class="note" style="margin:6px 0 0">鍛造台也在交界城工坊主那裡。</p></div>`:''}${gearBag()}${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
  <div class="card2"><h3>素材</h3>${walletHtml()}</div>
  <div class="card2"><h3>裝備與收藏</h3>${owned.length?`<div class="plist">${owned.map(it=>{const eq=equipped(it);return `<div class="p"><span class="ib2">${img(it.id==='t_elite'?'i_rift':ART.shop[it.type])}</span><span class="grow"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></span>${it.type==='card'?'<span class="bot">已合成</span>':`<button class="btn2 ${eq?'alt':''}" data-e="${it.id}">${eq?'卸下':'裝備'}</button>`}</div>`}).join('')}</div>`:`<p class="note" style="margin:0">還沒有東西。可以到${GAME.city}的交易所用${GAME.gem}交換披風、稱號和嗶嗶外觀。</p>`}</div></div>`,'bag');
  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const it=SHOP.find(x=>x.id===b.dataset.e);equip(it,!equipped(it));save();bag()});
- if($('#gofg'))$('#gofg').onclick=()=>show('forge');if($('#gopt'))$('#gopt').onclick=()=>show('pets');
+ gearBagOn();if($('#gofg'))$('#gofg').onclick=()=>show('forge');if($('#gopt'))$('#gopt').onclick=()=>show('pets');
 }
 function settings(){
  const seg2=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
@@ -9863,7 +9939,8 @@ let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
 function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
  const w=q.get('world'),g=+q.get('grade');if(!w||!W(w))return;PEEK=1;if([3,5,7].includes(g))S.grade=g;
  if(!openAt(w)){F.msg=`${W(w).name}從${W(w).from}年級開始開放。`;return show('map')}
- if(q.get('hand'))S.hand=q.get('hand').toUpperCase()==='R'?'R':'L';if(q.get('team'))PARTY=BOTS.slice(0,3);enterWorld(w);const f=q.get('foe'),k=+q.get('sk');const fx=/^fx_/.test(f||'')&&Object.keys(FUSE.mon).find(z=>'fx_'+z.replace('+','_')===f);
+ if(q.get('hand'))S.hand=q.get('hand').toUpperCase()==='R'?'R':'L';if(q.get('team'))PARTY=BOTS.slice(0,3);if(q.get('drop'))for(const k in DROP)if(DROP[k].item)DROP[k].item=DROP[k].gear=1;   // &drop=1 每隻怪都掉道具和裝備
+ enterWorld(w);const f=q.get('foe'),k=+q.get('sk');const fx=/^fx_/.test(f||'')&&Object.keys(FUSE.mon).find(z=>'fx_'+z.replace('+','_')===f);
  if(fx){F.msg='';const [a,b]=fx.split('+');if(!F.map||!fx.includes(F.map)||!openAt(a)||!openAt(b)){F.msg='這隻融合怪要從牠旁邊的兩界看，而且兩界都要開放。';return show('map')}F.mons=[];return fight(mkFuse(a,b,{x:17,y:20}))}   // &foe=fx_gear_tech：直接打一隻融合怪
  const el=/^el_/.test(f||'')&&Object.keys(ART.elite).find(z=>f.startsWith(ART.elite[z]));
  if(el){F.msg='';const [a,b]=el.split('+');S.elite=Object.assign(makeElite(a,b),{w});const u=eliteFoe();if(/_2$/.test(f))u.hp=Math.floor(u.max/3);return startTac([u],{elite:1})}   // &foe=el_hermit：直接打區域精英，el_hermit_2 是血少的樣子
@@ -9874,7 +9951,7 @@ function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});RB.again();const c=$(`#rb [data-c="sk:${w}:${k-1}"]`);if(c)c.click()}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},SPK,FXIMG,SWALL,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={monN,monPosts,GEAR,DROP,gearVal,gearWear,gearTake,gearBreak,gearOn,dropRoll,RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},SPK,FXIMG,SWALL,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,TACS,SCHOOLS,QUESTS,startTac,tacFlee,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,TCAM,ico,rIco,WMAP,wmModel,GAME,wmZoom,zoomOf:()=>({w:WZ})};
 }

@@ -346,13 +346,13 @@ const out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+
  g.show('qdesk');ok($$('[data-take]').length===g.QUESTS.filter(q=>!q.w||g.openAt(q.w)).length,'quest desk lists the quests of every open world');click($('[data-take="k_gear"]'));click($('[data-take="elite"]'));ok(g.S.quests.length===2,'took 2 quests');
  g.show('map');g.doAct(g.FOBJ.town.find(o=>o.id==='well'));g.closeDlg();
  g.show('go');click($('.isle[data-w="gear"]'));ok(!/六角|陣戰/.test($('#view').textContent),'world screen no longer talks about hex battles');click($('#enter'));g.closeDlg();
- ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok(g.F.mons.every(m=>/[,;]/.test(g.swTile('gear',m.x,m.y))),'monsters stand on grass');
+ ok(g.F.map==='gear'&&g.F.mons.length>=g.monN('gear')-3&&g.F.mons.length<=g.monN('gear'),g.F.mons.length+' visible monsters spawned');ok(g.F.mons.every(m=>/[,;]/.test(g.swTile('gear',m.x,m.y))),'monsters stand on grass');
  const m0=g.F.mons[0];ok(g.solid(m0.x,m0.y),'monster blocks the way');
  const pos=JSON.stringify(g.F.mons.map(m=>[m.x,m.y]));await sleep(400);ok(JSON.stringify(g.F.mons.map(m=>[m.x,m.y]))!==pos,'monsters wander');
  let m=g.F.mons[0];g.F.mons.forEach(x=>x.x=-9);m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();
  ok(await waitFor(H.on),'bumping a monster starts a battle');ok(R.X0.foes.length===1,'solo fight has 1 foe ('+R.X0.foes[0].name+' Lv '+R.X0.foes[0].lv+')');ok(!!H.card('sk:gear:0'),'your school skill is one of the cards');
  const pot0=g.S.pot;await H.win(true);ok(g.S.pot>pot0,'win gives 潛能');ok(g.S.quests.find(q=>q.id==='k_gear').p===1,'kill quest progressed');
- click($('#nx'));g.closeDlg();ok(!!$('#fv')&&g.F.wins===1,'back to field, wins=1');ok(g.F.mons.length===g.FIELD.mons-1,'defeated monster removed');ok(await waitFor(()=>g.F.mons.length===g.FIELD.mons,3000),'monster respawns');
+ click($('#nx'));g.closeDlg();ok(!!$('#fv')&&g.F.wins===1,'back to field, wins=1');const left=g.F.mons.length;ok(left<=g.monN('gear')-1&&!g.F.mons.includes(m),'defeated monster removed');ok(await waitFor(()=>g.F.mons.length>left,3000),'monster respawns');
  m=g.F.mons.find(x=>!x.elite);g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await waitFor(H.on);H.flee();ok(!!$('#fv')&&g.F.mons.includes(m),'fled back to field, monster still there');
  g.PARTY.push(g.BOTS[0],g.BOTS[1]);g.B.team=g.PARTY.map(b=>({b,hp:60,max:60,c:0,t:0,dmg:0,heal:0}));
  m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.x=m.x;g.F.y=m.y+1;g.F.busy=false;g.engage(m);await waitFor(H.on);ok(R.T.crew.length===2&&R.X0.foes.length===2,'party fight: 2 allies vs 2 foes');await H.win();click($('#nx'));g.closeDlg();g.PARTY.length=0;g.B.team=[];
@@ -447,7 +447,7 @@ const put=(x,y,dir='f')=>{g.closeDlg();g.F.x=x;g.F.y=y;g.F.dir=dir;g.F.trail=[];
  ok(fol.length===2&&fol.every(f=>f[1]<hp[1]&&Math.hypot(f[0]-hp[0],f[1]-hp[1])<160),'2 party members follow behind');g.PARTY=[];
  // 野外：碰到怪
  g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- ok(g.F.map==='gear'&&$$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'gear field drawn with '+g.FIELD.mons+' monsters');
+ ok(g.F.map==='gear'&&$$('.ac.mon[data-z="gear"]').length===g.F.mons.length&&g.F.mons.length>=g.monN('gear')-3,'gear field drawn with '+g.F.mons.length+' monsters');
  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;put(5,15,'b');g.F.hold='b';
  ok(await waitFor(()=>$('#rb')),'walking into a monster starts the battle');if(g.F)g.F.hold=null;
  ok($$('.b-cd').length>=3&&$('#b-go').disabled,'the battle opens on the card screen');ok(await H.begin(),'three cards and one tap start the fight');
@@ -523,7 +523,7 @@ const css=d.querySelector('style').textContent;
   ok(['town','gear','tide'].every(id=>g.MAPS[id].every(r=>r.length===g.MAPS[id][0].length)),'every map row has the same width');
   const sp=g.SPOT;ok(!!sp&&['start','back'].every(k=>'.:'.includes(g.MAPS.town[sp.town[k][1]][sp.town[k][0]])),'town start and return spots stand on stone');
   ok(g.SW.ring.every(id=>{const q=g.swGate(id);return q&&'.,'.includes(g.swTile(id,q[0],q[1]))&&!g.swObj(id,q[0],q[1])&&g.swDeep(id,q[0],q[1])<g.swDeep(id,...g.SW.dg[id].out)}),'world entry spot sits on the road nearest the town');
-  ok(g.FIELD.mons>=12,'more monsters in the bigger fields ('+g.FIELD.mons+')');
+  ok(g.SW.ring.every(id=>g.monN(id)>=28&&g.monN(id)<=45),'more monsters in the bigger fields ('+g.SW.ring.map(id=>g.monN(id))+')');
   g.closeDlg();g.F.map='town';g.F.x=16;g.F.y=24;g.F.bots=[];g.F.trail=[];g.mapView();g.closeDlg();
   ok(g.F.bots.length>=10&&g.F.bots.every(b=>'.:='.includes(g.MAPS.town[b.y][b.x])&&!g.FOBJ.town.some(o=>o.b&&b.x>=o.b[0]&&b.x<o.b[0]+o.b[2]&&b.y>=o.b[1]&&b.y<o.b[1]+o.b[3])),'town has more players walking around ('+g.F.bots.length+')');
   ok(g.FOBJ.town.filter(o=>o.act==='talk').length>=8,'more people and houses to talk to in town');
@@ -590,11 +590,11 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   g.closeDlg();const m2=g.F.mons.find(m=>!m.elite);g.F.mons.forEach(m=>{if(m!==m2)m.x=-9});m2.x=5;m2.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
   if(await waitFor(()=>$('#rb'))){H.flee();await sleep(400);ok($('#fv')&&!$('#rb'),`r${round} flee back to map stays`)}
   else ok(false,`r${round} second battle`);
-  const MN=g.FIELD.mons;g.F.mons.length=0;g.FIELD.mons=0;
+  const MN=g.FIELD.per;g.F.mons.length=0;g.FIELD.per=0;
   // walk out the bottom while still holding
   g.closeDlg();{const p=g.SWP[wid],t=g.SWP.town,m=[t.ox+16,t.oy+19],c=g.SW.zc[wid].filter(([x,y])=>g.swTile(wid,x,y)===','&&!g.swObj(wid,x,y)).sort((a,b)=>Math.hypot(a[0]+p.ox-m[0],a[1]+p.oy-m[1])-Math.hypot(b[0]+p.ox-m[0],b[1]+p.oy-m[1]))[0];g.swTravel(wid,...c);ok(g.goTo(t.ox+16-p.ox,(wid==='tide'?t.oy+37:t.oy+1)-p.oy),`r${round} 從${wid}靠城的路口點城裡，找得到路`)}
   {const fv=$('#fv');ok(await waitFor(()=>g.F.map==='town',9000),`r${round} 從${wid}一路走進交界城`);ok($('#fv')===fv&&!$('.res')&&!$('.dlg'),`r${round} 走過去沒有換頁、沒有對話框`);ok(!!$('.trip')&&/打贏 1 場/.test($('.trip').textContent),`r${round} 這一趟的成果用小卡顯示：${($('.trip')||{}).textContent}`);g.stopMove&&g.stopMove();g.F.path=[];g.F.joy=0;g.F.hold=null}
-  await sleep(400);g.FIELD.mons=MN;
+  await sleep(400);g.FIELD.per=MN;
   ok($("#fv")&&g.F.map==="town"&&!$(".isles"),`r${round} back in town, not bounced into world select (${g.F.map} x=${g.F.x},y=${g.F.y} rows=${g.MAPS[g.F.map].length})`);
  }
  ok(!errs.length,'no errors '+errs.join('|'));
@@ -1445,7 +1445,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
   for(const gr of gs){
    S.grade=gr;S.lv=2;S.school='';S.relic={};S.sk={};S.contrib={};g.B=null;g.show('map');g.closeDlg();
    g.show('go');click($(`.isle[data-w="${id}"]`));ok(!!$('#enter')&&!!$('#tele .ch'),T(gr+' 年級進得了世界畫面、有傳送題'));click($('#enter'));
-   ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length===g.FIELD.mons,T('野外有怪'));
+   ok(!!$('.dlg'),T('進場有說明'));g.closeDlg();const F=g.F;ok(F.map===id&&F.mons.length>=g.monN(id)-3&&F.mons.length<=g.monN(id),T('野外有怪'));
    {let bad=0;for(let i=0;i<40;i++){const q=g.teleQ(id);if(q.ch.length!==4||/undefined|NaN/.test(q.q+q.ex))bad++}ok(!bad,T(gr+' 年級傳送陣的題目都有 4 個選項（壞 '+bad+'）'))}
    // 機關：照順序踩石板，走到界痕石
    if(F.pads){$$('#wd .ac').forEach(e=>{e.style.left='-9999px'});g.labUnder(1);const ls=$$('#wd .padl[data-z="'+id+'"]'),top=Math.max(...$$('#wd .ob').map(e=>+e.style.zIndex||0));ok(ls.length===F.pads.ord.length&&ls.every(l=>+l.style.zIndex>top),T(gr+' 年級：石板的字疊在所有擺設上面'));
@@ -1629,8 +1629,8 @@ const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))r
  let r=tickTo(P.town.ox+16,P.town.oy+3);ok(r.ok&&r.seq[r.seq.length-1]==='town','從齒輪界一路走進交界城（'+r.seq+'）');ok(r.step<.2,'每一步都連續，沒有跳格（最大 '+(+r.step||0).toFixed(2)+' 格）');
  ok($('#fv')===fv&&$('#hero')===hero&&!$('.res')&&!$('.dlg')&&!$('.ipr'),'沒有換頁、沒有確認、沒有對話框');ok($('.banner').textContent==='交界城'&&/安全區/.test($('#hud').textContent)&&fv.classList.contains('town'),'界名、狀態列跟著換');ok($$('.ac.fol').length===2,'隊友跟著過來');ok(!g.B,'進城就是安全區');
  // 三、各界進度分開，回來還在
- r=tickTo(P.gear.ox+17,P.gear.oy+44);ok(r.ok&&g.F.map==='gear'&&g.F.wins===2,'走回齒輪界，打贏的場數還在（'+g.F.wins+'）');ok(g.F.mons.map(m=>m.id).join()===gm,'怪物也是原來那幾隻');ok(g.B&&g.B.wid==='gear'&&g.B.php===g.hpMax(),'從城裡出來血量是滿的');
- g.B.php=21;g.B.mp=5;g.B.cd={k:3};const b0=g.B;r=tickTo(P.tech.ox+18,P.tech.oy+44);ok(r.ok&&r.seq.join()==='gear,tech','從齒輪界走進隔壁的機巧界（'+r.seq+'）');ok(g.B===b0&&g.B.php===21&&g.B.mp===5&&g.B.cd.k===3,'血量、靈力、冷卻延續');ok(g.B.wid==='tech'&&g.B.key===g.WORLDS.find(x=>x.id==='tech').set+'7'&&g.F.wins===0&&g.F.mons.length>=g.FIELD.mons,'題庫、怪物、結界換成機巧界的');
+ r=tickTo(P.gear.ox+17,P.gear.oy+44);ok(r.ok&&g.F.map==='gear'&&g.F.wins===2,'走回齒輪界，打贏的場數還在（'+g.F.wins+'）');ok(gm.split(',').every(i=>g.F.mons.some(m=>m.id==i)),'怪物也是原來那幾隻');ok(g.B&&g.B.wid==='gear'&&g.B.php===g.hpMax(),'從城裡出來血量是滿的');
+ g.B.php=21;g.B.mp=5;g.B.cd={k:3};const b0=g.B;r=tickTo(P.tech.ox+18,P.tech.oy+44);ok(r.ok&&r.seq.join()==='gear,tech','從齒輪界走進隔壁的機巧界（'+r.seq+'）');ok(g.B===b0&&g.B.php===21&&g.B.mp===5&&g.B.cd.k===3,'血量、靈力、冷卻延續');ok(g.B.wid==='tech'&&g.B.key===g.WORLDS.find(x=>x.id==='tech').set+'7'&&g.F.wins===0&&g.F.mons.length>=g.monN('tech')-3,'題庫、怪物、結界換成機巧界的');
  ok(g.F.mons.every(m=>g.WORLDS.find(x=>x.id==='tech').foes.some(f=>f[0]===m.f.name)),'野外是機巧界的怪');
  {const bad=[];for(const id of ids){if(id==='town')continue;const s=id===g.F.map?g.F:g.SWS[id];if(s)for(const m of s.mons)if(!m.fx&&g.swBit(id,m.x,m.y)&7)bad.push(id+m.x+','+m.y)}ok(!bad.length,'交界帶、城郊和地下城門口不放一般怪 '+bad.slice(0,3))}
  // 四、每一條交界都真的走一次
@@ -1686,7 +1686,7 @@ let T=Date.now();const tick=(n=1)=>{for(let i=0;i<n;i++){T+=33;g.fieldTick()}},w
  g.F.wins=3;g.mapView();g.clearTimers();g.F.calm=1e15;ok($('#fv').classList.contains('dun')&&$('.gbar.tbo')&&!$('.gbar.tb'),'打贏 3 場，封印門打開，畫面還是地下城');g.closeDlg();ok(g.goTo(o[0]+18,o[1]+10)&&walk()&&g.F.y<o[1]+12,'走得進頭目房');
  const bo=g.FOBJ.gear.find(x=>x.act==='boss');g.doAct(bo);ok(/守關頭目/.test($('.dlg').textContent)&&$('.dlg').textContent.includes('Lv '+g.lvxRange('gear').boss),'頭目在最裡面等你');g.closeDlg();
  // 出來
- ok(g.goTo(...q.exit)&&walk()&&!g.swIn(),'走到出口就回到外面');ok(!$('#fv').classList.contains('dun')&&$('.banner').textContent==='齒輪界'&&Math.hypot(g.F.x-q.out[0],g.F.y-q.out[1])<1,'站在入口前面，畫面恢復');ok(g.F.mons.map(m=>m.id).join()===out0,'外面的怪還是原來那幾隻');tick(5);ok(!g.swIn(),'不會一出來又被吸進去');
+ ok(g.goTo(...q.exit)&&walk()&&!g.swIn(),'走到出口就回到外面');ok(!$('#fv').classList.contains('dun')&&$('.banner').textContent==='齒輪界'&&Math.hypot(g.F.x-q.out[0],g.F.y-q.out[1])<1,'站在入口前面，畫面恢復');ok(out0.split(',').every(i=>g.F.mons.some(m=>m.id==i)),'外面的怪還是原來那幾隻');tick(5);ok(!g.swIn(),'不會一出來又被吸進去');
  g.F.x=q.out[0];g.F.y=q.out[1]+3;tick();ok(g.goTo(...q.door)&&walk()&&g.swIn()&&g.F.wins===3,'可以再進去，場數還在');g.swTravel('town',16,24);ok(g.F.map==='town'&&!$('#fv').classList.contains('dun'),'從裡面直接回城也正常');g.swTravel('gear',q.door[0],q.door[1]+6);ok(!g.swIn()&&g.F.mons.every(m=>!(g.swBit('gear',m.x,m.y)&8)),'再回來是外面的怪');
  // 每一座都進得去、打得到、出得來
  {const bad=[];g.PARTY=[];for(const id of RING){g.enterWorld(id);g.closeDlg();g.clearTimers();g.F.calm=1e15;const k=SW.dg[id];g.swTravel(id,k.door[0],k.door[1]+3);g.swDive(1);g.F.mons.length=0;g.F.wins=3;const a=g.swIn()&&g.goTo(k.o[0]+18,k.o[1]+9)&&walk(),b=a&&g.goTo(...k.exit)&&walk()&&!g.swIn();if(!a||!b)bad.push(id)}ok(!bad.length,'十一座都能從門口走到頭目房再走出來 '+bad)}
@@ -1990,7 +1990,64 @@ const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix'];
+// ===== loot =====（12-29b）怪物排得分散又平均；打倒怪物掉道具和裝備，裝備換穿、脫下、拆掉，加成和存檔
+SECTIONS['loot']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const g=w.__g,H=RBT(w),{$,$$,click,sleep}=H,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+g.DRIVE.chest.on=false;g.FX.step=g.FX.enc=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+(async()=>{
+ await sleep(200);g.closeDlg();const {SW,GEAR,DROP}=g;
+ // 一、分佈：每一界三個年級都看
+ for(const gr of [3,7])for(const id of SW.ring){if(!g.openAt(id,gr)&&gr===3)continue;g.S.grade=gr;SW.posts={};g.enterWorld(id);g.closeDlg();if(g.F.map!==id)continue;g.clearTimers&&g.clearTimers();
+  const m=g.F.mons.filter(x=>!x.elite&&!x.fx),n=g.monN(id),l=SW.wild[id][0],D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ps=g.monPosts();
+  const nn=ps.map(a=>Math.min(...ps.filter(b=>b!==a).map(b=>D(a,b)))),far=l.map(c=>Math.min(...ps.map(b=>D(c,b)))).sort((a,b)=>a-b),own=ps.map(()=>0);l.forEach(c=>{let b=1e9,j=0;ps.forEach((q,i)=>{const d=D(c,q);if(d<b){b=d;j=i}});own[j]++});
+  const k={};ps.forEach(q=>{const i=q[2]<1/3?0:q[2]<2/3?1:2;k[i]=(k[i]||0)+1});const cn=Object.values(k),nm={};m.forEach(x=>nm[x.f.name]=(nm[x.f.name]||0)+1);
+  ok(ps.length===n&&m.length>=n-3&&Math.min(...nn)>=3.5&&far[Math.floor(far.length*.95)]<=9&&Math.max(...own)<=l.length/n*2.6&&Math.max(...cn)-Math.min(...cn)<=1&&Object.keys(nm).length===3,
+   `${gr} 年級 ${id}：${m.length} 隻，兩隻至少隔 ${Math.min(...nn).toFixed(1)} 格，95% 的草叢 ${far[Math.floor(far.length*.95)].toFixed(1)} 格內有怪，最大一塊 ${Math.max(...own)} 格、平均 ${(l.length/n).toFixed(0)} 格，三種怪 ${Object.values(nm)}`);
+  ok(m.every(x=>g.isWild?g.isWild(x.x,x.y):true)&&m.every(x=>Math.hypot(x.x-g.F.x,x.y-g.F.y)>=g.FIELD.near),`${gr} 年級 ${id}：都在草叢裡，沒有貼著主角`)}
+ // 走動很久也不會擠在一起
+ {g.S.grade=5;g.enterWorld('gear');g.closeDlg();g.F.calm=1e18;for(let i=0;i<400;i++)g.monTick();const m=g.F.mons.filter(x=>x.h);ok(m.length>=30&&m.every(x=>Math.hypot(x.x-x.h[0],x.y-x.h[1])<=g.FIELD.roam)&&m.some(x=>x.x!==x.h[0]||x.y!==x.h[1]),'走動 400 次以後，每一隻都還在自己的位置附近');
+  // 主角走到最外圍，怪不會跟著搬過來；打倒的那一格會在主角走遠後重新冒出來
+  const ids=m.map(x=>x.id).join();const f=m[m.length-1];g.F.x=f.x;g.F.y=f.y+2;for(let i=0;i<5;i++)g.monTick();ok(ids.split(',').every(i=>g.F.mons.some(x=>x.id==i)),'走遠了，原本的怪還在原地');
+  g.F.mons=g.F.mons.filter(x=>x!==f);const c0=g.F.mons.length;let q=g.spawnMon();while(q)q=g.spawnMon();ok(!g.F.mons.some(x=>x.h===f.h),'主角還在旁邊，打倒的那一格先空著');g.F.x=f.h[0]+20;g.F.y=f.h[1];while(g.spawnMon());ok(g.F.mons.some(x=>x.h===f.h)&&g.F.mons.filter(x=>x.h).length<=g.monN('gear'),'走遠以後補回同一格，數量不會超過')}
+ // 二、掉落機率：各擲 4000 次
+ const S=g.S;S.grade=5;const roll=(f,r)=>{let it=0,ge=0,q=[0,0,0,0],sl={w:0,a:0,c:0};for(let i=0;i<4000;i++){S.eqs=[];const a=S.bag.potion+S.bag.ether+S.bag.seal;g.dropRoll(f,['gear','tide'],r);it+=S.bag.potion+S.bag.ether+S.bag.seal-a;const x=S.eqs[0];if(x){ge++;q[x.q]++;sl[x.s]++;if(x.lv!==f.lv||!['gear','tide'].includes(x.w))errs.push('裝備資料不對')}}return {it:it/4000,ge:ge/4000,q:q.map(v=>v/ge),sl}};
+ for(const [n,f,k] of [['一般怪',{lv:7},'mob'],['融合怪',{lv:9,fx:{a:'gear',b:'tide'}},'fuse'],['精英',{lv:12,elite:1},'elite'],['頭目',{lv:32,boss:true},'boss']]){const r=roll(f,1),D=DROP[k];ok(Math.abs(r.it-D.item)<.04&&Math.abs(r.ge-D.gear)<.04&&(D.min?r.q[0]===0:Math.abs(r.q[0]-.4)<.06),`${n}：道具 ${(r.it*100).toFixed(0)}%、裝備 ${(r.ge*100).toFixed(0)}%，品質 ${r.q.map(v=>(v*100).toFixed(0)).join('/')}`)}
+ {const a=roll({lv:5},1).q,b=roll({lv:5},.5).q,c=roll({lv:5},.2).q;ok(a[2]+a[3]>b[2]+b[3]&&b[2]+b[3]>c[2]+c[3]&&c[3]===0,'答對越多，好品質越多')}
+ ok(SW.ring.every(id=>['w','a','c'].every(k=>GEAR.names[id]&&GEAR.names[id][k]))&&new Set(SW.ring.flatMap(id=>Object.values(GEAR.names[id]))).size===33,'十一界三個部位共 33 件，名字都不一樣');
+ // 三、換穿和加成
+ S.lv=10;S.eq={};S.eqs=[{id:'a',s:'w',w:'gear',lv:10,q:3},{id:'b',s:'a',w:'tide',lv:10,q:0},{id:'c',s:'c',w:'sun',lv:10,q:1},{id:'d',s:'w',w:'art',lv:1,q:0}];const h0=g.hpMax(),m0=g.mpMax(),a0=g.atkMul();
+ ok(g.gearVal(S.eqs[0])===8&&g.gearVal(S.eqs[1])===20&&g.gearVal(S.eqs[3])===3,'加成照等級和品質算（10 級極品武器 +8%、普通護甲 +20）');
+ g.gearWear('a');g.gearWear('b');g.gearWear('c');ok(g.hpMax()===h0+20&&g.mpMax()===m0+g.gearVal(S.eq.c)&&g.atkMul()>a0&&S.eqs.length===1,'穿上以後攻擊、血量、靈力都變高');
+ S.gear.w.lv=3;g.gearWear('d');ok(S.eq.w.id==='d'&&S.eqs[0].id==='a'&&S.gear.w.lv===3,'換武器：舊的回背包，鍛造 +3 留著');S.gear.w.lv=0;
+ {const M=S.mat.gear||0;g.gearBreak('a');ok(S.mat.gear===M+4&&!S.eqs.length,'拆掉極品拿 4 個那一界的素材')}
+ g.gearTake('w');ok(!g.gearOn('w')&&S.eqs.length===1,'脫下來會回背包');
+ // 四、畫面：背包
+ S.eqs=[{id:'e1',s:'w',w:'gear',lv:12,q:2,n:1},{id:'e2',s:'a',w:'tide',lv:2,q:0},{id:'e3',s:'a',w:'law',lv:1,q:0}];g.show('bag');
+ ok($$('[data-wear]').length===3&&$$('.gp')[0].textContent.includes('新')&&/比身上的少/.test($('#view').textContent)&&!!$('#brkall'),'背包：列出撿到的裝備、標「新」、寫出比身上的多或少');
+ click($('[data-wear="e1"]'));ok(S.eq.w.id==='e1'&&/銅齒長劍/.test($('#eqv').textContent),'按「換上」馬上穿好');
+ click($('[data-brk="e2"]'));ok(S.eqs.some(x=>x.id==='e2')&&/再按一次/.test($('[data-brk="e2"]').textContent),'拆掉要按第二次');click($('[data-brk="e2"]'));ok(!S.eqs.some(x=>x.id==='e2'),'第二次才真的拆');
+ g.show('forge');ok(/銅齒長劍/.test($('#view').textContent),'鍛造台寫的是身上這把的名字');
+ // 五、背包滿了
+ S.eqs=Array.from({length:GEAR.max},(_,i)=>({id:'f'+i,s:'c',w:'gear',lv:1,q:0}));{const d=DROP.mob,k=d.gear;d.gear=1;const M=S.mat.gear||0,h=g.dropRoll({lv:3},['gear'],0);d.gear=k;ok(S.eqs.length===GEAR.max&&S.mat.gear>M&&/背包滿了/.test(h)&&!/data-wear/.test(h),'背包滿了：新的直接拆成素材，不會不見也不會超過')}
+ // 六、整場打完：結算畫面看得到掉落，直接換上
+ const D0=DROP.mob;DROP.mob={item:1,gear:1};S.eqs=[];S.eq={};g.show('map');g.enterWorld('gear');g.closeDlg();g.clearTimers();const m=g.F.mons.find(x=>!x.elite);g.F.x=m.x;g.F.y=m.y+1;g.engage(m);await H.wait(H.on);await H.win(true);
+ ok(!!$('.drops')&&$$('.drop').length===2&&S.eqs.length===1&&S.eqs[0].w==='gear'&&S.eqs[0].lv===m.f.lv,'打贏的結算寫出掉落：'+$('.drops').textContent);
+ {const b=$('.drops [data-wear]');click(b);ok(b.disabled&&S.eqs.length===0&&!!g.gearOn(['w','a','c'].find(k=>g.gearOn(k))),'結算畫面按「換上」就穿好')}
+ const sv=JSON.parse(w.localStorage.getItem('rift-proto-v1'));ok(sv.eq&&Object.keys(sv.eq).length===1,'有存檔');click($('#nx'));g.closeDlg();ok(!!$('#fv')&&!g.F.mons.includes(m),'回到地圖');
+ // 收服、打輸不掉
+ {const x=g.F.mons.find(x=>!x.elite);g.engage(x);await H.wait(H.on);await H.lose(true);ok(!$('.drops')&&!S.eqs.length,'打輸不掉東西');click($('#nx'));g.closeDlg()}
+ DROP.mob=D0;
+ // 七、舊存檔沒有這些欄位也能玩
+ delete S.eq;delete S.eqs;ok(g.hpMax()>0&&g.atkMul()>0,'舊存檔照樣算得出血量和攻擊');for(const v of ['bag','char','forge'])g.show(v);ok(/一開始就有的/.test((g.show('bag'),$('#eqv').textContent)),'舊存檔的背包打得開');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
+};
+
+const DEFAULT=['smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot'];
 const sec=process.argv[2]||'all';
 // 全部跑：同時跑幾段（電腦核心數減一，最多 6），約 5 到 8 分鐘
 if(sec==='all'){const {spawn}=require('child_process'),L=DEFAULT.slice(),N=Math.max(1,Math.min(6,require('os').cpus().length-1));let bad=0,on=0;
