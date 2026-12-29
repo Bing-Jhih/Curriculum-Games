@@ -211,8 +211,8 @@ for(const [nm,a] of [['答對',0],['答錯',1]]){const f=mk({rand:()=>.1});inCom
 
 // 節奏：每一種都對在拍子上、間隔正確、全部抓準能接滿
 const q1=t=>CFG[t].gap/2,playPat=(f,off=0)=>{const L=f.beats;while(f.ph==='combo'){const b=f.next();if(b.k==='hold'){until(f,f=>f.t>=b.T+off-DT/2);f.tap(b.T+off);until(f,f=>f.t>=b.E+off-DT/2);f.release(b.E+off)}else if(b.k==='roll'){until(f,f=>f.t>=b.T);for(let i=0;i<b.need;i++){f.tap();run(f,.12)}until(f,()=>b.q)}else{until(f,f=>f.t>=b.T+off-DT/2);f.tap(b.T+off)}}return L};
-const WANT={steady:[0,2,4],swing:[0,3,4],triple:[0,1,2],rest:[0,1,4],sync:[0,1.5,3],accel:[0,2,3.5,4.5],hold:[0,2],roll:[0,2]};
-ok('一共八種節奏',Object.keys(PAT).length===8&&Object.keys(WANT).every(k=>PAT[k]));
+const WANT={steady:[0,2,4],swing:[0,3,4],triple:[0,1,2],rest:[0,1,4],sync:[0,1.5,3],accel:[0,2,3.5,4.5],hold:[0,2],roll:[0,2],twin:[0,1,3,4],wave:[0,1.5,2.5,4.5]};
+ok('一共十種節奏，兩種只有難的怪會出',Object.keys(PAT).length===10&&Object.keys(WANT).every(k=>PAT[k]));
 for(const tier of ['low','mid','high'])for(const k in WANT){const f=mk({tier,pat:k});inCombo(f);const L=f.beats,q=q1(tier),h=f.fhp;ok(`${tier} ${PAT[k].n} 的拍子`,L.length===WANT[k].length&&L.every((b,i)=>near((b.T-L[0].T)/q,WANT[k][i])),L.map(b=>(b.T-L[0].T)/q));ok('第一下在大鼓上',near(L[0].T/(q*2),Math.round(L[0].T/(q*2))));
  playPat(f);ok(`${tier} ${PAT[k].n} 全部抓準就接滿`,f.st.full===1&&f.chain===L.length&&f.st.pats[k].full===1&&f.st.miss===0,[f.st.perf,f.st.ok,f.st.miss]);const d=f.fmax-f.fhp;ok(`${PAT[k].n} 的總傷害和穩拍差不多`,d>=80&&d<=104,d);
  const g=mk({tier,pat:k});inCombo(g);until(g,f=>f.ph!=='combo');ok(`${PAT[k].n} 都不點也會走完`,g.st.miss===g.beats.length&&g.st.full===0,g.st.miss);
@@ -2047,7 +2047,68 @@ g.DRIVE.chest.on=false;g.FX.step=g.FX.enc=0;g.PARTY=[];g.MON.elite.wild=g.MON.el
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot'];
+// ===== react =====（12-30a）怪物的反應、主角的長處、越難節奏越難
+SECTIONS['react']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'}),w=dom.window,g=w.__g,H=RBT(w),R=g.RB,{$,click}=H;
+const {CFG,MV,DIF,STY,TEMPER,TEMP,REACT,Fight,dist,PAT}=R,out=[],errs=[];w.addEventListener('error',e=>errs.push(e.message));let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++},DT=1/60;
+const CARDS=[{n:'斬',k:'atk',mp:3,v:40,to:'one'},{n:'盾',k:'def',mp:3,v:24},{n:'補',k:'heal',mp:4,v:30}];
+const mk=(temper,dif=2,o={})=>{const log=[],f=new Fight({foes:[{name:'怪',hp:o.fhp||5000,atk:5,seq:[1],pool:{2:[[0,2]],3:[[0,2,4]]},temper:[].concat(temper||[]),dif,...o.foe}],me:{hp:900,max:900,atk:20,mp:3,...(o.sty?{sty:o.sty}:{})},tier:o.tier||'mid',cards:CARDS,ask:()=>({q:'?',ch:['a','b'],a:0}),assist:o.assist||'off',pat:o.pat||'steady',rand:o.rand||(()=>.99),on:(k,d)=>log.push([k,{...d}])});f.log=log;return f};
+const until=(f,c,max=60)=>{const t=f.t;while(!c(f)&&f.t-t<max&&f.over!=='done')f.update(DT);return c(f)};
+// 打一輪：q 給每一下的誤差（'x' 是不點）
+const combo=(f,q)=>{until(f,f=>f.ph==='combo');let i=0;while(f.ph==='combo'){const b=f.next(),e=Array.isArray(q)?q[Math.min(i,q.length-1)]:q;if(e==='x'){until(f,()=>b.q);i++;continue}until(f,f=>f.t>=b.T+e-DT/2);if(!b.q)f.tap(b.T+e);i++}};
+const seen=(f,k,q)=>f.log.some(([a,d])=>a===k&&(!q||d.k===q));
+// 一、名單
+{const ids=g.SW.ring.flatMap(id=>g.WORLDS.find(x=>x.id===id).foes.map(f=>f[5])),fx=Object.keys(g.FUSE.mon).map(k=>'fx_'+k.replace('+','_')),el=Object.values(g.ART.elite);ok(ids.length===44&&[...ids,...fx,...el].every(i=>TEMP[i]&&TEMP[i].every(t=>TEMPER[t])),'44 隻怪、11 隻融合怪、4 隻精英都有性子');
+ ok(g.SW.ring.every(id=>{const L=g.WORLDS.find(x=>x.id===id).foes.map(f=>TEMP[f[5]][0]);return new Set(L.slice(0,3)).size===3&&TEMP[g.WORLDS.find(x=>x.id===id).foes[3][5]].length===2}),'每一界三種一般怪的性子都不一樣，頭目有兩種')}
+// 二、膽小：跑遠、不會一格一格跳、追得到
+for(const [tier,assist] of [['mid','off'],['low','off'],['mid','wide'],['high','off']]){const f=mk('shy',2,{tier,assist});combo(f,.09);ok(until(f,f=>f.ph==='react'),`膽小（${tier}・${assist}）：打痛了有反應`);let step=0,p={...f.en};while(f.ph==='react'){f.update(DT);step=Math.max(step,dist(p,f.en));p={...f.en}}const d=dist(f.me,f.en),n=tier==='low'||assist==='wide'?REACT.near:REACT.flee;
+ ok(Math.abs(d-n)<60&&step<=REACT.run*DT+4,`膽小（${tier}・${assist}）：跑到 ${d.toFixed(0)} 遠，一次最多移 ${step.toFixed(1)}`);
+ // 用搖桿自己追：輪到自己以後，第一個光圈重合前就追得到近攻的距離
+ until(f,f=>f.ph==='seek');f.used=1;const mp=f.mp;let t=0;while(f.mode()!=='near'&&t<6){const dx=f.en.x-f.me.x,dy=f.en.y-f.me.y,l=Math.hypot(dx,dy)||1;f.move(dx/l,dy/l);f.update(DT);t+=DT}f.move(0,0);const b=f.next();ok(f.mode()==='near'&&t<1.6&&(!b||b.i===0),`膽小（${tier}・${assist}）：用搖桿追 ${t.toFixed(1)} 秒就追到，第一下還沒重合`);
+ combo(f,.09);ok(seen(f,'caught')&&!f.cur.scare,'追上去打到：多回 1 點靈力，牠不再躲')}
+{const f=mk('shy',2);f.used=1;f.me.x=0;f.me.y=0;combo(f,.09);until(f,f=>f.ph==='seek');ok(f.ph==='seek'&&f.mode()==='far','不追也行：站著就能改用遠攻');combo(f,.09);ok(!seen(f,'caught')&&f.st.shot>0,'遠攻照樣打得到')}
+{const f=mk('shy',2);until(f,f=>f.ph==='combo');f.used=1;Object.assign(f.en,{x:MV.ax,y:MV.ay[0]});Object.assign(f.me,{x:MV.ax-110,y:MV.ay[0]+20});combo(f,.09);until(f,f=>f.ph==='react');const k=f.d.k;until(f,f=>f.ph==='back');ok(Math.abs(f.en.x)<=MV.ax&&f.en.y>=MV.ay[0]&&(k==='corner'||dist(f.me,f.en)>300),'在角落：往旁邊跑或停下來喘，不會跑出場地（'+k+'）')}
+{const f=mk('shy',2);f.cur.tired=1;const a=f.fhp;combo(f,0);const b=mk('shy',2),c=b.fhp;combo(b,0);ok(Math.abs((a-f.fhp)/(c-b.fhp)-REACT.tired)<.04,'跑不動的那一輪傷害多 25%')}
+// 三、靈活
+{const f=mk('quick',2);combo(f,.09);until(f,f=>f.ph==='seek');ok(f.cur.hop===1,'靈活：下一輪想閃開');until(f,f=>f.ph==='combo');const b=f.next();until(f,f=>f.t>=b.T+.12);const d0=dist(f.me,f.en);f.tap(b.T+.12);let far=0,st=0,p={...f.en};for(let i=0;i<30;i++){f.update(DT);far=Math.max(far,dist(f.me,f.en));st=Math.max(st,dist(p,f.en));p={...f.en}}ok(seen(f,'hop')&&far>d0+60&&st<36,`只是抓準：牠跳開（${d0.toFixed(0)} → ${far.toFixed(0)}，一格最多 ${st.toFixed(0)}）`);
+ const h=mk('quick',2);combo(h,.09);combo(h,0);ok(seen(h,'read')&&!seen(h,'hop'),'第一下完美：看破，跳不開')}
+// 四、兇猛
+{const f=mk('fierce',2);combo(f,[.09,'x',.09]);until(f,f=>f.ph==='foeAtk');ok(seen(f,'react','roar')&&f.beats.length===2,'兇猛：連段斷掉就反撲，多打一下');const h=mk('fierce',2);combo(h,.09);until(h,f=>f.ph==='foeAtk');ok(seen(h,'cowed')&&h.beats.length===1,'近攻接滿：壓得住，不會多打');
+ const r=mk('fierce',2);until(r,f=>f.ph==='combo');r.used=1;r.en.x=300;r.me.x=-200;r.me.y=r.en.y=0;combo(r,.09);const d0=dist(r.me,r.en);until(r,f=>f.ph==='back');ok(seen(r,'react','rush')&&dist(r.me,r.en)<d0*.45,`站遠打：牠衝過來（${d0.toFixed(0)} → ${dist(r.me,r.en).toFixed(0)}）`)}
+// 五、硬殼
+{const f=mk('shell',2);const h0=f.fhp;combo(f,.09);const full=h0-f.fhp;until(f,f=>f.ph==='seek');ok(f.cur.shell===1,'硬殼：縮起來');const h1=f.fhp;combo(f,[.09,'x',.09]);const half=h1-f.fhp;ok(half<full*.55&&!seen(f,'shellBreak'),`縮著的時候傷害剩一半（${full} → ${half}）`);until(f,f=>f.ph==='foeTell');ok(!f.cur.shell,'過一輪就探頭出來');
+ const b=mk('shell',2);combo(b,.09);combo(b,.09);ok(seen(b,'shellBreak')&&!b.cur.shell,'近攻接滿連段：敲開');until(b,f=>f.ph==='foeEnd'||f.ph==='foeAtk');ok(b.ph==='foeEnd'&&seen(b,'daze'),'敲開以後牠停一輪');
+ const c=mk('shell',2);combo(c,.09);until(c,f=>f.ph==='seek');c.mp=10;c.card(0);combo(c,'x');until(c,()=>seen(c,'shellBreak'),4);ok(seen(c,'shellBreak'),'放招也敲得開')}
+// 六、飄忽
+{const f=mk('sly',2);combo(f,.09);until(f,f=>f.ph==='react');const s=Math.sign(f.en.x-f.me.x);let st=0,p={...f.en};while(f.ph==='react'){f.update(DT);st=Math.max(st,dist(p,f.en));p={...f.en}}ok(Math.sign(f.en.x-f.me.x)===-s&&f.me.face===-s&&st<26,`飄忽：繞到背後，主角跟著轉身，一格最多移 ${st.toFixed(0)}`)}
+// 七、主角的長處
+{const one=(sty,d)=>{const f=mk([],0,{sty});until(f,f=>f.ph==='combo');f.used=1;f.en.x=200;f.me.x=200-d;f.me.y=f.en.y=0;const b=f.next(),h=f.fhp;until(f,f=>f.t>=b.T-DT/2);f.tap(b.T);until(f,f=>f.fhp<h,1);return h-f.fhp};
+ const n={A:one('A',120),B:one('B',120),C:one('C',120)},r={A:one('A',500),B:one('B',500),C:one('C',500)};ok(n.A>n.B&&n.B>n.C&&r.C>r.B&&r.B>r.A,`近攻 拓荒者 ${n.A}、遊俠 ${n.B}、領航員 ${n.C}；遠攻 ${r.A}、${r.B}、${r.C}`);ok(n.A>r.A&&r.C<=n.A,'領航員站遠和拓荒者貼近差不多，不會站遠就比較划算');
+ const f=mk([],0,{sty:'A'}),h=mk([],0,{sty:'B'});for(const x of [f,h]){x.used=1;x.en.x=200;x.me.x=200-270;x.me.y=x.en.y=0}ok(f.mode()==='near'&&h.mode()==='far','拓荒者近攻打得比較遠');
+ const s=mk([],0,{sty:'B'});combo(s,.09);until(s,f=>f.ph==='combo');s.used=1;s.en.x=300;s.me.x=-200;combo(s,.09);ok(seen(s,'swap'),'遊俠換遠近：那一輪 +20%');
+ const c=mk([],0,{sty:'C'});until(c,f=>f.ph==='combo');c.used=1;c.en.x=400;c.me.x=-300;c.farN=1;c.ph='foeTell';c.atk=[0];c.startFoe();ok(c.beats.length===2,'領航員站遠，怪物最多多丟一次')}
+// 八、越難節奏越難
+{const gap=(d,a='off',t='mid')=>mk([],d,{assist:a,tier:t}).g.gap;ok([1,2,3,4].every(d=>gap(d)>gap(d+1))&&gap(5)>CFG.mid.gap*.8,'五級的拍子一級比一級快：'+[1,2,3,4,5].map(d=>gap(d).toFixed(2)));ok([2,3,4,5].every(d=>gap(d,'wide')>=CFG.mid.gap&&gap(d,'auto')>=CFG.mid.gap)&&gap(5,'off','low')>=CFG.low.gap*.93,'開時機輔助不會變快，低年級只快一點點');
+ ok(mk([],3).g.combo===3&&mk([],4).g.combo===4&&mk([],5).g.combo===4,'精英和頭目：連段多一下');
+ const pats=(d,t='mid')=>{const f=mk([],d,{pat:'mix',tier:t,rand:Math.random}),s=new Set();for(let i=0;i<60;i++){f.comboN=i;f.pat=f.pick();s.add(f.pat)}return s};const P=[1,2,3,4,5].map(d=>pats(d));ok(P[0].size<=5&&!P[0].has('sync')&&!P[1].has('twin')&&P[2].has('twin')&&!P[2].has('wave')&&P[3].has('wave')&&P[4].has('twin')&&!pats(5,'low').has('twin'),'花樣一級比一級多：'+P.map(s=>s.size)+'；低年級不出最難的兩種');
+ for(const k of ['twin','wave'])for(const t of ['mid','high']){const f=mk([],5,{pat:k,tier:t});combo(f,0);ok(f.st.full===1&&f.st.maxChain>=4,`${PAT[k].n}（${t}）：全部抓準接得滿`)}
+ let four=0,hard=0;for(let i=0;i<60;i++){const f=mk([],5,{rand:Math.random,foe:{seq:[3]}});f.foeTurn();if(f.atk.length===4)four++;if(f.atk.some(x=>x%1||x===1))hard++}ok(four>5&&hard>15,'頭目有時連打四下、拍子也難');const e=mk([],1,{foe:{seq:[3]}});e.foeTurn();ok(e.atk.length===2,'最簡單的怪一輪最多打兩下')}
+// 九、每種性子都打得完：完全不拖曳、時機輔助自動；和自己亂走
+for(const t of Object.keys(TEMPER)){let bad=0,T=0;for(let i=0;i<6;i++){const f=mk(t,1+i%5,{fhp:700,assist:i%2?'auto':'wide',rand:Math.random,sty:'ABC'[i%3]});while(f.over!=='done'&&f.t<240){f.update(DT);if(f.q)f.answer(0);if(i%2===0&&(f.ph==='combo'||f.ph==='foeAtk')){const b=f.next();if(b&&f.t>=b.T)f.tap(b.T)}if(!isFinite(f.en.x+f.me.x)||Math.abs(f.en.x)>MV.ax+.1)bad++}T+=f.t;if(f.over!=='done')bad++}ok(!bad,`${TEMPER[t].n}：不拖曳也打得完，平均 ${(T/6).toFixed(0)} 秒`)}
+(async()=>{
+ // 十、畫面：戰前說明、狀態字、形象
+ g.closeDlg();const S=g.S;S.grade=5;S.lv=8;S.look='A';g.enterWorld('gear');g.closeDlg();g.clearTimers();const foe=(i,b)=>{let f;do f=g.mkFoe(b);while(!b&&f.art!==g.WORLDS.find(x=>x.id==='gear').foes[i][5]);return f};
+ g.startTac([foe(0)],{});ok($('.b-tp')&&/膽小/.test($('.b-tp').textContent)&&/近戰優勢/.test($('.b-tp').textContent)&&/難度 1/.test($('.b-st').getAttribute('aria-label')),'戰前說明：節奏難度、性子、長處');
+ S.look='C';g.B=g.B;g.startTac([foe(0,true)],{boss:true});ok(/飄忽、兇猛/.test($('.b-tp').textContent)&&/遠攻優勢/.test($('.b-tp').textContent)&&/難度 5/.test($('.b-st').getAttribute('aria-label')),'頭目：五顆星、兩種性子；換形象就換長處');
+ for(const i of [0,1,2]){S.look='A';g.startTac([foe(i)],{});await H.begin();R.F.L[0].hp=R.F.L[0].max=3000;const k=[];const F=R.F,on=F.o.on;F.o.on=(a,d)=>{k.push(a+(d&&d.k?':'+d.k:''));on(a,d)};for(let n=0;n<900&&!k.some(x=>/^react/.test(x))&&!k.includes('cowed');n++){R.tick(.03);if(F.q)F.answer(F.q.a);if(F.ph==='combo'){const b=F.next();if(b&&F.t>=b.T+.1&&!(i===2&&b.i))F.tap()}}for(let n=0;n<30;n++)R.tick(.03);ok(k.some(x=>/^react/.test(x)),'遊戲裡真的看得到反應：'+foe(i).name+' '+k.filter(x=>/^react/.test(x)))}
+ g.S.look='B';g.show('char');ok(/遠近皆宜/.test($('#view').textContent),'角色頁寫出長處');delete S.look;S.rb=null;g.enterWorld('gear');g.closeDlg();g.clearTimers();g.startTac([foe(1)],{});ok(/近戰優勢/.test($('.b-tp').textContent),'舊存檔沒選過形象也能打');
+ ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+ console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
+})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
+};
+
+const DEFAULT=['smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot','react'];
 const sec=process.argv[2]||'all';
 // 全部跑：同時跑幾段（電腦核心數減一，最多 6），約 5 到 8 分鐘
 if(sec==='all'){const {spawn}=require('child_process'),L=DEFAULT.slice(),N=Math.max(1,Math.min(6,require('os').cpus().length-1));let bad=0,on=0;
