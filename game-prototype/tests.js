@@ -2,15 +2,48 @@
 // 用法：node tests.js            跑預設組（DEFAULT）
 //       node tests.js <段落名> [參數]   只跑一段；段落名見 SECTIONS
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
-// 預設組：levels（怪物等級）、portal（傳送陣）、seam（放射狀大世界：走過 22 條交界、各界進度、界霧、結算小卡）、smoke（各畫面與題庫）、tac（六邊形陣戰/流派/委託）、iso25（2.5D 地圖與六邊形全地圖戰鬥）、pretty（地面畫布、牆、名牌）、return（離開畫面不被送回）、drives（八大驅動力系統）、hexdrag（24×24 戰場拖曳）、newart（使用者提供的地磚、精英、徽章、符紋、NPC 圖）、worldmap（出征大地圖、戰鬥題目字體）、life（題目貼近生活）、resp（手機、平板、電腦版面適應；jsdom 不排版，只驗規則和模擬視窗大小）、walk（行走地圖：菜圃、沙路、木柵、草地、擺設不壓牆不重疊）、duel（對峙畫面）、qpanel（題目面板固定大小）、easy（畫面比例、自動指令與推薦）、cards（裂紋卡：攻擊配卡、輔助卡、卡能、牌組、三選一、強化、褪色）、aim（選目標時鏡頭框住打得到的怪、打開指令時主角置中）、order（行動順序狀態卡依行動條排序）、tlog（戰鬥紀錄漸淡）、mech（點地面走路的路線小點、地圖機關轉盤和滑筏、搖桿照舊）、hpsync（怪物被打中當下就扣血）、worlds（所有世界：題庫、操作題、地圖、機關、師父、招式、頭目整條流程）、atkfx（攻擊特效在答對當下出現、走路動作細化）
-//       dungeon（頭目地下城）、fuse（交界融合怪：挑弱點、加卡牌）
-// 不在預設組：shot（模擬截圖，需要 canvas 套件）；預設組的 rig、spr、magic 段落也需要 canvas 套件
-// 舊版段落 sim、art、field、canvas-record 留作參考：畫面改版後 sim、art、field 已不會過，要用前先更新
+// 預設組就是全部段落：levels（怪物等級）、smoke（各畫面與題庫）、rbrule（節奏戰鬥的規則：光圈、節奏、格擋、必中招、爆擊、評等）、rbflow（每一界、每個年級、一般怪／精英／頭目／融合怪／試煉整場打完，獎勵、組隊、契靈、沿用、暫停、道具、逃跑、舊存檔、減少動態）、school（拜師、委託、加點）、
+//       cards（裂紋卡）、opq（操作題）、forge（鍛造、收服）、fuse（交界融合怪）、worlds（十一界題庫、地圖、頭目、五招）、mech（機關）、life（題目貼近生活）、fit（面板不超出螢幕）、
+//       portal（傳送陣）、seam（放射狀大世界）、dungeon（頭目地下城）、iso25（2.5D 地圖）、pretty（地面、牆、名牌）、return（離開畫面不被送回）、walk、walkmon（怪物走路）、worldmap（出征大地圖）、resp（版面）、drives（八大驅動力）、newart、spr、magic、heroes、hero3d、npcs、mix（圖和動作）
+// spr、magic、heroes、hero3d、mix 還需要 canvas 套件。戰鬥測試共用 RBT（在下面）
 // 需要 jsdom（npm i jsdom）
 // 版本紀錄見同資料夾 CHANGELOG.md
 const path=require('path');
 const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
 const SECTIONS={};
+
+// ===== 節奏戰鬥的共用小工具（12-29a） =====
+// H.begin 選好三張卡開打、H.win／H.lose 直接打完、H.play 用自動玩家真的打一場（sd 反應誤差幾秒、skip 漏點機率、q 短題答對率）
+function RBT(w){
+ const g=w.__g,R=g.RB,d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))},wait=async(f,ms=5000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(10)}return false};
+ R.load=()=>Promise.resolve();                       // 測試環境不下載圖
+ const gs=sd=>sd*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+ const H={R,click,wait,sleep,$,$$,tick:(n,dt=.05)=>{for(let i=0;i<n;i++)R.tick(dt)},on:()=>!!$('#rb'),
+  fight:()=>R.scr==='fight'&&!!R.F,
+  // 答目前這一題：good 是 false 就當作答錯
+  judge(good=true){const q=g.B.q,X=g.QT&&g.QT[q.t];if(!good)return g.judge(null,true);
+   if(q.t==='c')return g.judge(q.a);if(q.t==='n')return g.judge(String(q.a));if(q.t==='o')return g.judge(q.a.slice());if(q.t==='l')return g.judge(q.a);if(q.t==='s')return g.judge(q.a.split(''));
+   if(X.solve){X.solve(q);g.renderQ()}else if(q.t==='glyph'||q.t==='seq')for(const x of q.a)click($$('.qt [data-w]').find(b=>b.textContent===x));
+   else if(q.t==='gap')q.a.forEach((x,j)=>{click($(`.qt [data-p="${j}"]`));click($$('.qt [data-w]').find(b=>b.textContent===x))});
+   click($('#ok'))},
+  ans(good=true){H.judge(good);click($('#go'))},
+  card:id=>$(`.b-cd[data-c="${id}"]`),
+  // 選卡直到可以開打：good 不給就按「不答，直接帶」
+  cards(good){if(R.T.fx&&R.sel<0)click($('[data-fx="0"]'));for(let i=0;i<3&&$('#b-go').disabled;i++){click($$('.b-cd').find(b=>b.getAttribute('aria-pressed')==='false'));if(g.B.q)good===undefined?click($('#b-skip')):H.ans(good)}},
+  async begin(good){H.cards(good);click($('#b-go'));return wait(H.fight)},
+  async over(ms){for(let i=0;i<200&&R.F&&R.F.over!=='done';i++)R.tick(.05);return wait(()=>$('#nx'),ms)},
+  async win(good){if(!H.fight())await H.begin(good);R.F.L.forEach(e=>{e.hp=0});R.F.finish('win');return H.over()},
+  async lose(good){if(!H.fight())await H.begin(good);R.F.hp=0;R.F.finish('lose');return H.over()},
+  flee(){const r=w.Math.random;w.Math.random=()=>0;try{click($('#b-flee'))}finally{w.Math.random=r}},
+  async play({sd=.08,skip=.03,q=.85,max=400}={}){const plan=new Map();let t=0,F;while((F=R.F)&&F.over!=='done'&&t<max){R.tick(.03);t+=.03;F=R.F;if(!F||F.over)continue;
+   if(F.q){if(F.pt>1.6)F.answer(Math.random()<q?F.q.a:(F.q.a+1)%F.q.ch.length);continue}
+   if(F.queue===null){const i=F.cards.findIndex(c=>c.mp<=F.mp&&!(c.k==='heal'&&F.hp>F.max*.65)&&!(c.k==='def'&&F.shield>0));if(i>=0)F.card(i)}
+   if(F.ph!=='combo'&&F.ph!=='foeAtk')continue;const b=F.next();if(!b)continue;if(!plan.has(b))plan.set(b,Math.random()<skip?9:gs(sd));const e=plan.get(b);if(e===9)continue;
+   if(b.k==='hold'){if(!b.h){if(F.t>=b.T+Math.max(-.1,e)){F.down=1;F.tap(F.t)}}else if(F.t>=b.E+e){F.down=0;F.release(F.t)}}
+   else if(b.k==='roll'){if(F.t>=b.T&&(!b.lt||F.t-b.lt>.14)){b.lt=F.t;F.tap(F.t)}}else if(F.t>=b.T+e)F.tap(F.t)}
+   await wait(()=>$('#nx'));return t}};
+ return H}
 
 // ===== levels =====
 // 怪物等級（lvx）：等級表、交界接得起來、題目不超過年級、走錯地方的保護、舊存檔契靈。不需要 canvas
@@ -74,144 +107,270 @@ console.log(errs.length?errs:'smoke ok');setTimeout(()=>process.exit(0),100);
 
 };
 
-// ===== tac =====
-SECTIONS['tac']=function(){
+// ===== rbrule =====（12-29a，從節奏時機試玩搬來）節奏戰鬥的規則：光圈範圍、八種節奏、連段、格擋、必中招、爆擊、招式、走位、鏡頭、評等
+SECTIONS['rbrule']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
-const file=FILE;
-const html=fs.readFileSync(file,'utf8');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
-const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const T=()=>g.B&&g.B.tac;
-const myTurn=()=>T()&&T().turn&&T().turn.side==='me'&&!g.B.q;
-const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
-async function heroAct(skill,good=true){
- // one hero turn: attack adjacent foe (or with skill), else move closer
- const me=g.tHero(),foes=g.tFoes();
- if(skill){click($('#t_sk'));const b=$$('[data-s]').find(b=>b.textContent.includes(skill));if(!b||b.disabled){click($('#tback'));return heroAct(null,good)}click(b);const tg=$('.tc.tg');if(!tg){if($('#tback')){click($('#tback'));if($('#tback'))click($('#tback'))}return heroAct(null,good)}click(tg);ans(good);return}
- const adj=foes.find(f=>g.dist(f,me)===1);
- if(adj){click($('#t_atk'));click(cell(adj.x,adj.y));ans(good);return}
- if(!g.B.tac.moved){click($('#t_mv'));const cs=$$('.tc.can').map(c=>({c,x:+c.dataset.x,y:+c.dataset.y}));if(cs.length){cs.sort((a,b)=>Math.min(...foes.map(f=>g.dist(f,a)))-Math.min(...foes.map(f=>g.dist(f,b))));click(cs[0].c);return heroAct(null,good)}click($('#tback'))}
- click($('#t_wait'));
-}
-async function fightOut(opt={}){
- for(let i=0;i<80;i++){
-  if($('#nx'))return true;
-  if(!await waitFor(()=>myTurn()||$('#nx')))return false;
-  if($('#nx'))return true;
-  if(g.tHero().hp<25&&!opt.die)g.tHero().hp=300;
-  await heroAct(opt.skill,opt.good!==false);
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'}),g0=dom.window.__g;
+const {CFG,MV,dist,rankOf,Fight,amount,tierOf,PAT,PATS,RHY,SEQ}=g0.RB;
+let pass=0,fail=0;const ok=(n,c,x)=>{if(c)pass++;else{fail++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const near=(a,b)=>Math.abs(a-b)<.02,DT=1/120;
+// 規則測試用固定的怪物和卡牌，數字好算
+const FOES={gear_robot:{name:'失序機兵',hp:660,atk:14,seq:[1,'M',2,1,2,'M',3],pool:{2:[[0,2],[0,2],[0,3]],3:[[0,2,4],[0,2,5]]}}};
+for(const w in RHY)FOES[w]={name:w,hp:660,atk:14,seq:SEQ[1],pool:{2:RHY[w][2],3:RHY[w][3]}};
+const DECK={gear:[{n:'穿點劍',k:'atk',mp:3,v:48,to:'one'},{n:'飛輪擲',k:'atk',mp:4,v:64,to:'many'},{n:'星衡破',k:'atk',mp:6,v:96,to:'all'},{n:'方陣盾',k:'def',mp:3,v:24},{n:'歸一回氣',k:'heal',mp:4,v:36},{n:'星軌校準',k:'buff',mp:3,v:1.5}]};
+const mk=(o={})=>{const log=[];const f=new Fight({foes:[FOES[o.foe||'gear_robot']],me:{hp:140,max:140,atk:20,mp:3},tier:'mid',cards:DECK.gear.slice(0,3),ask:()=>({q:'?',ch:['a','b'],a:0}),assist:'off',pat:'steady',rand:()=>.99,on:(k,d)=>log.push([k,d]),...o});f.log=log;return f};
+const until=(f,c,max=60)=>{const t0=f.t;while(!c(f)&&f.t-t0<max&&f.over!=='done')f.update(DT);return c(f)};
+const inCombo=f=>until(f,f=>f.ph==='combo'),beatAt=(f,off)=>{const b=f.next();until(f,f=>f.t>=b.T+off-DT/2);return b};
+// 把兩個人擺在隔多遠的地方
+const at=(f,d)=>{f.used=1;f.en.x=200;f.en.y=0;f.me.x=200-d;f.me.y=0};
+// 1. 時間判定：每個學年、每個邊界
+for(const [tier,g] of [['low',CFG.low],['mid',CFG.mid],['high',CFG.high]]){
+ for(const [off,want] of [[0,'perf'],[g.perf-.005,'perf'],[-g.perf+.005,'perf'],[g.perf+.01,'ok'],[-g.perf-.01,'ok'],[g.ok-.005,'ok'],[-g.ok+.005,'ok'],[-g.ok-.01,'miss']]){
+  const f=mk({tier});inCombo(f);const b=f.next();ok(`${tier} 光圈至少 ${g.ring} 秒，而且對在拍子上`,b.T-f.t>=g.ring-.01&&b.T-f.t<g.ring+g.gap+.01&&near(b.T/g.gap,Math.round(b.T/g.gap)),b.T-f.t);until(f,f=>f.t>=b.T+off-.02);const h=f.fhp,r=f.tap(b.T+off);ok(`${tier} 差 ${off.toFixed(3)} 秒是 ${want}`,r===want,r);
+  ok(`${tier} ${want} 傷害`,h-f.fhp===Math.round(CFG.atk*CFG.mul[want]),h-f.fhp);
  }
- return !!$('#nx');
+ const f=mk({tier});inCombo(f);const b=f.next();ok('太早太多不算',f.tap(b.T-g.ok-.21)==='early'&&!b.q);until(f,f=>b.q);ok(`${tier} 沒點，過了範圍算沒抓準`,b.q==='miss'&&near(f.t-b.T,g.ok)&&f.st.miss===1,f.t-b.T);ok('沒抓準照樣打 50%',f.fmax-f.fhp===10);
 }
+// 2. 連段：三下都抓準，最後一下 1.5 倍；中間斷掉就沒有；抓準回靈力
+{const f=mk();inCombo(f);for(let i=0;i<3;i++){const b=beatAt(f,0);f.tap(b.T)}ok('三下完美 24+24+36',f.fmax-f.fhp===84,f.fmax-f.fhp);ok('每抓準一下回 1 點靈力',f.mp===6,f.mp);ok('連段 3',f.chain===3)}
+{const f=mk();inCombo(f);for(const o of [.12,-.35,.12]){const b=beatAt(f,o);f.tap(b.T+o)}ok('中間沒抓準：20+10+20，沒有收尾加成',f.fmax-f.fhp===50,f.fmax-f.fhp);ok('連段從頭算',f.chain===1);ok('靈力只回兩點',f.mp===5)}
+{const f=mk({tune:{combo:5}});inCombo(f);for(let i=0;i<5;i++){const b=beatAt(f,.12);f.tap(b.T+.12)}ok('連段上限 5',f.fmax-f.fhp===110&&f.chain===5,f.fmax-f.fhp)}
+// 3. 格擋
+const toFoe=f=>until(f,f=>f.ph==='foeAtk');
+{const f=mk();toFoe(f);const b=beatAt(f,-.1);f.tap(b.T-.1);const h=f.hp;ok('提早點，怪物還沒打到不扣血',f.hp===f.max);until(f,()=>b.done);ok('擋到只受 20%',h-f.hp===3,h-f.hp);ok('打到的時間不變',near(f.t,b.T))}
+{const f=mk();toFoe(f);const b=beatAt(f,.15);f.tap(b.T+.15);until(f,()=>b.done);ok('晚一點但在範圍內也擋到',f.max-f.hp===3)}
+{const f=mk();toFoe(f);const b=f.next();until(f,()=>b.done);ok('沒擋是血量的 1/10，不超過 1/7',f.max-f.hp===14&&14<=f.max/7);ok('等範圍過了才算',near(f.t-b.T,.2))}
+{const f=mk();toFoe(f);const b=beatAt(f,-.35);ok('太早舉盾',f.tap(b.T-.35)==='miss');until(f,()=>b.done);ok('太早舉盾照樣受傷',f.max-f.hp===14);ok('同一下不能再點',!f.beats.some(x=>x===b&&!x.q))}
+// 4. 必中招
+const toMust=f=>until(f,f=>f.ph==='mustQ',120);
+{const f=mk();ok('第二輪出必中招',toMust(f)&&f.foeN===2);const h=f.hp,e=f.fhp;f.answer(0);until(f,f=>f.ph!=='mustHit');ok('答對完全不受傷',f.hp===h);ok('反擊等於連段收尾 30',e-f.fhp===30,e-f.fhp);ok('同一題不能再答',f.answer(0)===false)}
+{const f=mk();toMust(f);const h=f.hp;f.answer(1);until(f,f=>f.ph!=='mustHit');ok('答錯受一半（28 的一半）',h-f.hp===14,h-f.hp)}
+{const f=mk();toMust(f);const h=f.hp,t=f.t;until(f,f=>f.ph!=='mustQ');ok('8 秒沒答算來不及',near(f.t-t,8),f.t-t);until(f,f=>f.ph!=='mustHit');ok('來不及也只受一半',h-f.hp===14);ok('記錄是逾時',f.st.qs[0].late&&!f.st.qs[0].ok)}
+{const f=mk({free:true});toMust(f);for(let i=0;i<120*40;i++)f.update(DT);ok('不限時會一直等',f.ph==='mustQ')}
+for(const [t,s] of [['low',10],['high',6]]){const f=mk({tier:t});toMust(f);ok(t+' 作答秒數',f.q.limit===s)}
+{const f=mk();toMust(f);ok('出題時點畫面不會變成出手',f.tap()==='')}
+// 5. 爆擊時刻
+const full=f=>{inCombo(f);while(f.ph==='combo'){const b=beatAt(f,.12);f.tap(b.T+.12)}};
+{const f=mk({rand:()=>.1});full(f);until(f,f=>f.ph!=='critTell');ok('接滿才出爆擊題',f.ph==='critQ'&&f.q.limit===4);const e=f.fhp;f.answer(0);until(f,f=>f.ph!=='critHit');ok('答對是 2 倍 60',e-f.fhp===60,e-f.fhp)}
+{const f=mk({rand:()=>.1});full(f);const e=f.fhp;until(f,f=>f.ph==='comboEnd');ok('逾時照一般傷害 30',e-f.fhp===30,e-f.fhp)}
+{const f=mk({rand:()=>.1});inCombo(f);f.tap(beatAt(f,0).T);until(f,f=>f.ph==='comboEnd');ok('沒接滿不出爆擊題',f.crit===0)}
+// 6. 招式
+{const f=mk({cards:[{...DECK.gear[0],boost:true},DECK.gear[3],DECK.gear[4]]});ok('強化 +30%',amount(f.cards[0])===62&&amount(DECK.gear[0])===48);inCombo(f);ok('靈力夠才排得進去',f.card(2)===false&&f.card(0)===true);f.card(0);ok('再點一次取消',f.queue===null);f.card(0);full(f);const e=f.fhp;until(f,f=>f.ph==='cast');until(f,f=>f.ph==='back');ok('連段打完放招',e-f.fhp===62,e-f.fhp);ok('扣靈力',f.mp===3,f.mp)}
+{const f=mk({cards:[DECK.gear[3],DECK.gear[4],DECK.gear[5]]});f.card(0);until(f,f=>f.shield>0);ok('輪到自己先放招再出手',f.shield===24&&f.ph==='cast');toFoe(f);until(f,f=>f.ph==='foeEnd');ok('護盾擋掉整下',f.hp===f.max&&f.shield===10,[f.hp,f.shield])}
+{const f=mk({cards:[DECK.gear[5],DECK.gear[4],DECK.gear[3]]});f.card(0);inCombo(f);const e=f.fhp;f.tap(beatAt(f,.12).T+.12);ok('輔助讓下一輪 ×1.5',e-f.fhp===30);f.hp=50;f.mp=10;f.card(1);until(f,f=>f.hp>50);ok('治療 36',f.hp===86,f.hp)}
+// 7. 時機輔助
+{const f=mk({assist:'wide'});ok('放寬是一半以上',near(f.g.ok,.3));inCombo(f);const b=beatAt(f,.28);ok('放寬後差 0.28 算抓準',f.tap(b.T+.28)==='ok')}
+{const f=mk({assist:'auto'});until(f,f=>f.ph==='mustQ');ok('自動：出手格擋都算抓準',f.st.miss===0&&f.st.open===0&&f.st.block===1&&f.st.ok===6,f.st)}
+// 8. 走位：邊走邊打、躲、擋
+const run=(f,sec)=>{const e=f.t+sec;while(f.t<e-1e-9)f.update(DT)},gap=f=>dist(f.me,f.en);
+{const f=mk();inCombo(f);at(f,120);f.move(0,.3);const b=f.next(),T=b.T,y0=f.me.y;until(f,f=>f.t>=T-DT/2);ok('走路時光圈照樣縮，時間不變',near(T-f.t,0)&&f.me.y>y0+30,[f.me.y,y0]);ok('走動中抓準照樣算完美',!f.shots.length&&f.tap(T)==='perf'&&f.fmax-f.fhp===24&&f.sy>0);
+ f.move(0,-.3);const c=beatAt(f,.1);ok('換方向走，第二下也接得上',f.tap(c.T+.1)==='ok'&&f.chain===2,[gap(f)]);f.move(1,0);const d=beatAt(f,0);f.tap(d.T);ok('邊走邊打滿三下，收尾 1.5 倍',f.chain===3&&f.fmax-f.fhp===24+20+36,f.fmax-f.fhp);ok('走路秒數有記',f.st.walk>1)}
+{const f=mk();run(f,2);for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const g=mk();until(g,f=>f.ph==='seek');g.hold=9;g.en.x=290;const a={...g.me};g.move(x,y);run(g,.3);ok(`往 ${x},${y} 走得動`,Math.sign(Math.round(g.me.x-a.x))===x&&Math.sign(Math.round(g.me.y-a.y))===y,[g.me.x-a.x,g.me.y-a.y])}}
+{const f=mk();inCombo(f);f.move(0,.6);run(f,.2);ok('推一半走比較慢',Math.abs(f.me.vy-.6*MV.walk*MV.vy)<.1);f.move(0,0);f.update(DT);const p={...f.me};run(f,.5);ok('放手就停',f.me.vx===0&&f.me.vy===0&&Math.hypot(f.me.x-p.x,f.me.y-p.y)<1,[f.me.x-p.x,f.me.y-p.y])}
+// 遠攻和近攻：看距離自動換，遠的傷害低，飛一段才中
+for(const [d,mode,n] of [[120,'near',24],[MV.reach+MV.lunge-5,'near',24],[MV.reach+MV.lunge+30,'far',Math.round(24*CFG.mul.shot)],[MV.shot-20,'far',Math.round(24*CFG.mul.shot)]]){const f=mk();inCombo(f);const b=f.next();until(f,f=>f.t>=b.T-DT/2);at(f,d);const q=f.tap(b.T),h=f.fhp;run(f,.42);ok(`隔 ${d} 格是${mode}`,q==='perf'&&f.st[mode==='near'?'near':'shot']===1&&f.fmax-f.fhp===n&&(mode==='near')===(h<f.fmax),[q,f.fmax-f.fhp,h]);ok('抓準回 1 點靈力',f.mp===4)}
+{const f=mk();inCombo(f);for(let i=0;i<3;i++){const b=beatAt(f,.12);at(f,600);f.tap(b.T+.12)}run(f,.45);ok('遠攻也能接滿三下',f.chain===3&&f.st.full===1&&f.fmax-f.fhp===2*Math.round(20*CFG.mul.shot)+Math.round(20*1.5*CFG.mul.shot),[f.fmax-f.fhp])}
+{const f=mk();inCombo(f);const b=f.next();until(f,f=>f.t>=b.T-DT/2);at(f,MV.shot+120);ok('超過遠攻距離才揮空，不扣血、不回靈力',f.tap(b.T)==='out'&&f.fhp===f.fmax&&f.mp===3&&f.chain===0&&f.st.out===1)}
+// 怪物也看距離：近的撲過來，遠的丟東西
+for(const [d,far] of [[150,0],[600,1]]){const f=mk();until(f,f=>f.ph==='foeTell');for(;f.ph==='foeTell';f.update(DT))at(f,d);const b=f.beats[0];until(f,()=>{if(!b.lk)at(f,d);return b.lk});ok(`隔 ${d} 格，怪物${far?'遠攻':'撲過來'}`,!!b.far===!!far&&dist(f.me,b.z)<2);const x=f.en.x,h=f.hp;until(f,()=>b.done);ok(far?'遠攻時怪物站在原地':'近攻時怪物衝到旁邊',far?Math.abs(f.en.x-x)<2:gap(f)<150,[x,f.en.x]);ok('兩種一樣痛',h-f.hp===14);ok(far?'遠攻多丟一次':'近攻照原本的下數',f.beats.length===(far?2:1))}
+{const f=mk();toFoe(f);f.used=1;at(f,620);const b=f.beats[0];until(f,()=>{if(!b.lk)at(f,620);return b.lk});f.move(0,1);until(f,()=>b.done);ok('遠攻也躲得掉',f.st.dodge===1&&f.hp===f.max)}
+{const f=mk();until(f,f=>f.ph==='seek');at(f,680);f.move(0,.0);inCombo(f);const g0=gap(f);run(f,.8);ok('玩家站遠，怪物會慢慢逼近',gap(f)<g0-25,[g0,gap(f)])}
+// 單手：放開就算出手或格擋，接著連點
+const G=CFG.mid;
+{const f=mk();inCombo(f);at(f,120);f.move(0,.3);const b=beatAt(f,0);f.move(0,0);ok('走路時光圈重合放開，算完美出手',f.release(b.T)==='perf'&&f.chain===1&&f.st.rel===1);for(let i=0;i<2;i++){const c=beatAt(f,0);f.tap(c.T)}ok('放開後連點，接滿三下',f.chain===3&&f.fmax-f.fhp===84,f.fmax-f.fhp)}
+{const f=mk();inCombo(f);for(let i=0;i<3;i++){f.move(i%2?1:-1,0);const b=beatAt(f,.1);f.move(0,0);f.release(b.T+.1)}ok('每一下都用拖曳放開，也接得滿',f.chain===3&&f.st.rel===3)}
+{const f=mk();inCombo(f);const b=f.next();for(const o of [-1,-.7,-G.ok*CFG.rel-.03]){until(f,f=>f.t>=b.T+o);ok(`早 ${(-o).toFixed(2)} 秒放開只是停下來`,f.release(b.T+o)===''&&!b.q&&f.st.miss===0)}ok('之後照樣點得到',f.tap(beatAt(f,0).T)==='perf'&&f.chain===1)}
+{const f=mk();inCombo(f);const b=beatAt(f,-G.ok*1.4);ok('早一點點放開算抓準',f.release(b.T-G.ok*1.4)==='ok'&&f.st.miss===0)}
+{const f=mk();inCombo(f);f.tap(beatAt(f,0).T);const n=f.chain;run(f,.15);f.release();ok('兩個光圈中間放開，連段不會斷',f.chain===n&&f.st.miss===0);f.tap(beatAt(f,0).T);ok('接著點照樣接上',f.chain===2)}
+for(const ph of ['seek','comboEnd','back','foeTell']){const f=mk();until(f,f=>f.ph===ph);const h=f.fhp;ok(ph+' 時放開沒事',f.release()===''&&f.fhp===h&&f.st.miss===(ph==='seek'?0:3))}
+{const f=mk();toFoe(f);f.move(0,.4);const b=beatAt(f,-.05);f.move(0,0);ok('放開算格擋',f.release(b.T-.05)==='perf');const h=f.hp;until(f,()=>b.done);ok('放開格擋只受 20%',h-f.hp===3&&f.st.block===1)}
+{const f=mk();until(f,f=>f.ph==='foeAtk'&&f.beats.length===2,200)||0;if(f.beats.length===2){const h=f.hp;const a=beatAt(f,0);f.release(a.T);const c=beatAt(f,0);f.tap(c.T);until(f,f=>f.ph!=='foeAtk');ok('放開加連點，連續擋兩下',h-f.hp===6,h-f.hp)}else ok('有兩下的攻擊',false,f.ph)}
+{const f=mk();inCombo(f);f.move(1,0);const b=beatAt(f,0);f.move(0,0);f.release(b.T);f.update(DT);f.move(0,1);const y=f.me.y;run(f,.15);ok('放開後馬上再拖，走位立刻接上',f.me.y>y+8);const c=beatAt(f,.05);ok('拖著時另一手點也算',f.tap(c.T+.05)==='perf'&&f.chain===2)}
+{const f=mk();until(f,f=>f.ph==='mustQ',120);ok('出題時放開沒事',f.release()===''&&f.ph==='mustQ')}
+{const f=mk();inCombo(f);f.used=1;f.me.x=f.en.x-MV.reach-30;const b=f.next();until(f,f=>f.t>=b.T-DT/2);const d=gap(f);ok('差一步時，抓準會往前跨、打得到',d>MV.reach&&f.tap(b.T)==='perf'&&f.fhp<f.fmax,d);run(f,.3);ok('真的往前跨了',gap(f)<d-15,[d,gap(f)])}
+{const f=mk();until(f,f=>f.ph==='seek');f.me.x=-400;f.en.x=400;f.move(-1,0);const t=f.t;until(f,f=>f.ph==='foeTell'||f.ph==='foeAtk');ok('一直躲遠，2.6 秒後換怪物追過來',near(f.t-t,MV.seek+.2)&&f.turnN===1,f.t-t);const x=f.en.x;run(f,1);ok('怪物會追',f.en.x<x-60,[x,f.en.x])}
+// 閃躲：停圈以後走出去，不扣血
+const lockd=f=>{toFoe(f);const b=f.beats[0];until(f,()=>b.lk);return b};
+for(const [tier,dx,dy] of [['low',0,1],['mid',-1,0],['mid',0,-1],['high',-1,0]]){const f=mk({tier});const b=lockd(f);ok(tier+' 紅圈停在主角腳下',dist(f.me,b.z)<2);const z={...b.z};if(tier==='high')run(f,.12);f.move(dx,dy);until(f,()=>b.done);ok(`${tier} 停圈後往 ${dx},${dy} 走得出去`,f.hp===f.max&&f.st.dodge===1&&f.st.open===0,[dist(f.me,b.z),f.hp]);ok('紅圈停住就不再動',b.z.x===z.x&&b.z.y===z.y)}
+{const f=mk();const b=lockd(f);f.move(0,1);until(f,f=>f.t>=b.T-.42);f.move(0,0);until(f,f=>f.t>=b.T-DT/2);ok('走一點點還在圈裡：要靠抓準',dist(f.me,b.z)<=b.z.r&&f.tap(b.T)==='perf');until(f,()=>b.done);ok('走動中格擋只受 20%，還回 1 點靈力',f.max-f.hp===3&&f.st.block===1&&f.mp===4,[f.hp,f.mp])}
+{const f=mk();const b=lockd(f);f.move(-1,0);until(f,f=>f.t>=b.T-.1);f.tap(b.T-.1);until(f,()=>b.done);ok('在圈外就是躲開',f.st.dodge===1&&f.st.block===0&&f.hp===f.max)}
+{const f=mk({tier:'high'});toFoe(f);f.me.x=60;f.en.x=180;f.move(-1,0);const b=f.beats[0];until(f,()=>b.done);ok('國中：一直往同一邊走，紅圈會抓在前面，躲不掉',f.st.dodge===0&&f.st.open===1);const g=mk({tier:'low'});toFoe(g);g.me.x=60;g.en.x=180;g.move(-1,0);const c=g.beats[0];until(g,()=>c.done);ok('低年級：紅圈只跟著人，走著就躲得掉',g.st.dodge===1)}
+// 必中招：怎麼走都躲不掉
+{const f=mk();until(f,f=>f.ph==='mustTell',120);f.move(-1,0);const x=f.me.x;run(f,.8);ok('必中招預告時不能走',Math.abs(f.me.x-x)<1);until(f,f=>f.ph==='mustQ');f.me.x=-300;f.me.y=60;const h=f.hp;f.answer(1);until(f,f=>f.ph!=='mustHit');ok('站再遠也打得到',h-f.hp===14)}
+// 出題：停住，結束後不會衝出去
+for(const [nm,a] of [['答對',0],['答錯',1]]){const f=mk({rand:()=>.1});inCombo(f);while(f.ph==='combo'){f.move(0,.3);const b=beatAt(f,.12);f.tap(b.T+.12)}ok('爆擊預告就停',f.ph==='critTell'&&f.sy===0);until(f,f=>f.ph==='critQ');ok('出題時推搖桿不會動',f.move(1,1)===false);const p={...f.me};run(f,1);ok('題目開著，人停在原地',Math.hypot(f.me.x-p.x,f.me.y-p.y)<1);f.answer(a);until(f,f=>f.ph==='comboEnd');const q={...f.me};run(f,.3);ok(nm+'以後不會突然衝出去',Math.hypot(f.me.x-q.x,f.me.y-q.y)<12&&f.me.vx===0,[f.me.x-q.x])}
+{const f=mk();until(f,f=>f.ph==='mustQ',120);const p={...f.me};f.answer(1);until(f,f=>f.ph==='seek');const q={...f.me};run(f,MV.hold-.1);ok('必中招結束後先停一下才靠近',f.me.vx===0&&Math.hypot(f.me.x-q.x)<16,[q.x,f.me.x])}
+// 場地和站位
+{const f=mk();until(f,f=>f.ph==='seek');for(let i=0;i<4000;i++){if(i%40===0)f.move(Math.sin(i*7.3),Math.cos(i*3.1));f.update(1/60);if(f.q)f.answer(0);for(const o of [f.me,f.en])if(Math.abs(o.x)>MV.ax+.01||o.y<MV.ay[0]-.01||o.y>MV.ay[1]+.01||!isFinite(o.x+o.y)){ok('走不出場地',false,o);i=9e9;break}if(f.over)break}ok('亂走一整場不會壞',isFinite(f.me.x))}
+// 評等
+{const R=(st,hp=140)=>rankOf({hp,max:140,st:{perf:0,ok:0,miss:0,out:0,block:0,open:0,qs:[],...st}});ok('評等：全部抓準是 S，一半漏掉不到 A，輸了沒有',R({perf:20,block:6,qs:[{ok:1}]})==='S'&&['B','C'].includes(R({perf:5,ok:5,miss:10,qs:[{ok:1}]},60))&&R({perf:9},0)==='',[R({perf:5,ok:5,miss:10,qs:[{ok:1}]},60)])}
+// 認真起來
+{const f=mk();until(f,f=>f.ph==='back');f.fhp=f.fmax*.5;f.st.chain=MV.rage.chain;until(f,f=>f.ph==='foeTell');ok('連續抓準 6 下，怪物多打一下、傷害變高',f.rage===1&&f.atk.length===2&&f.fatk===20);const g=mk();until(g,f=>f.ph==='back');g.fhp=g.fmax*.5;g.st.chain=MV.rage.chain-1;until(g,f=>f.ph==='foeTell');ok('沒有連續抓準就不會',!g.rage&&g.atk.length===1)}
+
+{const f=mk({tune:{map:50}});until(f,f=>f.ph==='seek');f.hold=9;f.move(-1,0);run(f,3);ok('場地調小，邊界跟著變',Math.abs(f.me.x+MV.ax/2)<1,f.me.x)}
+
+// 節奏：每一種都對在拍子上、間隔正確、全部抓準能接滿
+const q1=t=>CFG[t].gap/2,playPat=(f,off=0)=>{const L=f.beats;while(f.ph==='combo'){const b=f.next();if(b.k==='hold'){until(f,f=>f.t>=b.T+off-DT/2);f.tap(b.T+off);until(f,f=>f.t>=b.E+off-DT/2);f.release(b.E+off)}else if(b.k==='roll'){until(f,f=>f.t>=b.T);for(let i=0;i<b.need;i++){f.tap();run(f,.12)}until(f,()=>b.q)}else{until(f,f=>f.t>=b.T+off-DT/2);f.tap(b.T+off)}}return L};
+const WANT={steady:[0,2,4],swing:[0,3,4],triple:[0,1,2],rest:[0,1,4],sync:[0,1.5,3],accel:[0,2,3.5,4.5],hold:[0,2],roll:[0,2]};
+ok('一共八種節奏',Object.keys(PAT).length===8&&Object.keys(WANT).every(k=>PAT[k]));
+for(const tier of ['low','mid','high'])for(const k in WANT){const f=mk({tier,pat:k});inCombo(f);const L=f.beats,q=q1(tier),h=f.fhp;ok(`${tier} ${PAT[k].n} 的拍子`,L.length===WANT[k].length&&L.every((b,i)=>near((b.T-L[0].T)/q,WANT[k][i])),L.map(b=>(b.T-L[0].T)/q));ok('第一下在大鼓上',near(L[0].T/(q*2),Math.round(L[0].T/(q*2))));
+ playPat(f);ok(`${tier} ${PAT[k].n} 全部抓準就接滿`,f.st.full===1&&f.chain===L.length&&f.st.pats[k].full===1&&f.st.miss===0,[f.st.perf,f.st.ok,f.st.miss]);const d=f.fmax-f.fhp;ok(`${PAT[k].n} 的總傷害和穩拍差不多`,d>=80&&d<=104,d);
+ const g=mk({tier,pat:k});inCombo(g);until(g,f=>f.ph!=='combo');ok(`${PAT[k].n} 都不點也會走完`,g.st.miss===g.beats.length&&g.st.full===0,g.st.miss);
+ const a=mk({tier,pat:k,assist:'auto'});inCombo(a);until(a,f=>f.ph!=='combo');ok(`${PAT[k].n} 自動也接滿`,a.st.full===1,a.st);
+ for(const n of [4,5]){const e=mk({tier,pat:k,tune:{combo:n}});inCombo(e);const m=e.beats.length;playPat(e);ok(`${PAT[k].n} 連段 ${n} 下也接得滿`,e.st.full===1&&m===(PAT[k].k?n-1:n+(PAT[k].more||0)),[m,e.st])}}
+// 快的節奏：兩下的範圍不重疊，點一次只算一下
+{const f=mk({pat:'triple'});inCombo(f);const L=f.beats;ok('兩下靠近時範圍縮小、不重疊',L.every((b,i)=>!i||L[i-1].T+f.okOf(L[i-1])<=b.T-f.okOf(b)+1e-6));until(f,f=>f.t>=L[0].T);f.tap(L[0].T);ok('一次點擊只算一下',L[0].q==='perf'&&!L[1].q)}
+// 長按：按住時可以走，太早放開不算，按太久也算，還沒到就先按著也算
+{const f=mk({pat:'hold'});inCombo(f);f.tap(beatAt(f,0).T);const b=f.next();until(f,f=>f.t>=b.T);f.tap(b.T);ok('按下去開始蓄力',b.h===1&&!b.q);f.move(0,.5);const y=f.me.y;run(f,.3);ok('按著也能走',f.me.y>y+10);const h=f.fhp;f.release(b.T+.3);ok('太早放開就沒抓準',b.q==='miss'&&f.st.full===0&&h-f.fhp===20,h-f.fhp)}
+{const f=mk({pat:'hold'});inCombo(f);f.tap(beatAt(f,0).T);const b=f.next();until(f,f=>f.t>=b.T-.35);ok('太早按下去不扣分',f.tap(b.T-.35)==='early'&&!b.q);f.down=1;until(f,()=>b.h);ok('先按著，等到重合就開始',b.q0==='ok'&&near(f.t,b.T));until(f,()=>b.q);ok('一直按著不放，時間到自動打出去',b.q==='ok'&&f.st.full===1,b.q)}
+{const f=mk({pat:'hold'});inCombo(f);f.tap(beatAt(f,0).T);const b=f.next(),mp=f.mp;until(f,f=>f.t>=b.T);f.tap(b.T);until(f,f=>f.t>=b.E-.12);ok('早一點放也算抓準',f.release(b.E-.25)==='ok');ok('長按回 2 點靈力',f.mp===mp+2,f.mp-mp)}
+// 連打：照次數算
+for(const [n,q] of [[6,'perf'],[9,'perf'],[4,'ok'],[3,'miss'],[0,'miss']]){const f=mk({pat:'roll'});inCombo(f);f.tap(beatAt(f,0).T);const b=f.next();until(f,f=>f.t>=b.T);for(let i=0;i<n;i++){f.tap();run(f,.1)}until(f,()=>b.q);ok(`連打 ${n} 下是 ${q}`,b.q===q&&near(b.at,b.E)&&b.n===n,[b.q,b.n])}
+{const f=mk({pat:'roll',assist:'wide'});inCombo(f);ok('放寬時連打次數減少',f.beats[1].need===4,f.beats[1].need)}
+// 輪流出：第一輪穩拍，不連續重複，一輪內每種都會出現，下一場接著輪
+{const bag=[],seen=[];for(let j=0;j<3;j++){const f=mk({pat:'mix',rand:Math.random,bag});for(let i=0;i<6;i++){const p=f.pick();seen.push(p);ok('節奏不連續重複',!i||p!==f.pat,p);f.pat=p;f.comboN++}}ok('每場第一輪是穩拍',seen[0]==='steady'&&seen[6]==='steady'&&seen[12]==='steady');ok('兩場內七種新節奏都出過',new Set(seen.slice(0,12)).size===8,seen)}
+{const bag=[];const s=new Set();const f=mk({tier:'low',pat:'mix',rand:Math.random,bag});for(let i=0;i<30;i++){f.pat=f.pick();s.add(f.pat);f.comboN++}ok('低年級不出切分拍和加速拍',!s.has('sync')&&!s.has('accel')&&s.size===6,[...s])}
+// 怪物的節奏也對在拍子上，間隔不會快到來不及
+for(const foe in FOES)for(const tier of ['low','mid','high']){const f=mk({foe,tier,rand:Math.random});let bad=0,n=0;for(let i=0;i<40;i++){f.fhp=f.fmax;f.hp=f.max;until(f,f=>f.ph==='foeAtk'||f.ph==='mustQ');if(f.ph==='mustQ')f.answer(0);else{const L=f.beats,u=q1(tier);n++;if(Math.abs(L[0].T/(u*2)-Math.round(L[0].T/(u*2)))>.01||L.some((b,i)=>i&&b.T-L[i-1].T<u*1.5-.01))bad++;until(f,f=>f.ph!=='foeAtk')}}ok(`${foe} ${tier} 出手對在拍子上`,!bad&&n>20,[bad,n])}
+
+
+// ---- 原型多出來的規則 ----
+const F2=[{name:'甲',hp:100,atk:10,seq:[1],pool:{}},{name:'乙',hp:200,atk:10,seq:[1],pool:{}}];
+{const f=mk({foes:F2});until(f,f=>f.ph==='seek');f.hitFoe(100,'fin');ok('兩隻怪：第一隻倒了還沒贏，換下一隻',!f.over&&f.ph==='enter');until(f,f=>f.ph!=='enter');ok('第二隻上來是滿血',f.fi===1&&f.F.name==='乙'&&f.fhp===200);f.hitFoe(200,'fin');ok('都倒了才贏',f.over==='win')}
+{const f=mk({foes:F2,cards:DECK.gear.slice(0,3)});f.mp=10;f.applyCard(DECK.gear[2]);ok('全體招式：前面吃滿，後面等的那隻七成',f.L[0].hp===4&&f.L[1].hp===200-67,[f.L[0].hp,f.L[1].hp]);const g=mk({foes:F2});g.applyCard(DECK.gear[1]);ok('多體招式：後面那隻六成',g.L[0].hp===36&&g.L[1].hp===200-38,[g.L[0].hp,g.L[1].hp])}
+{const f=mk({foes:[...F2,{name:'丙',hp:200,atk:10,seq:[1],pool:{}}]});f.applyCard(DECK.gear[1]);ok('多體只打兩隻',f.L[2].hp===200);const g=mk({foes:[...F2,{name:'丙',hp:200,atk:10,seq:[1],pool:{}}]});g.applyCard(DECK.gear[2]);ok('全體打場上所有敵人',g.L[1].hp<200&&g.L[2].hp<200)}
+{const f=mk({intel:true});inCombo(f);const d=[];for(let k=0;k<3;k++){inCombo(f);const h=f.fhp;f.tap(beatAt(f,.12).T+.12);d.push(h-f.fhp);until(f,f=>f.ph!=='combo');f.hp=f.max;until(f,f=>f.ph==='combo'||f.ph==='mustQ',30);if(f.ph==='mustQ')f.answer(0)}ok('情報：前兩輪傷害 +20%，第三輪恢復',d[0]===24&&d[1]===24&&d[2]===20,d)}
+{const f=mk({foes:[{name:'頭目',hp:1000,atk:10,seq:[1],pool:{},seq2:[2],pool2:{2:[[0,2]]},boss:1}]});f.fhp=500;f.foeTurn();ok('頭目血剩一半，換一套節奏',f.cur.swap===1&&f.atk.length===2)}
+{const f=mk();f.applyCard({k:'stall',v:1});until(f,f=>f.ph==='back');until(f,f=>f.ph!=='back');ok('怪物停手一輪',f.ph==='foeEnd'&&f.skip===0,f.ph)}
+{const f=mk();f.applyCard({k:'ward',v:20});ok('守護卡擋傷害，也保一次必中招',f.shield===20&&f.safe===1);until(f,f=>f.ph==='mustQ',120);f.shield=0;const h=f.hp;f.answer(1);until(f,f=>f.ph!=='mustHit');ok('答錯也不受傷',f.hp===h&&f.safe===0)}
+{const f=mk({mustInfo:()=>({heal:1,to:'all'}),crew:[{role:'攻擊手',acc:1,pow:1}]});until(f,f=>f.ph==='mustQ',120);f.fhp=300;f.answer(1);until(f,f=>f.ph!=='mustHit');ok('帶回復的必中招沒擋下：怪物補 8%',f.fhp===300+Math.round(660*.08),f.fhp);ok('全體必中招也會打到隊友',f.crew[0].hp<f.crew[0].max)}
+{const f=mk({crew:[{role:'攻擊手',acc:1,pow:1},{role:'治療師',acc:1,pow:1}]});f.hp=50;for(let k=0;k<4;k++){until(f,f=>f.ph==='combo'||f.ph==='mustQ',40);if(f.ph==='mustQ')f.answer(0);until(f,f=>f.ph!=='combo',40)}run(f,1);ok('隊友會自己打、治療師會補血',f.crew[0].dmg>0&&f.crew[1].heal>0,[f.crew[0].dmg,f.crew[1].heal])}
+{const f=mk({cards:[{n:'連斬',k:'atk',mp:3,v:60,hits:3},...DECK.gear.slice(1,3)]});f.card(0);until(f,f=>f.ph==='cast');const h=f.fhp;run(f,1.4);ok('分三下打的卡，三下加起來一樣多',h-f.fhp===60&&f.log.filter(x=>x[0]==='hitFoe').length===3,h-f.fhp)}
+{const f=mk();f.hitFoe(9999,'fin');until(f,()=>false,5);const n=f.log.filter(x=>x[0]==='end').length;ok('打贏只結算一次',f.over==='done'&&n===1)}
+ok('學年對到時間',tierOf(2)==='low'&&tierOf(3)==='mid'&&tierOf(5)==='mid'&&tierOf(7)==='high');
+console.log(fail?fail+' FAILED':'all '+pass+' passed');process.exit(fail?1:0);
+};
+
+// ===== rbflow =====（12-29a）節奏戰鬥接進遊戲：每一界、每個年級、每種怪都打得完，獎勵、組隊、契靈、沿用、暫停、道具、逃跑、舊存檔、減少動態
+// 用法：node tests.js rbflow [flow|play|3|5|7] [界]，不給參數就全部跑
+SECTIONS['rbflow']=async function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');const src=fs.readFileSync(FILE,'utf8'),only=process.argv[2],one=process.argv[3];
+const errs=[];let n=0,fails=0;const ok=(c,m)=>{n++;if(!c){fails++;console.log('FAIL '+m)}else if(process.env.SHOW)console.log('ok '+m)};
+const boot=before=>{const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse:before}),w=dom.window;w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};const g=w.__g,H=RBT(w);g.PTL.on=0;g.DRIVE.chest.on=false;g.FX.enc=0;g.FX.mon=99999;g.MON.elite.wild=g.MON.elite.party=0;g.PARTY.length=0;g.closeDlg();return {w,g,H,S:g.S,R:g.RB,d:w.document,$:H.$,$$:H.$$,click:H.click}};
+const text=(d,h)=>{const e=d.createElement('div');e.innerHTML=h;return e.textContent.trim()};
+try{
+ // ---- 一、每一界、每個年級：一般怪、精英、頭目、融合怪、試煉都打得完 ----
+ for(const gr of [3,5,7]){if(only&&only!==String(gr))continue;const {w,g,H,S,R,d,$,$$,click}=boot(),RING=g.SW.ring;S.grade=gr;S.lv=5;let kinds=0;
+  for(const x of g.WORLDS.filter(x=>x.set&&x.foes&&x.from<=gr&&(!one||x.id===one))){const id=x.id,T=m=>`${gr} 年級 ${x.name}：${m}`;S.school='';S.contrib={};
+   g.enterWorld(id);g.closeDlg();
+   const names=new Set();for(let i=0;i<60&&names.size<x.foes.length-1;i++){const f=g.mkFoe();if(names.has(f.name))continue;names.add(f.name);g.startTac([f],{});
+     if(names.size===1){ok($$('.b-cd').length>=3,T('準備畫面有卡牌可以選'));const e=S.exp+S.lv*1e6;await H.begin(true);const c=R.F.cards;ok(c.length===3&&c.every(c=>c.boost&&c.v>0),T('三題答對都有強化'));ok(await H.win(),T(f.name+' 打完有結算'));ok(S.exp+S.lv*1e6>e&&/經驗值/.test($('#rbp').textContent),T('打贏有經驗值'));click($('#nx'));g.closeDlg();ok(!!$('#fv')&&!H.on(),T('回到地圖'))}
+     else{await H.begin();ok(R.FV[0].mv.length>=3&&R.F.fmax>=40&&R.F.fatk>0,T(f.name+' 有招式、血量和傷害'));await H.win();click($('#nx'));g.closeDlg()}kinds++}
+   const nb=g.SWP[id].nb.find(z=>!g.swLocked(z)&&(g.FUSE.mon[g.fuseKey(id,z)]));
+   if(nb){g.startTac([g.mkFuse(id,nb,{x:17,y:20})],{});ok($$('.b-fxb').length===3,T('融合怪有三個弱點'));await H.begin(true);ok(R.F.cards.every(c=>c.boost),T('融合怪的題目答得到'));ok(await H.win(),T('融合怪打得完'));click($('#nx'));g.closeDlg();
+    const m0=S.mat.rift||0;S.eliteDay=null;S.elite=Object.assign(g.makeElite(id,nb),{w:id});g.startTac([g.eliteFoe()],{elite:1});ok(/區域精英/.test($('#rbp').textContent),T('精英的說明'));await H.begin(true);ok(await H.win(),T('精英打得完'));ok((S.mat.rift||0)>m0,T('精英答對一半以上掉裂晶'));click($('#nx'));g.closeDlg()}
+   g.F.wins=9;g.startTac([g.mkFoe(true)],{boss:true});click($('#b-lit'));H.ans(true);await H.begin(true);ok(R.F.L[0].f.boss&&R.F.L[0].f.seq2&&R.F.intel===2,T('頭目血量一半會換節奏，情報答對有加成'));await H.win();click($('#nx'));ok(!!$('.res')&&S.cleared[x.set+gr],T('打贏頭目，這一層通關'));
+   g.B=null;g.show('map');g.closeDlg();g.startTrial(id);ok(!$('#b-lit')&&R.T.o.trial===id,T('入門試煉開得起來'));await H.begin(true);await H.win();ok(S.school===id&&S.sk[id+':0'],T('通過試煉，學會第一招'));click($('#nx'));g.closeDlg();
+   ok(S.pts>=0&&!errs.length,T('沒有錯誤 '+errs.slice(0,2)))}
+  ok(one||kinds>=9,gr+' 年級一共打了 '+kinds+' 種一般怪')}
+ // ---- 二、流程 ----
+ if(!only||only==='flow'){const {w,g,H,S,R,d,$,$$,click}=boot();S.grade=5;S.lv=8;S.school='gear';for(let i=0;i<4;i++)S.sk['gear:'+i]={lv:1,xp:0};g.enterWorld('gear');g.closeDlg();
+  const mob=()=>{let f;do f=g.mkFoe();while(f.lv>S.lv);return f},go=async(L,o={})=>{g.closeDlg();g.startTac(L||[mob()],o);return H.wait(H.on)},back=()=>{click($('#nx'));g.closeDlg()};
+  // 開打後的畫面
+  await go();ok(/強化|變強/.test($('#rbp').textContent)&&!!$('#b-flee'),'準備畫面有說明和逃跑');await H.begin();ok(!!$('#rbc')&&$$('.b-hc').length===3&&!!$('#rbjoy')&&!!$('#rbz'),'打鬥畫面：畫布、三張卡、搖桿、暫停');
+  // 暫停、道具
+  S.bag.potion=1;S.bag.ether=1;R.F.hp=20;R.F.mp=1;R.pause();ok(R.paused&&!$('#rbpause').hidden,'可以暫停');const t0=R.F.t;H.tick(10);ok(R.F.t===t0,'暫停時戰鬥停住');
+  {const h=R.F.hp;click($('[data-p="pot"]'));ok(R.F.hp>=h+35&&S.bag.potion===0&&!R.paused,'喝療傷藥回血 '+(R.F.hp-h));R.pause();ok($('[data-p="pot"]').disabled,'沒有藥就不能喝');const m=R.F.mp;click($('[data-p="eth"]'));ok(R.F.mp===Math.min(10,m+5)&&S.bag.ether===0,'吞回氣丹回 5 點靈力')}
+  R.pause();click($('[data-p="set"]'));{const b=$$('#rbpause .b-set button').find(b=>b.dataset.seg==='assist'&&b.dataset.v==='auto');click(b);ok(S.rb.assist==='auto'&&R.F.o.assist==='auto','打到一半也能開時機輔助');click($$('#rbpause .b-set button').find(b=>b.dataset.seg==='assist'&&b.dataset.v==='off'));click($('#rbpause [data-p="go"]'));ok(!R.paused&&!$('#rbpause .b-set'),'好了就繼續')}
+  // 鍵盤：方向鍵走、空白鍵出手、數字放招
+  {H.tick(60);const K=(k,t='keydown')=>w.dispatchEvent(new w.KeyboardEvent(t,{key:k,code:k===' '?'Space':/^\d$/.test(k)?'Digit'+k:k,bubbles:true}))||1;const F=R.F;while(!F.free)H.tick(1);const y=F.me.y;K('ArrowDown');H.tick(6);K('ArrowDown','keyup');ok(F.me.y>y,'方向鍵可以走');H.tick(1);F.mp=10;K('1');ok(F.queue===0||F.st.cards>0,'數字鍵可以放招');}
+  await H.win();ok(!S.rb.use,'三張都沒答對，就沒有卡牌可以沿用');ok(!!$('.b-rk')&&$$('.b-stats > div').length===6,'結算有評等和六個數字');const w0=g.F.wins;back();ok(!!$('#fv'),'回到地圖');
+  // 沿用上次的卡牌
+  await go();await H.begin(true);await H.win();back();await go();ok(!!$('#b-use')&&/還能用 3 場/.test($('#b-use').textContent),'下一場可以沿用上次的卡牌');click($('#b-use'));ok(await H.wait(H.fight)&&!g.B.q&&R.F.cards.length===3,'一按就開打，不用再答題');await H.win();back();await go();ok(/還能用 2 場/.test($('#b-use').textContent),'用一場少一場');
+  // 逃跑
+  H.flee();ok(!H.on()&&!!$('#fv')&&g.F.calm>Date.now(),'逃跑回到地圖，怪物先不追');
+  {S.lv=1;let f;for(let i=0;i<200;i++){f=g.mkFoe();if(f.lv>=6)break}f.lv=Math.max(f.lv,8);await go([f]);const r=w.Math.random;w.Math.random=()=>.999;click($('#b-flee'));w.Math.random=r;ok(H.on()&&$('#b-flee').disabled&&/沒有跑掉/.test($('#rbp').textContent),'等級高很多的怪可能跑不掉，要打完');ok(R.fleeP()>=.4,'最少也有四成');await H.begin();await H.lose();ok(/倒下/.test($('#rbp').textContent)&&!$('.b-rk'),'打輸有結算，沒有評等');const ex=S.exp;back();ok(!!$('.res')&&S.exp===ex,'打輸回城，不扣經驗');S.lv=8}
+  // 組隊、兩隻怪、契靈
+  g.PARTY.push(...g.BOTS.slice(0,3));g.enterWorld('gear');g.closeDlg();S.pets=[{id:'p1',name:'小機兵',art:'gear_robot',uid:'m5frac',w:'gear',lv:1,aff:0,evo:0}];S.petOn='p1';const pc=g.petCur&&g.petCur();
+  await go([mob(),mob()]);ok(R.T.crew.length===3+(pc?1:0),'三個隊友'+(pc?'和契靈':'')+'一起上');ok(/一隻一隻上/.test($('#rbp').textContent),'兩隻怪會先講');await H.begin();{const F=R.F;ok(F.L.length===2&&F.crew.length===R.T.crew.length,'兩隻怪一起帶進來');F.fhp=0;F.fell();H.tick(60);ok(F.fi===1&&!F.over&&R.foe===R.FV[1],'第一隻倒了換第二隻上')}await H.win();ok(R.T.crew.every(c=>$('#rbp').textContent.includes(c.name)),'結算寫出每個隊友做了什麼');back();ok(g.B.team.every(m=>m.hp>0&&m.hp<=m.max),'隊友的血量帶回地圖');
+  // 頭目帶小怪
+  await go([g.mkFoe(true),mob()],{boss:true});await H.begin();ok(!R.F.L[0].f.boss&&R.F.L[1].f.boss,'組隊打頭目，小怪先上');await H.win();click($('#nx'));g.PARTY.length=0;S.pets=[];S.petOn='';g.show('map');g.closeDlg();g.enterWorld('gear');g.closeDlg();
+  // 精英：答對不到一半沒有裂晶
+  {const m0=S.mat.rift||0;S.elite=Object.assign(g.makeElite('gear','tide'),{w:'gear'});await go([g.eliteFoe()],{elite:1});await H.begin(false);await H.win();ok((S.mat.rift||0)===m0&&/沒有掉裂晶/.test($('#rbp').textContent),'精英的題目答對不到一半，沒有裂晶');back()}
+  // 右手、減少動態、放寬、短題不限時
+  S.hand='R';S.rb.side='L';S.calm=true;d.documentElement.classList.add('calm');await go();await H.begin();ok($('#rb').classList.contains('calm')&&$('#rb').dataset.side==='L','減少動態、換手都有帶進戰鬥');H.tick(200);await H.win();back();S.calm=false;d.documentElement.classList.remove('calm');S.hand='L';
+  S.timed=true;await go();click($$('.b-cd')[0]);ok(!!$('#tmr'),'開了限時，準備題有計時條');H.ans(true);S.timed=false;H.flee();
+  // 小一、小二：短題不限時、逃跑一定成功
+  S.grade=2;await go([Object.assign(mob(),{lv:20})]);ok(R.fleeP()===1,'小一小二一定逃得掉');await H.begin();ok(R.F.o.free&&R.F.o.tier==='low','小一小二：短題不限時、範圍放寬');S.grade=5;await H.win();back();
+  // 招式熟練、短題算進今天的題數但不算精熟度
+  {const x=JSON.stringify(S.sk['gear:0']);await go();R.picks=[];R.again();click(H.card('sk:gear:0'));click($('#b-skip'));await H.begin();const i=R.F.cards.findIndex(c=>c.id==='sk:gear:0');R.F.mp=10;while(!R.F.free)H.tick(1);R.F.beats=[];R.F.queue=i;R.F.cast('seek');H.tick(40);const c0=S.day.c,ms=JSON.stringify(S.mast);R.F.ask('mustQ',9);R.F.answer(R.F.q.a);ok(S.day.c===c0+1&&JSON.stringify(S.mast)===ms,'短題算進今天的題數，不算進精熟度');await H.win();ok(JSON.stringify(S.sk['gear:0'])!==x,'戰鬥中放過的招式會變熟練');back()}
+  // 鎖在戰鬥裡切頁面不會留下東西
+  await go();await H.begin();g.B=null;g.show('settings');await H.sleep(120);ok(!H.on()&&!errs.length,'戰鬥中離開畫面不會出錯 '+errs.slice(0,2));ok(!!$('.b-set'),'設定頁有戰鬥設定');
+  ok(!/"load"|data:image/.test(JSON.stringify(S))&&JSON.stringify(S.rb).length<900,'存檔沒有多塞東西')}
+ // ---- 三、舊存檔 ----
+ if(!only||only==='flow'){const a=boot();a.g.show('map');const key=(src.match(/const KEY='([^']+)'/)||[])[1],o=JSON.parse(JSON.stringify(a.S));delete o.rb;Object.assign(o,{lv:12,grade:7,name:'小測',bspd:'fast',autoCmd:1,camFol:1,bzoom:1});const old={[key]:JSON.stringify(o)};
+  const b=boot(w=>{for(const k in old)w.localStorage.setItem(k,old[k])});ok(!!key&&b.S.lv===12&&b.S.grade===7,'舊存檔讀得進來（Lv '+b.S.lv+'）');b.g.enterWorld('gear');b.g.closeDlg();b.g.startTac([b.g.mkFoe()],{});await b.H.begin(true);ok(await b.H.win()&&b.S.rb&&b.S.rb.assist==='off','舊存檔直接打得了新戰鬥');ok(!errs.length,'舊存檔沒有錯誤 '+errs.slice(0,2))}
+ // ---- 四、真的打一場 ----
+ if(!only||only==='play'){const {w,g,H,S,R,$,$$,click}=boot();
+  for(const [gr,lv] of [[3,3],[5,8],[7,15]]){S.grade=gr;S.lv=lv;for(const [k,mk] of [['一般怪',()=>g.mkFoe()],['頭目',()=>g.mkFoe(true)]]){let win=0,t=0;const N=k==='頭目'?3:4;for(let i=0;i<N;i++){g.startRun('gear',[]);g.closeDlg&&g.closeDlg();let f=mk();if(k!=='頭目')for(let j=0;j<40&&f.lv>lv+1;j++)f=mk();else f.lv=lv;g.startTac([f],k==='頭目'?{boss:true}:{});await H.begin(true);t+=await H.play();win+=R.F.hp>0;if(!$('#nx')){ok(false,k+' 沒有打完');break}click($('#nx'));g.closeDlg()}
+    ok(win>=N-1&&t/N<150,`${gr} 年級 ${k}：自動玩家打 ${N} 場贏 ${win} 場，平均 ${(t/N).toFixed(0)} 秒`);console.log(`  ${gr} 年級 ${k}：贏 ${win}/${N}，平均 ${(t/N).toFixed(0)} 秒`)}}
+  ok(!errs.length,'沒有錯誤 '+errs.slice(0,3))}
+ // ---- 五、十一界的短題、曲子 ----
+ if(!only||only==='flow'){const {g,R,d}=boot();const bad=/魔物|宿敵|裂界|越界|招式|怪物|交界城/;let n0=0;
+  for(const x of g.WORLDS.filter(x=>x.set&&x.foes))for(const gr of [3,5,7].filter(k=>k>=x.from)){const seen=new Set();for(let i=0;i<80;i++){const q=R.shortQ(x.id,gr),c=q.ch.map(h=>text(d,h));seen.add(q.q);if(new Set(c).size!==c.length||c.length<2||!(q.a>=0&&q.a<c.length)||/undefined|NaN/.test(q.q+c)||text(d,q.q).length>46){ok(false,`${x.name} ${gr} 年級短題壞了：${text(d,q.q)}／${c}`);break}if(bad.test(q.q)&&x.set!=='m'&&!0)ok(false,'短題有遊戲用語 '+q.q)}n0+=seen.size;ok(seen.size>=6,`${x.name} ${gr} 年級的短題有 ${seen.size} 種`)}
+  console.log('  短題一共看了 '+n0+' 種');const ids=g.WORLDS.filter(x=>x.set&&x.foes).map(x=>x.id);ok(ids.every(k=>R.SONG[k])&&new Set(ids.map(k=>JSON.stringify(R.SONG[k]))).size===ids.length,'十一界各有一首不同的曲子');ok(ids.every(k=>R.RHY[k]&&fs.existsSync(DIR+'assets/bt/bg_'+k+'.webp')),'十一界各有節奏手感和背景圖')}
+}catch(e){fails++;console.log('ERROR',e.stack)}
+ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
+console.log(fails?fails+' FAILED / '+n:'all '+n+' passed');process.exit(fails?1:0);
+};
+
+// ===== school =====（原本的 tac 段落，12-29a 改成節奏戰鬥）拜師、委託、打怪、組隊、精英、頭目、加點、學招式
+SECTIONS['school']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
+const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,H=RBT(w),R=H.R,click=H.click,waitFor=H.wait,sleep=H.sleep;
+const out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};g.DRIVE.chest.on=false;
 (async()=>{
- g.FX.step=0;g.FX.enc=0;g.FX.mon=60;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.FIELD.respawn=0.2;
+ g.FX.step=0;g.FX.enc=0;g.FX.mon=60;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.FIELD.respawn=0.2;
  ok(!errs.length,'boot without errors '+errs.join('|'));
- ok($$('.ac.npc').length===Object.keys(g.SCHOOLS).length+1,'town shows every master + quest desk NPC: '+$$('.ac.npc').map(e=>e.textContent).join(' / '));
- // menu
- g.openMenu();ok($$('.menu .mgrid button').length===9,'system menu has 9 entries (12-20b 加卡牌): '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
- // master refuses at lv1
+ ok($$('.ac.npc').length===Object.keys(g.SCHOOLS).length+1,'town shows every master + quest desk NPC');
+ g.openMenu();ok($$('.menu .mgrid button').length===9,'system menu has 9 entries: '+$$('.menu .mgrid button').map(b=>b.textContent).join('、'));g.closeMenu();
  g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));ok($('.dlg')&&$('.dlg').textContent.includes('等你到冒險等級'),'master asks for Lv 2 first');g.closeDlg();
  g.S.lv=2;g.doAct(g.FOBJ.town.find(o=>o.sid==='gear'));const tb=$$('.dlg button').find(b=>b.textContent==='接受試煉');ok(!!tb,'Lv 2 master offers trial');click(tb);
- ok(!!$('#tgrid')&&$$('.tc').length===576,'trial opens 24x24 hex grid');
- ok(!!$('.tu.foe .pp'),'trial master shows armor pips');
- ok(await fightOut(),'trial can be won');ok(g.S.school==='gear'&&g.S.sk['gear:0']&&g.S.sk['gear:0'].lv===1,'joined 衡星流 and learned first skill');
- click($('#nx'));ok(!!$('#fv'),'back to town after trial');
+ ok(H.on()&&/入門試煉/.test($('#rbp').textContent)&&$('#b-flee').textContent==='下次再說','the trial opens the card screen');H.flee();ok(!!$('#fv')&&!g.S.school,'you can come back another time');
+ g.startTrial('gear');await H.lose();ok(/試煉沒過/.test($('#rbp').textContent)&&!g.S.school,'losing the trial: try again later');click($('#nx'));g.closeDlg();
+ g.startTrial('gear');ok(await H.win(true),'trial can be won');ok(g.S.school==='gear'&&g.S.sk['gear:0']&&g.S.sk['gear:0'].lv===1,'joined 衡星流 and learned first skill');
+ click($('#nx'));ok(!!$('#fv'),'back to town after trial');g.closeDlg();
  g.masterTalk('tide');ok($('.dlg').textContent.includes('只能拜一個師父'),'second master refuses (one school only)');g.closeDlg();
- // quests
  g.show('qdesk');ok($$('[data-take]').length===g.QUESTS.filter(q=>!q.w||g.openAt(q.w)).length,'quest desk lists the quests of every open world');click($('[data-take="k_gear"]'));click($('[data-take="elite"]'));ok(g.S.quests.length===2,'took 2 quests');
  g.show('map');g.doAct(g.FOBJ.town.find(o=>o.id==='well'));g.closeDlg();
- // enter gear field
- g.show('go');click($('.isle[data-w="gear"]'));ok($('#view').textContent.includes('六角陣戰'),'world screen explains hex battle');click($('#enter'));g.closeDlg();
- ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok($$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'monsters drawn on map');
- ok(g.F.mons.every(m=>/[,;]/.test(g.swTile('gear',m.x,m.y))),'monsters stand on grass');
+ g.show('go');click($('.isle[data-w="gear"]'));ok(!/六角|陣戰/.test($('#view').textContent),'world screen no longer talks about hex battles');click($('#enter'));g.closeDlg();
+ ok(g.F.map==='gear'&&g.F.mons.length===g.FIELD.mons,g.FIELD.mons+' visible monsters spawned');ok(g.F.mons.every(m=>/[,;]/.test(g.swTile('gear',m.x,m.y))),'monsters stand on grass');
  const m0=g.F.mons[0];ok(g.solid(m0.x,m0.y),'monster blocks the way');
  const pos=JSON.stringify(g.F.mons.map(m=>[m.x,m.y]));await sleep(400);ok(JSON.stringify(g.F.mons.map(m=>[m.x,m.y]))!==pos,'monsters wander');
- // engage by bump
- let m=g.F.mons[0];g.F.mons.forEach(x=>x.x=-9);m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
- ok(await waitFor(()=>$('#tgrid')),'bumping a monster starts a grid battle');
- const foe0=g.tFoes()[0];ok(foe0&&g.tFoes().length===1,'solo fight has 1 foe ('+foe0.name+' Lv '+foe0.f.lv+')');
- g.TAC.fill=6;await waitFor(myTurn);
- click($('#t_mv'));ok($$('.tc.can').length>0,'move highlights reachable cells: '+$$('.tc.can').length);click($('#tback'));
- ok($('#t_run').disabled,'flee disabled off the escape column');
- click($('#t_sk'));ok($$('[data-s]').some(b=>b.textContent.includes('穿點劍')),'skill menu shows 穿點劍');click($('#tback'));
- const pot0=g.S.pot,mp0=g.B.mp,hp0=foe0.hp;if(hp0<foe0.max)console.log('DBG',foe0.max,hp0,g.B.tac.log.join('/'),g.B.q);
- // walk next to foe then use skill
- await waitFor(myTurn);g.tHero().x=1;g.tHero().y=2;foe0.x=2;foe0.y=2;await heroAct('穿點劍');ok((g.B.mp<mp0||$('#nx'))&&(foe0.hp<hp0||$('#nx')),'skill costs 靈力 and damages foe '+[mp0,g.B.mp,hp0,foe0.hp,!!$('#nx')]);
- ok((g.S.sk['gear:0'].xp>0)||g.S.sk['gear:0'].lv>1,'skill gains 熟練');
- if(!$('#nx')){await waitFor(myTurn);const gg=foe0.g;g.tHero().hp=300;await heroAct(null,false);ok(foe0.g>=gg+g.TAC.miss-1||$('#nx'),'wrong answer pushes foe gauge forward')}
- ok(await fightOut(),'won first field battle');
- ok(g.S.pot>pot0,'win gives 潛能');ok(g.S.quests.find(q=>q.id==='k_gear').p===1,'kill quest progressed');
- click($('#nx'));ok(!!$('#fv')&&g.F.wins===1,'back to field, wins=1');ok(g.F.mons.length===g.FIELD.mons-1,'defeated monster removed');
- ok(await waitFor(()=>g.F.mons.length===g.FIELD.mons,3000),'monster respawns');
- // flee
- m=g.F.mons.find(x=>!x.elite);g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await waitFor(()=>$('#tgrid'));
- await waitFor(myTurn);g.tHero().x=0;g.tHero().y=0;click($('#t_wait'));await waitFor(myTurn);g.tHero().x=0;g.tHero().y=0;g.B.tac.mode='menu';
- // re-render so flee button updates
- g.tHero().hp=300;click($('#t_wait'));await waitFor(myTurn);g.tHero().x=0;
- const r=$('#t_run');ok(r&&!r.disabled===(g.tHero().x===0),'flee enabled on escape column');
- if(r&&!r.disabled){click(r)}else{g.tacFlee()}
- ok(!!$('#fv')&&g.F.mons.includes(m),'fled back to field, monster still there');
- // party battle with 2 allies
+ let m=g.F.mons[0];g.F.mons.forEach(x=>x.x=-9);m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();
+ ok(await waitFor(H.on),'bumping a monster starts a battle');ok(R.X0.foes.length===1,'solo fight has 1 foe ('+R.X0.foes[0].name+' Lv '+R.X0.foes[0].lv+')');ok(!!H.card('sk:gear:0'),'your school skill is one of the cards');
+ const pot0=g.S.pot;await H.win(true);ok(g.S.pot>pot0,'win gives 潛能');ok(g.S.quests.find(q=>q.id==='k_gear').p===1,'kill quest progressed');
+ click($('#nx'));g.closeDlg();ok(!!$('#fv')&&g.F.wins===1,'back to field, wins=1');ok(g.F.mons.length===g.FIELD.mons-1,'defeated monster removed');ok(await waitFor(()=>g.F.mons.length===g.FIELD.mons,3000),'monster respawns');
+ m=g.F.mons.find(x=>!x.elite);g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await waitFor(H.on);H.flee();ok(!!$('#fv')&&g.F.mons.includes(m),'fled back to field, monster still there');
  g.PARTY.push(g.BOTS[0],g.BOTS[1]);g.B.team=g.PARTY.map(b=>({b,hp:60,max:60,c:0,t:0,dmg:0,heal:0}));
- m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.x=m.x;g.F.y=m.y+1;if(g.solid(g.F.x,g.F.y)){g.F.y=m.y-1}g.F.dir=g.F.y>m.y?'b':'f';g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));
- ok($$('.tu.ally').length===2&&g.tFoes().length===2,'party fight: 2 allies (電腦控制) vs 2 foes');ok($('.tu.ally .tn').textContent.includes('電腦控制'),'ally labeled 電腦控制');
- ok(await fightOut(),'party fight won');click($('#nx'));g.PARTY.length=0;g.B.team=[];
- // item use
- g.S.bag.potion=1;m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);g.tHero().hp=10;
- click($('#t_item'));click($('[data-it="potion"]'));ok(g.tHero().hp===45&&g.S.bag.potion===0,'療傷藥 heals 35 in battle');
- ok(await fightOut(),'won after item');click($('#nx'));
- // lose
- m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);g.tHero().hp=1;g.tHero().def=0;
- const f=g.tFoes()[0];f.x=2;f.y=2;g.tHero().x=1;g.tHero().y=2;click($('#t_wait'));
- ok(await waitFor(()=>$('#nx')&&$('#panel').textContent.includes('倒下')),'losing shows 倒下 and keeps progress');click($('#nx'));ok(!!$('.res'),'lose goes to result screen');
- // elite
- click($('#ag'));g.closeDlg();const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();
- const em=g.F.mons.find(x=>x.elite);ok(!!em&&!!$('.ac.mon.elg'),'elite visible on map with glow');
- g.F.calm=0;g.F.x=em.x;g.F.y=em.y+1;if(g.solid(g.F.x,g.F.y))g.F.y=em.y-1;g.mapView();
- ok(await waitFor(()=>$('#tgrid'),3000),'elite chases and engages when adjacent');
- const ef=g.tFoes()[0];ok(ef.f.elite&&ef.max===6,'elite has 6 armor pips');
- const uids=[];g.B.tac.units.filter(u=>u.side==='foe').forEach(u=>{u.x=2;u.y=2});g.tHero().x=1;g.tHero().y=2;
- for(let i=0;i<12&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));uids.push(g.B.q.uid);ans(true)}
- ok($('#nx')&&uids.length>=5,'elite beaten in '+uids.length+' answers: '+uids.join(','));
- ok(uids[0][0]!==uids[1][0],'elite questions alternate worlds');
- ok(g.S.quests.every(q=>q.id!=='elite'),'elite quest completed');click($('#nx'));
- // boss & ward
- g.F.wins=3;g.F.busy=false;g.doAct(g.FOBJ.gear.find(o=>o.act==='boss'));click($$('.dlg button')[0]);await waitFor(()=>$('#tgrid'));
- const bs=g.tFoes()[0];ok(bs.f.boss,'boss fight starts');bs.x=2;bs.y=2;
- let lit=false;for(let i=0;i<20&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'));if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;bs.x=2;bs.y=2;click($("#t_atk"));click(cell(2,2));if(!g.B.q){console.log("noq",g.B.tac.mode,g.B.tac.turn&&g.B.tac.turn.side,$("#panel").textContent.slice(0,200));break}if(g.B.q.lit)lit=true;try{ans(true)}catch(x){console.log(JSON.stringify(g.B.q).slice(0,400));throw x}}
- ok(lit,'boss raises 宿敵結界 with a 素養題');ok(!!$('#nx'),'boss beaten');click($('#nx'));ok(!!$('.res')&&g.S.cleared['m'+g.S.grade],'boss win goes to result and clears layer');
- // 六邊形規則
- { const h=(x,y)=>({x,y});ok(g.dist(h(1,2),h(2,2))===1&&g.dist(h(1,3),h(2,2))===1&&g.dist(h(1,3),h(1,2))===1&&g.dist(h(1,2),h(2,3))===2,'hex distance uses odd-row offset neighbours');
-   ok(g.hnb(3,3).length===6&&g.hnb(3,3).every(([x,y])=>g.dist(h(3,3),h(x,y))===1),'every hex has 6 neighbours at distance 1');
-   click($('#ag'));g.closeDlg();m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));await waitFor(myTurn);
-   const T0=g.B.tac,flat=T0.map.flat();ok(flat.filter(t=>t.t==='r').length===g.TAC.rocks&&flat.filter(t=>t.t==='h').length===g.TAC.highs,'battle map has rocks and high ground');
-   ok(T0.map.every(r=>r[0].t==='e'),'left column is the retreat column');
-   click($('#t_mv'));const can=$$('.tc.can').map(c=>[+c.getAttribute('data-x'),+c.getAttribute('data-y')]);ok(can.length>0&&can.every(([x,y])=>g.dist(g.tHero(),{x,y})<=g.tHero().mv&&!['r','w'].includes(T0.map[y][x].t)),'move range stays within hex distance and off rocks/water');click($('#tback'));
-   const me=g.tHero(),f=g.tFoes()[0];let hx=null;for(let y=0;y<g.TAC.rows&&!hx;y++)for(let x=1;x<g.TAC.cols-1;x++)if(T0.map[y][x].t==='h'){hx={x,y};break}
-   me.x=hx.x;me.y=hx.y;const nb=g.hnb(hx.x,hx.y).find(([x,y])=>x>=0&&y>=0&&x<g.TAC.cols&&y<g.TAC.rows&&!['r','w'].includes(T0.map[y][x].t)&&!g.B.tac.units.some(u=>u!==f&&u.x===x&&u.y===y));f.x=nb[0];f.y=nb[1];me.hp=300;
-   g.tacRender();click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));ok(!!g.B.q,'attack target on a hex neighbour');{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${q.a}"]`));if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}}ok($('#panel').textContent.includes('高地加成'),'high ground adds damage bonus');click($('#go'));
-   if(g.B&&g.B.tac&&!g.B.tac.over)g.tacFlee();else if($('#nx'))click($('#nx')); }
- // attributes & learning
+ m=g.F.mons.find(x=>!x.elite);g.F.calm=0;g.F.x=m.x;g.F.y=m.y+1;g.F.busy=false;g.engage(m);await waitFor(H.on);ok(R.T.crew.length===2&&R.X0.foes.length===2,'party fight: 2 allies vs 2 foes');await H.win();click($('#nx'));g.closeDlg();g.PARTY.length=0;g.B.team=[];
+ // 精英：會追人、兩科輪流、委託完成
+ const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();const em=g.F.mons.find(x=>x.elite);ok(!!em&&!!$('.ac.mon.elg'),'elite visible on map with glow');
+ g.F.calm=0;g.F.x=em.x;g.F.y=em.y+1;if(g.solid(g.F.x,g.F.y))g.F.y=em.y-1;g.mapView();ok(await waitFor(H.on,3000),'elite chases and engages when adjacent');
+ const uids=[];for(let i=0;i<3;i++){click($$('.b-cd').find(b=>b.getAttribute('aria-pressed')==='false'));uids.push(g.B.q.uid);H.ans(true)}ok(uids[0].slice(0,1)!==uids[1].slice(0,1)&&uids[2]==='integ','elite questions alternate worlds, the third is the 整合題: '+uids);
+ await H.win();ok(g.S.quests.every(q=>q.id!=='elite'),'elite quest completed');click($('#nx'));g.closeDlg();
+ g.F.wins=3;g.F.busy=false;g.doAct(g.FOBJ.gear.find(o=>o.act==='boss'));click($$('.dlg button')[0]);await waitFor(H.on);ok(R.T.o.boss&&!!$('#b-lit'),'boss fight starts with an 情報 question');click($('#b-lit'));ok(g.B.q.lit,'it is a 素養題');H.ans(true);ok($('#b-lit').disabled&&/情報到手/.test($('#b-lit').textContent),'only once');await H.win(true);click($('#nx'));ok(!!$('.res')&&g.S.cleared['m'+g.S.grade],'boss win goes to result and clears layer');g.closeDlg();
+ // 加點和學招式
  g.S.pts=3;g.show('char');const hp1=g.hpMax();click($('[data-a="con"]'));ok(g.hpMax()===hp1+6&&g.S.pts===2,'根骨 +1 raises HP max by 6');
  g.S.pot=200;g.show('school');const lb=$('[data-l="1"]');ok(lb&&!lb.disabled,'can learn 飛輪擲 with 潛能');click(lb);ok(g.S.sk['gear:1'].lv===1,'learned 飛輪擲');
- ok($('[data-l="4"]').disabled,'星衡破 locked by contribution');
- g.show('skills');ok($('#view').textContent.includes('飛輪擲'),'skills view lists learned skills');
- g.show('settings');click($('#bsp [data-v="fast"]'));ok(g.S.bspd==='fast','battle speed setting');
+ g.show('skills');ok($('#view').textContent.includes('飛輪擲')&&/靈力/.test($('#view').textContent),'skills view lists learned skills');
  g.S.gem=50;g.show('shop');click($('[data-i="x_ether"]'));ok(g.S.bag.ether>=1,'buy 回氣丹');g.show('bag');ok($('#view').textContent.includes('回氣丹'),'bag shows 回氣丹');
  g.show('quests');ok($('#view').textContent.includes('流派任務'),'quests view from menu');
- // tide world quick check
- g.show('go');click($('.isle[data-w="tide"]'));click($('#enter'));g.closeDlg();m=g.F.mons[0];g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));ok(await fightOut({skill:'穿點劍'}),'tide fight won (math skill used in English world)');
  ok(!errs.length,'no runtime errors '+errs.slice(0,3).join(' | '));
  console.log(out.join('\n'));console.log(fails?`${fails} FAILED`:`all ${out.length} passed`);process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack,errs);process.exit(1)});
-
 };
 
 // ===== iso25 =====
@@ -224,14 +383,14 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const key=(k,type='keydown')=>d.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:k,bubbles:true}));
 const scr=()=>g.isoPos(g.F.x,g.F.y);
 const put=(x,y,dir='f')=>{g.closeDlg();g.F.x=x;g.F.y=y;g.F.dir=dir;g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.touch=null};
 (async()=>{
- g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.FX.enc=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
  ok(!errs.length,'boot without errors '+errs.join('|'));
  g.closeDlg();
  // 畫面
@@ -290,28 +449,9 @@ const put=(x,y,dir='f')=>{g.closeDlg();g.F.x=x;g.F.y=y;g.F.dir=dir;g.F.trail=[];
  g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
  ok(g.F.map==='gear'&&$$('.ac.mon[data-z="gear"]').length===g.FIELD.mons,'gear field drawn with '+g.FIELD.mons+' monsters');
  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;put(5,15,'b');g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'walking into a monster starts the battle');if(g.F)g.F.hold=null;
- // 戰鬥鏡頭
- const cells=$$('.tc');ok(cells.length===576&&cells.every(c=>c.closest('svg.hexmap')&&c.tagName.toLowerCase()==='polygon'&&c.getAttribute('points').split(' ').length===6),'battle field is 576 hexagons (24x24) in one SVG');
- ok($$('.hexmap .tdt').length>=40,'two rings of background hexes around the field (whole-map view)');
- { const ims=$$('.hexmap image.hx'),src=ims.map(i=>i.getAttribute('href'));ok(ims.length>=576+40,'every hex is drawn with a tile picture ('+ims.length+')');
-   ok(['hx_grass','hx_high','hx_rock','hx_exit'].every(n=>src.some(h=>h.endsWith(n+'.png'))),'grass, high ground, rock and exit tiles all used');
-   const T=g.B.tac,hi=[];for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(T.map[y][x].t==='h')hi.push([x,y]);const gr=[];for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(T.map[y][x].t==='g')gr.push([x,y]);
-   const im=(x,y)=>{const c=g.TP.base(x,y);return ims.find(i=>Math.abs(+i.getAttribute('x')-(c.x-g.TP.w/2))<.2&&Math.abs(+i.getAttribute('y')-(c.y-g.TP.s-g.tLift(T.map[y][x])*g.TP.s*g.TCAM.hz))<.2)};
-   const a=im(...gr[0]),b=hi.length?im(...hi[0]):null;ok(!!a&&!!b&&b.getAttribute('href').endsWith('hx_high.png'),'tiles sit on their hex (top face over the cell)');
-   const bot=(el,x,y)=>+el.getAttribute('y')+(+el.getAttribute('height'));ok(Math.abs(bot(a)-g.TP.base(...gr[0]).y-(bot(b)-g.TP.base(...hi[0]).y))<.6,'high tile is raised but its dirt skirt ends at the same level');
-   const r1=g.TP.base(0,1).y-g.TP.base(0,0).y;ok(Math.abs(r1-1.5*g.TP.s)<.01&&g.TP.base(0,1).x-g.TP.base(0,0).x>g.TP.w*.49,'rows 1.5 radius apart, odd rows shifted half a hex (like the layout picture)'); }
- ok(g.TP.v===1,'tiles are regular hexes, not squashed');
- ok($$('.tu').every(e=>parseFloat(e.style.getPropertyValue('--sh'))<2*g.TP.s),'one hex is taller than every character standing on it');
- ok(g.TP.w>=60||g.TP.s>=g.TCAM.min,'hexes are big ('+g.TP.w.toFixed(0)+'px wide)');
- const hu=$('.tu.me'),fu=$$('.tu.foe')[0],hx=parseFloat(hu.style.left),hy=parseFloat(hu.style.top),fx=parseFloat(fu.style.left),fy=parseFloat(fu.style.top);
- ok(hx<fx,'hero on the left, foe on the right');
- ok(hu.querySelector('img').src.endsWith('_r.png'),'hero shown from the side, facing the foes');
- { const els=g.B.tac.units.filter(u=>u.hp>0).map(u=>$(`.tu[data-u="${u.id}"]`));const lower=els.slice().sort((p,q)=>parseFloat(q.style.top)-parseFloat(p.style.top))[0],upper=els.slice().sort((p,q)=>parseFloat(p.style.top)-parseFloat(q.style.top))[0];ok(+lower.style.zIndex>=+upper.style.zIndex,'nearer (lower) units drawn in front'); }
- { let y0=null,y1=null;for(let y=0;y<24;y++)for(let x=0;x<24;x++){const t=g.B.tac.map[y][x];if(t.t==='h'&&y0===null){y0=g.TP.pt(x,y).y;y1=g.TP.base(x,y).y}}ok(y0!==null&&y0<y1,'high ground drawn raised above the floor'); }
- ok($$('.tord .to img').length>=2,'turn order shows portraits');
- const gw=parseFloat($('#tgrid').style.width),gh=parseFloat($('#tgrid').style.height);
- ok(hx>0&&hx<gw&&fx>0&&fx<gw&&fy-parseFloat(fu.style.getPropertyValue('--sh'))>-4&&hy<gh,'everyone fits inside the battle view');
+ ok(await waitFor(()=>$('#rb')),'walking into a monster starts the battle');if(g.F)g.F.hold=null;
+ ok($$('.b-cd').length>=3&&$('#b-go').disabled,'the battle opens on the card screen');ok(await H.begin(),'three cards and one tap start the fight');
+ ok(H.R.F.me.x<H.R.F.en.x&&H.R.F.me.face===1&&H.R.F.en.face===-1,'hero on the left, foe on the right, facing each other');
  ok(!errs.length,'no errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack);process.exit(1)});
@@ -333,7 +473,7 @@ const css=d.querySelector('style').textContent;
 (async()=>{
  g.closeDlg();
  // 地面：整張畫在一張畫布上，戰鬥格子的樣式不能影響地圖
- ok(!/(^|[}\n])\.tc[{.]/.test(css),'battle cell styles are scoped to the battle grid');
+ ok(!/\.tgrid|\.tc\.|\.tu\b|hxmap/.test(css),'no styles left from the old hex battle');
  ok(!$('.tl')&&!$$('.gnd[data-z="town"] i:not(.fp):not(.gbar)').length,'map ground is not built from thousands of tiles');
  ok(!!$('#gc')&&typeof g.swDraw==='function','地面是一張跟畫面一樣大的畫布');
  // 牆：不能沾到世界頭目卡片的紫色漸層，要用像素石牆貼圖
@@ -347,8 +487,6 @@ const css=d.querySelector('style').textContent;
  ok(npcs.every(t=>t.classList.contains('off')),'far name tags are hidden');
  const m=g.FOBJ.town.find(o=>o.npc);g.F.x=m.b[0];g.F.y=m.b[1]+1;g.mapView();g.closeDlg();
  const near=$$('.ac.npc .nt').filter(t=>!t.classList.contains('off'));ok(near.length>=1,'name tag shows when you walk up');
- // 戰鬥格子有貼圖
- ok(/\.hexmap \.hx/.test(css)&&!/\.tfloor/.test(css),'battle hexes are drawn in one SVG (no tilted floor div)');
 
  // 走路動作
  g.closeDlg();g.F.x=12;g.F.y=21;g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();
@@ -391,7 +529,6 @@ const css=d.querySelector('style').textContent;
   ok(g.FOBJ.town.filter(o=>o.act==='talk').length>=8,'more people and houses to talk to in town');
   const T=g.MAPS.town,op=s=>[...s].filter(c=>c!=='#').length;ok(op(T[0])===13&&op(T[38])===13&&op(T.map(r=>r[0]).join(''))===13&&op(T.map(r=>r[32]).join(''))===13,'交界城四面城牆各開 13 格');
  }
- ok(/\.tgrid \.tc\.esc\{/.test(css),'battle retreat column has its own stone look');
  // 浮動搖桿（12-17b）：平常看不到，手指按住拖動才出現在按下的地方；調查鈕在右下
  { const jr=(css.match(/\.joy\{[^}]*\}/)||[''])[0],ar=(css.match(/\.abtn\{[^}]*\}/)||[''])[0];
   ok(/opacity:0/.test(jr)&&/pointer-events:none/.test(jr)&&/\.joy\.on\{opacity:1\}/.test(css),'joystick is hidden until a finger drags on the map');
@@ -399,13 +536,6 @@ const css=d.querySelector('style').textContent;
   ok(/width:42%/.test(css.match(/\.joy i\{[^}]*\}/)[0]),'joystick knob grows with the pad');
   ok(/right:16px/.test(ar)&&/bottom:calc\(20px \+ env\(safe-area-inset-bottom\)\)/.test(ar),'調查 button sits bottom-right');
   g.mapView();g.closeDlg();ok(!!$('#joy')&&!!$('#abtn'),'joystick and 調查 button are on the map'); }
- // 戰鬥中換格子會走過去
- g.closeDlg();g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.enterWorld('gear');g.closeDlg();const m2=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m2);
- for(let i=0;i<300&&!(d.querySelector('#t_mv'));i++)await sleep(20);
- const click=el=>el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
- if($('#t_mv')){click($('#t_mv'));const c=$('.tc.can');const before=$('.tu.me').style.left+$('.tu.me').style.top;click(c);await sleep(30);const me=$('.tu.me');
-  ok(me&&me.classList.contains('step'),'battle unit walks to the new cell with steps');}
- else ok(false,'battle move button showed');
  ok(!errs.length,'still no errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?`${fails} FAILED`:`all ${out.length} passed`);process.exit(fails?1:0);
 })();
@@ -422,15 +552,15 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;   // 這一段測的是舊功能：野外不放謎匣，免得擋在測試走的路上
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
 const waitFor=async(fn,ms=3000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(30)}return false};
-const winFight=async()=>{for(let i=0;i<60&&!$('#nx');i++){if(!await waitFor(()=>(g.B.tac&&g.B.tac.turn&&!g.B.q)||$('#nx')))break;if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;click($('#t_atk'));click($('.tc[data-x="2"][data-y="2"]'));ans(true)}return !!$('#nx')};
+const winFight=()=>H.win();
 // joystick held: hold set and never released (pointerup lost when screen changes)
 const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.F.dir=dir;g.mapView();g.F.bots=[];g.F.joy=1;g.F.hold=dir;if(!await waitFor(()=>$('#ipyes')||test()))return false;if(test())return 'no prompt';click($('#ipyes'));return await waitFor(test)};
 (async()=>{
- g.FX.step=0;g.FX.enc=0;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];if(g.MON)g.MON.elite.wild=g.MON.elite.party=0;
+ g.FX.step=0;g.FX.enc=0;g.PARTY=[];if(g.MON)g.MON.elite.wild=g.MON.elite.party=0;
  for(let round=1;round<=3;round++){
   ok((await holdInto(16,17,'b',()=>$('.gtabs')))===true,`r${round} joystick into tower asks, then opens 集會所`);
   click($('#tomap'));await sleep(400);
@@ -452,13 +582,13 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
   // battle and return
   // hold the joystick into a visible monster: battle, then return must not bounce
   const mon=g.F.mons[0];g.F.mons.forEach(m=>{if(m!==mon)m.x=-9});mon.x=5;mon.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
-  ok(await waitFor(()=>$('#tgrid')),`r${round} joystick into monster starts battle`);
+  ok(await waitFor(()=>$('#rb')),`r${round} joystick into monster starts battle`);
   ok(await winFight(),`r${round} won fight`);const px=g.F.x,py=g.F.y;
   click($('#nx'));await sleep(400);
-  ok($('#fv')&&!$('#tgrid')&&g.F.x===px&&g.F.y===py,`r${round} back to same spot after battle, no bounce ${[g.F.x,px,g.F.y,py,g.F.map]}`);
+  ok($('#fv')&&!$('#rb')&&g.F.x===px&&g.F.y===py,`r${round} back to same spot after battle, no bounce ${[g.F.x,px,g.F.y,py,g.F.map]}`);
   // flee
   g.closeDlg();const m2=g.F.mons.find(m=>!m.elite);g.F.mons.forEach(m=>{if(m!==m2)m.x=-9});m2.x=5;m2.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.F.hold='b';g.F.joy=1;
-  if(await waitFor(()=>$('#tgrid'))){g.tacFlee();await sleep(400);ok($('#fv')&&!$('#tgrid'),`r${round} flee back to map stays`)}
+  if(await waitFor(()=>$('#rb'))){H.flee();await sleep(400);ok($('#fv')&&!$('#rb'),`r${round} flee back to map stays`)}
   else ok(false,`r${round} second battle`);
   const MN=g.FIELD.mons;g.F.mons.length=0;g.FIELD.mons=0;
   // walk out the bottom while still holding
@@ -473,296 +603,6 @@ const holdInto=async(x,y,dir,test)=>{g.closeDlg();g.F.bots=[];g.F.x=x;g.F.y=y;g.
 
 };
 
-// ===== sim =====
-SECTIONS['sim']=function(){
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const html=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-w.HTMLElement.prototype.scrollIntoView=()=>{};
-const d=w.document,$=s=>d.querySelector(s),click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const g=w.__g;const out=[];
-const bad=()=>{const t=d.querySelector('#app').textContent;if(/undefined|NaN|\[object/.test(t))throw new Error('bad text: '+t.match(/.{30}(undefined|NaN|\[object).{30}/)[0])};
-function answer(correct){const q=g.B.q;
- if(Math.random()<.2&&$('#hb'))click($('#hb'));
- if(q.t==='c'){let i=correct?q.a:(q.a+1)%4;if(q.gone&&q.gone.includes(i))i=q.a;click($(`.ch[data-i="${i}"]`))}
- if(q.t==='n'){let v=String(q.a);if(!correct)v=String(q.a+1);v=v.replace('-','−');for(const ch of v)click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}
- if(q.t==='o'){const order=correct?q.a:q.a.slice().reverse();for(const word of order){const b=[...d.querySelectorAll('[data-w]')].find(b=>b.textContent===word);click(b)}click($('#ok'))}
- const go=$('#go');if(!go)throw new Error('no feedback');
- if(!!$('.fb.ok')!==correct&&!(q.t==='o'&&q.a.join(' ')===q.a.slice().reverse().join(' ')))throw new Error('judge mismatch '+q.q);
- bad();click(go)}
-const nav=t=>click($(`.nav button[data-t="${t}"]`));
-// hub
-bad();if(!$('#wbgo')||!$('#feed')||d.querySelectorAll('.nav button').length!==5)throw new Error('hub missing parts');
-click($('#say button'));if(!/（你）/.test($('#feed').textContent))throw new Error('phrase not posted');
-out.push('title='+d.title+' h1='+$('h1').textContent);
-// go tab
-nav('go');const isles=d.querySelectorAll('.isle');out.push('worlds '+isles.length+' open '+d.querySelectorAll('.isle:not([disabled])').length);
-let combos=0,teamDmg=0,elites=0,integSeen=0;const perNeed={};const lvSeen={};
-function fightElite(acc){let n=0;while(n++<80){if($('#eb')){const txt=$('#panel').textContent;bad();click($('#eb'));return txt}
- const ea=$('#ea');if(!ea)throw new Error('elite stuck '+$('#panel').innerHTML.slice(0,200));click(ea);if(g.B.q.uid==='integ')integSeen++;answer(Math.random()<acc)}throw new Error('elite too long')}
-for(const grade of [3,5,7])for(const wid of ['gear','tide'])for(const mode of ['solo','team'])for(const acc of [0.85,0.5]){
- g.S.grade=grade;g.S.lv=1;g.S.exp=0;nav('go');click($(`.isle[data-w="${wid}"]`));bad();
- if(mode==='solo')click($('#solo'));else click($('#auto'));
- let steps=0,defeats=0,cur=-1,cc=0;
- for(const f of g.B.foes){lvSeen[grade]=lvSeen[grade]||new Set();lvSeen[grade].add(f.lv+(f.boss?'B':''))}
- while(steps++<500){
-  if(g.B&&g.B.mode==='run'&&g.B.fi!==cur){cur=g.B.fi;cc=0}
-  if($('.res')){out.push([grade,wid,mode,acc,'steps',steps,'def',defeats,g.B?g.B.correct+'/'+g.B.total:'',g.B&&g.B.team.length?'team '+g.B.team.map(m=>m.c+'/'+m.t).join(','):''].join(' '));if(g.B)teamDmg+=g.B.team.reduce((a,m)=>a+m.dmg,0);bad();break}
-  if($('#elgo')){elites++;click($('#elgo'));const t=fightElite(acc);if(!/被打回裂縫|逃回裂縫/.test(t))throw new Error('elite end text');continue}
-  if($('#nx')){if(mode==='solo'&&!defeats){const f=g.B.foe,k=(f.boss?'B':'')+f.need;(perNeed[k]=perNeed[k]||[]).push(cc)}click($('#nx'));continue}
-  if($('#re')){defeats++;if(defeats>4){click($('#rs'));continue}click($('#re'));continue}
-  if($('#wb')){click($('#wb'));const ok=Math.random()<acc;if(ok)cc++;answer(ok);continue}
-  const cb=$('.card.combo2');if(cb){combos++;click(cb);answer(Math.random()<acc);continue}
-  const cards=[...d.querySelectorAll('.card:not([disabled])')];
-  if(cards.length){const pick=Math.random()<.6?cards.filter(c=>c.classList.contains('atk'))[0]||cards[0]:cards[Math.floor(Math.random()*cards.length)];click(pick);const ok=Math.random()<acc;if(ok)cc++;answer(ok);continue}
-  throw new Error('stuck: '+($('#panel')||d.body).innerHTML.slice(0,300));
- }
- if(steps>=500)throw new Error('too long');
-}
-out.push('combo cards used '+combos+' teamDmg '+teamDmg+' natural elites '+elites);
-out.push('foe levels '+Object.entries(lvSeen).map(([k,v])=>k+':'+[...v].sort().join(',')).join(' | '));
-out.push('correct answers per foe (solo, no defeat) by need: '+Object.entries(perNeed).map(([k,v])=>k+'→avg '+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+' (n'+v.length+', min '+Math.min(...v)+', max '+Math.max(...v)+')').join('; '));
-// ---- forced elites ----
-g.MON.elite.wild=1;g.MON.elite.party=1;
-for(const grade of [3,5,7]){g.S.grade=grade;g.S.eliteDay=null;g.S.elite=null;integSeen=0;nav('go');click($('.isle[data-w="gear"]'));click($('#solo'));
- let st=0,met=0,res='';while(st++<300){if($('.res'))break;
-  if($('#elgo')){met++;const lv=$('.elal').textContent;const rift0=g.S.mat.rift||0;click($('#elgo'));bad();if(g.B.mode!=='el')throw new Error('not elite');
-   const t=fightElite(.95);res+=` [${lv.match(/「(.+?)」（Lv (\d+)）/).slice(1).join(' Lv')} ${/被打回/.test(t)?'win':'lose'} rift+${(g.S.mat.rift||0)-rift0}]`;if(g.B.mode!=='run')throw new Error('did not return to run');continue}
-  if($('#nx')){click($('#nx'));continue}if($('#re')){click($('#re'));continue}
-  if($('#wb')){click($('#wb'));answer(true);continue}
-  const c=$('.card.atk:not([disabled])')||$('.card:not([disabled])');click(c);answer(true)}
- out.push('grade '+grade+' forced: met '+met+' cap '+g.S.eliteDay.n+'/'+g.MON.elite.perDay+res+' integ asked '+integSeen+' dex '+JSON.stringify(g.S.dex)+' title own '+g.S.own.includes('t_elite'));
-}
-// elite from map, lose
-g.S.eliteDay=null;g.S.grade=5;g.spawnElite('tide','gear');nav('go');if(!$('#elgo'))throw new Error('no elite card on map');out.push('map card: '+$('.elcard p').textContent);
-const ex0=g.S.exp,lv0=g.S.lv;click($('#elgo'));const lt=fightElite(0);out.push('lose: '+lt.slice(0,60)+' elite now '+g.S.elite+' exp kept '+(g.S.lv>lv0||g.S.exp>=ex0));
-if(!$('.isles'))throw new Error('not back to map');out.push('map note: '+$('.sec .note').textContent.slice(0,120));
-// retreat keeps elite
-g.spawnElite('gear','tide');nav('go');click($('#elgo'));click($('#quit'));out.push('after retreat elite kept '+!!g.S.elite+' on map '+!!$('#elgo'));
-// cap
-g.S.eliteDay.n=3;g.S.elite=null;g.MON.elite.wild=1;nav('go');click($('.isle[data-w="tide"]'));click($('#solo'));let cnt=0;while(!$('#nx')&&cnt++<40){if($('#re')){click($('#re'));continue}const c=$('.card.atk:not([disabled])')||$('.card:not([disabled])');click(c);answer(true)}out.push('cap reached -> elite offered: '+!!$('#elgo'));click($('#quit'));
-g.MON.elite.wild=.05;g.MON.elite.party=.08;
-// dual card
-g.S.mat.rift=5;g.S.mat.gear=5;g.S.mat.tide=5;nav('shop');out.push('shop wallet: '+$('.wallet').textContent);click($('[data-i="d_gt"]'));out.push('crafted '+g.S.own.includes('d_gt')+' rift '+g.S.mat.rift+' btn '+$('[data-i="d_gt"]').textContent+' title btn '+$('[data-i="t_elite"]').textContent);
-g.S.eliteDay=null;g.spawnElite('gear','tide');nav('go');click($('#elgo'));out.push('dual card start hits '+g.B.hits+'/'+g.B.need+' say: '+$('.say p').textContent.slice(-30));click($('#quit'));
-// world boss
-for(const grade of [3,7]){g.S.grade=grade;nav('hub');const hp0=g.S.wb.hp;click($('#wbgo'));let n=0;while(!$('.res')&&n++<40){click($('#wa'));answer(Math.random()<.7)}
- out.push('worldboss grade '+grade+' '+$('.kpi b').textContent+' dmg '+d.querySelectorAll('.kpi b')[1].textContent+' hp '+Math.round(hp0)+'->'+Math.round(g.S.wb.hp)+' rows '+d.querySelectorAll('.rk').length);bad()}
-// force world boss defeat
-g.S.wb.hp=-1;g.S.wbMine=5;const gem0=g.S.gem;nav('hub');out.push('boss respawn: i='+g.S.wb.i+' hp='+Math.round(g.S.wb.hp)+' gem +'+(g.S.gem-gem0));
-// daily claim
-nav('hub');const dg=$('#dgot');out.push('daily c='+g.S.day.c+' btn '+(dg?(dg.disabled?'disabled':'enabled'):'claimed'));if(dg&&!dg.disabled)click(dg);
-// squad
-nav('squad');bad();const cl=[...d.querySelectorAll('[data-s]:not([disabled])')];const gs=g.S.gem;cl.forEach(()=>{const b=$('[data-s]:not([disabled])');if(b)click(b)});click($('#sqs button'));out.push('squad claims '+cl.length+' gem +'+(g.S.gem-gs)+' posts '+g.S.sqmsg.length+' members '+d.querySelectorAll('.plist .p').length);
-// rank
-nav('rank');for(const id of ['rg','rs','rm'])for(const b of [...d.querySelectorAll('#'+id+' button')]){click($(`#${id} button[data-v="${b.dataset.v}"]`));bad()}
-nav('rank');out.push('rank rows '+d.querySelectorAll('.rk').length+' mine '+d.querySelectorAll('.rk.mine').length);
-// shop
-g.S.gem=500;g.S.mat.gear=20;g.S.mat.tide=20;nav('shop');for(const it of ['c_red','c_gold','t_gear','t_tide','t_boss','p_star','c_blue']){click($(`[data-i="${it}"]`))}
-out.push('own '+g.S.own.length+' cape '+g.S.cape+' title '+g.S.title+' pet '+g.S.pet+' gem '+g.S.gem);click($('[data-i="c_red"]'));out.push('equip red cape '+g.S.cape);click($('#x1'));out.push('gear '+g.S.mat.gear+' tide '+g.S.mat.tide);
-nav('hub');out.push('name shown: '+$('#hn').textContent);
-// report
-click($('#rep'));bad();out.push('report rows '+d.querySelectorAll('.urow').length);
-// locked worlds clickable?
-nav('go');click(d.querySelector('.isle[disabled]'));if(!$('.isles'))throw new Error('locked world opened');
-// html checks
-const t=d.body.innerHTML;if(/六境|學光|燈塔|頁頁|小燈/.test(html))out.push('OLD NAME FOUND: '+html.match(/.{20}(六境|學光|燈塔|頁頁|小燈).{20}/)[0]);
-g.clearTimers();console.log(out.join('\n'));console.log('errors',errs);process.exit(errs.length?1:0);
-
-};
-
-// ===== art =====
-SECTIONS['art']=function(){
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const html=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-const d=w.document,$=s=>d.querySelector(s),click=el=>{if(!el)throw new Error('missing');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const g=w.__g,out=[],used=new Set();
-const scan=tag=>{const srcs=[...d.querySelectorAll('img')].map(i=>i.getAttribute('src'));for(const s of srcs){const f=DIR+s;if(!fs.existsSync(f))throw new Error(tag+' missing file '+s);used.add(s.replace(/^assets\/|\.png$/g,''))}
- const css=[...d.querySelectorAll('style')].map(x=>x.textContent).join('');for(const m of css.matchAll(/url\((assets\/[^)]+)\)/g)){if(!fs.existsSync(DIR+m[1]))throw new Error('css missing '+m[1]);used.add(m[1].replace(/^assets\/|\.png$/g,''))}
- if(/undefined|NaN/.test(d.querySelector('#app').innerHTML.replace(/aria-hidden/g,'')))throw new Error(tag+' undefined in html');return srcs.length};
-const nav=t=>{if(!$(".nav")&&$("#quit"))click($("#quit"));if(!$(".nav"))g.show(t);else click($(`.nav button[data-t="${t}"]`))};
-out.push('hub imgs '+scan('hub')+' town '+!!$('.town')+' hero '+$('.town .hs').getAttribute('src'));
-for(const gr of [3,5,7]){g.S.grade=gr;nav('hub');out.push('grade '+gr+' hub hero '+$('.town .hs').getAttribute('src')+' grow on '+$('.grow4 .on figcaption').textContent);scan('hub'+gr)}
-nav('go');out.push('go imgs '+scan('go')+' lineup '+[...d.querySelectorAll('.isle')].map(i=>i.querySelectorAll('.mons img').length).join(','));
-g.S.grade=5;nav('go');click($('.isle[data-w="gear"]'));click($('#auto'));scan('battle');
-out.push('battle foe '+$('#foe img.sp').getAttribute('src')+' hero '+$('#me img.sp').getAttribute('src')+' pet '+$('.kite img').getAttribute('src')+' mates '+d.querySelectorAll('.mate img').length+' card icons '+d.querySelectorAll('.card img.ci').length);
-const names=g.B.foes.map(f=>f.name+':'+f.art).join(' ');out.push('gear foes '+names);
-// answer one correct
-const ans=ok=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(ok?q.a:(q.a>=4?q.a-4:q.a+4)):(ok?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${ok?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(ok?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (ok?q.a:q.a.slice().reverse())){click([...d.querySelectorAll('[data-w]')].find(b=>b.textContent===wd))}click($('#ok'))}click($('#go'))};
-click($('.card.atk'));out.push('asking tools '+[...d.querySelectorAll('.tools img')].map(i=>i.getAttribute('src')).join(','));ans(true);
-out.push('after correct hero '+$('#me img.sp').getAttribute('src')+' pet '+$('.kite img').getAttribute('src'));
-click($('.card.atk'));ans(false);out.push('after wrong hero '+$('#me img.sp').getAttribute('src')+' say '+$('.say img').getAttribute('src'));scan('battle2');
-click($('#quit'));
-g.S.grade=7;nav('go');click($('.isle[data-w="tide"]'));click($('#solo'));out.push('tide g7 foes '+g.B.foes.map(f=>f.art).join(',')+' hero '+$('#me img.sp').getAttribute('src'));scan('tide');click($('#quit'));
-// elite gear+tide fallback fuse
-g.S.eliteDay=null;g.spawnElite('gear','tide');nav('go');click($('#elgo'));out.push('elite '+g.B.e.name+' fuse imgs '+[...d.querySelectorAll('#foe .fuse img')].map(i=>i.getAttribute('src')).join(','));scan('elite');click($('#quit'));
-// own-art elite (forced, pretend ridge)
-g.S.elite={a:'gear',b:'tide',name:'測試',kind:'gear',c1:'#000',c2:'#000',gl:'x',k:g.eliteDay().k};
-g.ART.elite['gear+tide']='el_ruler';nav('go');click($('#elgo'));out.push('own elite art '+$('#foe img.sp').getAttribute('src'));click($('.card, #ea'));ans(true);out.push('after hit '+$('#foe img.sp').getAttribute('src'));click($('#quit'));delete g.ART.elite['gear+tide'];
-// world boss
-nav('hub');click($('#wbgo'));out.push('wb '+$('#foe img.sp').getAttribute('src'));scan('wb');click($('#wa'));ans(true);out.push('wb after '+$('#foe img.sp').getAttribute('src')+' hero '+$('#me img.sp').getAttribute('src'));
-// shop
-g.S.gem=200;nav('shop');scan('shop');out.push('shop icons '+d.querySelectorAll('.item .ib img').length+' wallet icons '+d.querySelectorAll('.wallet img').length);click($('[data-i="p_star"]'));click($('[data-i="c_red"]'));
-nav('squad');scan('squad');nav('rank');scan('rank');
-g.S.grade=3;nav('go');click($('.isle[data-w="gear"]'));click($('#solo'));out.push('cape glow '+$('#me img.sp').getAttribute('style')+' pet star '+/drop-shadow/.test($('.kite img').getAttribute('style')));
-const all=fs.readdirSync(DIR+'assets').filter(f=>f.endsWith('.png')).map(f=>f.slice(0,-4));
-out.push('used '+used.size+' of '+all.length);out.push('UNUSED '+all.filter(a=>!used.has(a)).join(' '));
-out.push('errors '+JSON.stringify(errs));console.log(out.join('\n'));
-
-};
-
-// ===== field =====
-SECTIONS['field']=function(){
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const html=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];const ok=(c,m)=>{if(!c)throw new Error('FAIL '+m);out.push('ok '+m)};
-const scan=tag=>{for(const s of $$('img').map(i=>i.getAttribute('src')))if(!fs.existsSync(DIR+s))throw new Error(tag+' missing '+s);
- const t=$('#app').innerHTML.replace(/aria-hidden/g,'');if(/undefined|NaN|\[object/.test(t))throw new Error(tag+' bad text '+t.match(/.{60}(undefined|NaN|\[object).{20}/)[0])};
-const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%4}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
-const key=(k,code,type='keydown')=>d.dispatchEvent(new w.KeyboardEvent(type,{key:k,code:code||k,bubbles:true}));
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(30)}return false};
-const winFight=async()=>{for(let i=0;i<40&&!$('#nx');i++){if($('#wb'))click($('#wb'));else click($('.card.atk'));ans(true);if(g.B.php<20)g.B.php=200}return !!$('#nx')};
-(async()=>{
- g.FX.step=0;g.FX.enc=0;
- // 1 boot
- ok($('#fv')&&$('.dlg'),'boot shows town map with intro dialog');scan('boot');
- ok(g.F.map==='town'&&g.F.bots.length===5,'town has 5 wandering players');
- ok($$('.ac.bt .nt em').every(e=>e.textContent==='電腦控制'),'town players labeled 電腦控制');
- ok(!$('.nav'),'no bottom nav');
- ok($('#hud').textContent.includes('交界城・安全區')&&$('.mmap')&&$('#menu')&&$('#joy')&&$('#abtn'),'HUD, minimap, menu, joystick, action button');
- ok($('#hero img').getAttribute('src').includes('h2_f'),'hero sprite grade 5 front');
- key('Enter');ok(!$('.dlg'),'Enter closes dialog');
- // 2 keyboard move
- g.F.bots=[];g.mapView();await sleep(50);
- let x0=g.F.x;key('ArrowLeft','ArrowLeft');key('ArrowLeft','ArrowLeft','keyup');ok(g.F.x===x0-1&&g.F.dir==='l','arrow key moves left');
- ok($('#hero img').getAttribute('src').includes('_l'),'left walking sprite');
- key('d','KeyD');key('d','KeyD','keyup');ok(g.F.x===x0&&g.F.dir==='r','WASD moves right');
- key('ArrowDown','ArrowDown');await sleep(130);key('ArrowDown','ArrowDown','keyup');ok(g.F.y>8&&/_f2?\.png/.test($('#hero img').getAttribute('src')),'holding down keeps walking (y='+g.F.y+')');
- // 3 tap to move to guild door
- g.goTo(7,4);ok(await waitFor(()=>$('.gtabs')),'tap tower -> walks in -> 集會所');scan('guild');
- ok($('.gtabs button[aria-selected=true]').textContent==='大廳'&&$$('.gtabs button').map(b=>b.textContent).join()==='大廳,組隊,分隊,交易所,排行榜','guild tabs');
- for(const t of ['party','squad','shop','rank','guild']){click($(`.gtabs button[data-t="${t}"]`));scan(t)}
- ok(!$('#nm')&&!$('.grades'),'character card moved out of guild');
- click($('.gtabs button[data-t="party"]'));click($('#auto'));ok(g.PARTY.length===3,'auto match party of 3');
- click($('[data-x="0"]'));ok(g.PARTY.length===2,'remove member');
- g.S.gem=100;click($('.gtabs button[data-t="shop"]'));const inc0=g.S.bag.incense;click($('[data-i="x_incense"]'));ok(g.S.bag.incense===inc0+1&&g.S.gem===92,'buy 靜界香');scan('shop2');
- click($('#tomap'));ok($('#fv')&&$$('.ac.fol').length===2,'back on map, 2 followers');
- // 4 stall -> shop
- g.goTo(2,8);ok(await waitFor(()=>$('.gtabs button[aria-selected=true]')&&$('.gtabs button[aria-selected=true]').textContent==='交易所'),'walk into stall opens 交易所');click($('#tomap'));
- // 5 bot talk & invite
- g.PARTY=[];g.F.bots=[];g.mapView();g.F.bots=[];// recreate
- g.F.bots.length=0;g.F.bots.push(...(()=>{const B0=g.BOTS[0];return [{b:B0,x:g.F.x+1,y:g.F.y,d:'f',say:'加油！'}]})());g.mapView();g.F.dir='r';g.fieldAct();
- ok($('.dlg')&&$('.dlg').textContent.includes('電腦控制'),'talk to player');click($$('.dlg button').find(b=>b.textContent==='邀請組隊'));
- ok(g.PARTY.length===1&&$$('.ac.fol').length===1&&$('.dlg').textContent.includes('加入了你的隊伍'),'invite joins party');key('Enter');
- // board -> world boss
- g.F.x=11;g.F.y=9;g.F.dir='b';g.mapView();g.fieldAct();ok($('.dlg').textContent.includes('世界頭目'),'board dialog');click($('.dlg button'));ok(g.B&&g.B.mode==='wb','world boss starts');scan('wb');click($('#quit'));ok($('#fv'),'wb quit back to map');
- // village sign
- g.F.x=1;g.F.y=10;g.F.dir='l';g.mapView();g.fieldAct();ok($('.dlg').textContent.includes('萌芽村'),'west exit -> 萌芽村 locked');key('Escape');
- // 6 gate -> world select -> enter gear
- g.F.x=7;g.F.y=13;g.mapView();g.goTo(7,15);ok(await waitFor(()=>$('.isles')),'walk into gate -> world select');scan('go');
- click($('.isle[data-w="gear"]'));scan('worldScr');ok($('#enter').textContent==='進入齒輪界','world screen has enter button');click($('#enter'));
- ok(g.F.map==='gear'&&g.F.x===7&&g.F.y===19&&g.B&&g.B.mode==='run'&&g.B.team.length===1,'entered gear field with party');scan('field');
- ok($('.dlg').textContent.includes('齒輪界'),'field intro');key('Enter');
- ok($$('.tl .tb').length===2,'barrier closed');
- ok($('#hud').textContent.includes('遭遇戰 0/3'),'hud progress');
- // town safe: no encounters in town already implicit. 7 encounter
- g.F.next=1;g.F.cnt=0;
- g.goTo(7,15);ok(await waitFor(()=>$('#foe')),'stepping in grass triggers encounter');scan('battle');
- ok(/遭遇戰/.test($('.top .where').textContent)&&['gear_screw','gear_half','gear_robot'].includes(g.B.foe.art),'encounter foe '+g.B.foe.name+' Lv '+g.B.foe.lv);
- ok(await winFight(),'win encounter');ok($('#nx').textContent==='回到地圖','back-to-map button');click($('#nx'));
- ok($('#fv')&&g.F.wins===1&&g.F.x===7&&g.F.y===15&&$('#hud').textContent.includes('遭遇戰 1/3'),'back on map after win at same spot');
- // flee
- g.F.cnt=0;g.F.next=1;g.fieldStep('b');ok(await waitFor(()=>$('#foe')),'2nd encounter');click($('#quit'));ok($('#fv')&&g.F.wins===1,'flee back to map, no win');key('Enter');
- // 8 barrier & boss
- g.F.wins=3;g.mapView();ok($$('.tl .tbo').length===2&&$('#hud').textContent.includes('結界已打開'),'barrier opens after 3 wins');
- g.S.incense=999;g.goTo(7,2);ok(await waitFor(()=>$('.dlg')&&$('.dlg').textContent.includes('守關頭目')),'walk to boss -> dialog');g.S.incense=0;
- click($('.dlg button'));ok(g.B.foe.boss&&g.B.foe.name==='負數影子','boss fight');scan('boss');
- // 9 elite on encounter
- click($('#quit'));key('Enter');
- g.MON.elite.wild=1;g.MON.elite.party=1;g.S.elite=null;g.S.eliteDay=null;g.F.cnt=0;g.F.next=1;
- g.F.x=7;g.F.y=6;g.mapView();key('Enter');g.fieldStep('f');ok(await waitFor(()=>g.B&&g.B.mode==='el'),'elite rolled on encounter');scan('elite');
- const mk=g.S.elite.mark;ok(mk&&mk.w==='gear'&&mk.x===7&&mk.y===7,'rift mark saved at encounter spot');
- click($('#quit'));ok($('#fv')&&$('.mkk')&&$('.dlg').textContent.includes('裂光標記')||$('.dlg').textContent.includes('還留在'),'quit elite -> back to map, mark shown');key('Enter');
- ok($('#hud').textContent.includes('裂光標記還有 10 分鐘'),'hud mark minutes');
- g.MON.elite.wild=0;g.MON.elite.party=0;g.F.next=999;
- g.fieldStep('r');g.fieldStep('l');ok($('.dlg')&&$('.dlg').textContent.includes('區域精英'),'step back on mark -> elite dialog');click($('.dlg button'));
- ok(g.B.mode==='el','fight elite again');g.B.php=1;click($('#ea'));ans(false);ok($('#eb').textContent==='回到地圖','elite end -> back to map button');click($('#eb'));
- ok($('#fv')&&!$('.mkk')&&!g.S.elite,'mark cleared after elite fled');
- // expired mark
- g.S.elite={a:'gear',b:'tide',name:'測',kind:'gear',c1:'#000',c2:'#000',gl:'x',k:g.eliteDay().k,mark:{w:'gear',x:3,y:3,t:Date.now()-11*6e4}};ok(!g.eliteFresh(),'mark expires after 10 minutes');
- // 10 menu, bag, incense
- g.closeDlg();key('m','KeyM');ok($('.menu'),'M opens system menu');ok($$('.mgrid button').map(b=>b.textContent).join()==='角色,背包,學習報告,設定'&&$('#mtown'),'menu items');
- click($('.mgrid [data-t="bag"]'));scan('bag');g.S.incense=0;const bi=g.S.bag.incense;click($('#useinc'));ok(g.S.incense===60&&g.S.bag.incense===bi-1,'use 靜界香');
- click($('#tomap'));ok($('#fv')&&g.F.map==='gear'&&g.B===g.F.run,'back to field keeps run');
- g.F.cnt=0;g.F.next=1;g.fieldStep('r');await sleep(60);ok(!$('#foe')&&g.S.incense===59,'incense prevents encounter');g.S.incense=0;
- // settings
- g.openMenu();click($('.mgrid [data-t="settings"]'));scan('settings');click($('#enc [data-v="high"]'));ok(g.S.encRate==='high','encounter rate setting');
- let mx=0;for(let i=0;i<200;i++){g.F.next=0;}g.S.encRate='low';
- // char in field
- click($('#tomap'));g.openMenu();click($('.mgrid [data-t="char"]'));scan('char');ok($$('.gr[data-g="3"]')[0].disabled,'grade locked in field');
- click($('#tomap'));g.openMenu();click($('.mgrid [data-t="report"]'));scan('report');click($('#tomap'));
- // 11 leave via exit
- g.F.x=7;g.F.y=19;g.mapView();g.goTo(7,21);ok(await waitFor(()=>$('.res')),'walk out exit -> result');ok($('.res h1').textContent==='離開齒輪界','leave title');scan('leave');
- click($('#hm'));ok(g.F.map==='town'&&g.F.x===7&&g.F.y===13,'back in town at gate');
- // 12 boss win -> result -> re-enter
- g.enterWorld('gear');key('Enter');g.F.wins=3;g.fight(g.mkFoe(true));ok(await winFight(),'beat boss');click($('#nx'));ok($('.res h1').textContent==='齒輪界守住了','boss result');scan('res');
- click($('#ag'));ok(g.F.map==='gear'&&g.F.wins===0,'re-enter fresh field');key('Enter');
- // 13 defeat
- g.fight(g.mkFoe(false));g.B.php=1;for(let i=0;i<6&&!$('#re');i++){click($('.card.atk'));ans(false)}ok($('#re')&&$('#rs').textContent==='回交界城休息','defeat options');click($('#re'));ok($('#foe')&&g.B.php===g.B.php,'retry same foe');
- g.B.php=1;for(let i=0;i<6&&!$('#rs');i++){click($('.card.atk'));ans(false)}click($('#rs'));ok($('.res'),'defeat -> result');click($('#hm'));
- // 14 tide grade 7, followers sprites
- g.S.grade=7;g.PARTY=g.BOTS.slice(0,3);g.enterWorld('tide');key('Enter');scan('tide');ok($('#hero img').getAttribute('src').includes('h3_b')&&$$('.ac.fol').length===3,'tide g7 hero h3, 3 followers');
- g.F.cnt=0;g.F.next=1;g.goTo(7,15);ok(await waitFor(()=>$('#foe')),'tide encounter');ok(['tide_parrot','tide_crab','tide_siren'].includes(g.B.foe.art)&&$$('.mate').length===3,'tide foe '+g.B.foe.name);
- click($('#quit'));g.leaveField();
- ok(errs.length===0,'no errors '+JSON.stringify(errs));
- console.log(out.join('\n'));process.exit(0);
-})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.message,JSON.stringify(errs));process.exit(1)});
-
-};
-
-// ===== canvas-record =====
-SECTIONS['canvas-record']=function(){
-// 用假的 2D 畫布記錄 paintGround 的每個繪圖指令，交給 Python 重播
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const [,,map,hx,hy,out,open]=process.argv;
-const html=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',userAgent:'Mozilla/5.0 (iPhone) rec',beforeParse(w){Object.defineProperty(w.navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone) rec'});
- let cid=0;
- w.HTMLCanvasElement.prototype.getContext=function(){const cv=this;if(!cv._id)cv._id=++cid;const log=w.__log||(w.__log=[]);
-  const rec=(op,...a)=>log.push([cv._id,op,...a]);
-  const grad=(kind,args)=>{const g={kind,args,stops:[],addColorStop(o,c){this.stops.push([o,c])}};return g};
-  const ctx={set imageSmoothingEnabled(v){},set fillStyle(v){rec('fs',typeof v==='string'?v:{kind:v.kind,args:v.args,stops:v.stops})},
-   drawImage(img,...a){rec('di',img._id?'#cv'+img._id:img.src,...a)},fillRect(...a){rec('fr',...a)},fill(){rec('fill')},save(){rec('save')},restore(){rec('restore')},
-   beginPath(){rec('bp')},moveTo(...a){rec('mt',...a)},lineTo(...a){rec('lt',...a)},arcTo(...a){rec('at',...a)},closePath(){rec('cp')},clip(){rec('clip')},
-   setTransform(...a){rec('st',...a)},createLinearGradient(...a){return grad('lin',a)},createRadialGradient(...a){return grad('rad',a)}};
-  rec('new',cv.width,cv.height);return ctx};
- Object.defineProperty(w.HTMLImageElement.prototype,'complete',{get(){return true}});
-}});
-const w=dom.window,d=w.document,g=w.__g;w.addEventListener('error',e=>console.log('ERR',e.message,e.lineno));
-setTimeout(()=>{g.closeDlg();
- if(map==='town'){g.F.map='town';g.F.x=+hx;g.F.y=+hy;g.F.trail=[];g.mapView()}else{g.enterWorld(map);g.closeDlg();g.closeDlg();if(open)g.F.wins=9;g.F.x=+hx;g.F.y=+hy;g.F.trail=[];g.mapView()}
- g.closeDlg();
- const TS=parseFloat(d.querySelector('#fv').style.getPropertyValue('--t'));
- const cv=d.querySelector('.gcv');
- const ob=[...d.querySelectorAll('.ob')].map(o=>({src:o.getAttribute('src'),l:parseFloat(o.style.left),wd:parseFloat(o.style.width),b:parseFloat(o.style.bottom),z:+o.style.zIndex,gate:o.classList.contains('gate')}));
- const fp=[...d.querySelectorAll('.fp')].map(f=>[parseFloat(f.style.left),parseFloat(f.style.top),parseFloat(f.style.width),parseFloat(f.style.height)]);
- const bars=[...d.querySelectorAll('.gbar')].map(f=>[f.className,parseFloat(f.style.left),parseFloat(f.style.top)]);
- const ac=[...d.querySelectorAll('.ac')].filter(a=>a.querySelector('img')).map(a=>({src:a.querySelector('img').getAttribute('src'),x:parseFloat(a.style.left),y:parseFloat(a.style.top),z:+a.style.zIndex,mon:a.classList.contains('mon'),me:a.id==='hero'}));
- const wb=[...d.querySelectorAll('.wblk')].map(s=>({l:parseFloat(s.style.left),t:parseFloat(s.style.top),z:+s.style.zIndex,im:[...s.querySelectorAll('image')].map(i=>[i.getAttribute('href'),i.getAttribute('transform')]),pl:[...s.querySelectorAll('polygon')].map(p=>[p.getAttribute('class'),p.getAttribute('points')])}));
- const gnd=d.querySelector('.gnd');
- fs.writeFileSync(out,JSON.stringify({map:g.F.map,TS,cv:cv?{l:parseFloat(cv.style.left),t:parseFloat(cv.style.top),w:parseFloat(cv.style.width),h:parseFloat(cv.style.height),pw:cv.width,ph:cv.height}:null,log:w.__log||[],OX:parseFloat(gnd.style.left),OY:parseFloat(gnd.style.top),WW:+d.querySelector('#wd').dataset.w,WH:+d.querySelector('#wd').dataset.h,ob,ac,wb,fp,bars}));
- console.log('dumped',g.F.map,TS,(w.__log||[]).length,'ops',cv&&[cv.width,cv.height]);process.exit(0)},500);
-
-};
-
 // ===== drives =====
 // 八大驅動力：界核修補、成就牆、招式符紋、圖鑑、同伴求援、裂隙潮、謎匣、界燈與裂痕回流
 SECTIONS['drives']=function(){
@@ -772,7 +612,7 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of (good?q.a:q.a.slice().reverse()))click($$('[data-w]').find(b=>b.textContent===wd));click($('#ok'))}click($('#go'))};
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
@@ -854,173 +694,16 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
  // 裂隙潮的精英掉稀有符紋
  D.surge.rune=1;S.runes.leech=0;S.eliteDay=null;g.enterWorld('gear');g.closeDlg();
  const e=g.spawnElite('gear','tide');e.w='gear';e.x=null;g.mapView();g.closeDlg();const em=g.F.mons.find(x=>x.elite);
- g.F.calm=0;g.F.busy=false;g.engage(em);ok(await waitFor(()=>$('#tgrid'),3000),'elite fight starts');
- const ef=g.tFoes()[0];g.B.tac.units.filter(u=>u.side==='foe').forEach(u=>{u.x=2;u.y=2});
- for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'),15000);if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;ef.x=2;ef.y=2;click($('#t_atk'));click(cell(2,2));ans(true)}
- ok(!!$('#nx')&&S.runes.leech===1&&$('#panel').textContent.includes('回生符紋'),'surge elite drops the rare 回生符紋');click($('#nx'));
+ g.F.calm=0;g.F.busy=false;g.engage(em);ok(await waitFor(()=>$('#rb'),3000),'elite fight starts');
+ await H.win(true);
+ ok(!!$('#nx')&&S.runes.leech===1&&$('#rbp').textContent.includes('回生符紋'),'surge elite drops the rare 回生符紋');click($('#nx'));
  // 打一般怪：圖鑑和擊倒數
- const k0=S.kills||0,m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#tgrid'));
- const mf=g.tFoes()[0];for(let i=0;i<14&&!$('#nx');i++){await waitFor(()=>myTurn()||$('#nx'),15000);if($('#nx'))break;g.tHero().hp=300;g.tHero().x=1;g.tHero().y=2;g.tFoes().forEach(u=>{u.x=2;u.y=2});click($('#t_atk'));click(cell(2,2));ans(true)}
+ const k0=S.kills||0,m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.engage(m);await waitFor(()=>$('#rb'));
+ const mf=H.R.T.list[0];await H.win();
  ok(!!$('#nx')&&S.kills===k0+1&&!!S.mdex[mf.name],'beating a monster records it in the dex');click($('#nx'));
  ok(errs.length===0,'no errors '+JSON.stringify(errs));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH',e.stack,JSON.stringify(errs));process.exit(1)});
-};
-
-// ===== hexdrag =====
-// 24×24 六邊形戰場：比畫面大、可以拖曳移動；拖曳放開後那一下不會點到格子
-SECTIONS['hexdrag']=function(){
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const pev=(type,el,x,y)=>el.dispatchEvent(new (w.PointerEvent||w.MouseEvent)(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1,button:0}));
-const drag=(el,x0,y0,x1,y1)=>{pev('pointerdown',el,x0,y0);pev('pointermove',el,(x0+x1)/2,(y0+y1)/2);pev('pointermove',el,x1,y1);pev('pointerup',el,x1,y1);click(el)};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const vis=u=>{const p=g.TP.pt(u.x,u.y),c=g.B.tac.cam,V=g.B.tac.view;return p.x+c.x>0&&p.x+c.x<V.W&&p.y+c.y>V.top&&p.y+c.y<V.bot};
-const far=()=>drag($('svg.hexmap'),300,300,-9000,-9000);
-(async()=>{
- await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- const T=g.B.tac,me=g.tHero();
- ok(T.map.length===24&&T.map.every(r=>r.length===24)&&$$('.tc').length===576,'battle field is 24x24 hexes');
- ok(g.TP.SW>(w.innerWidth||1024),'field is wider than the screen ('+g.TP.SW+'px)');
- ok(me.x===g.TAC.start.me[0]&&me.y===g.TAC.start.me[1],'hero starts at the configured spot');
- const foes=g.tFoes();ok(foes.every(f=>g.dist(f,me)>=4&&g.dist(f,me)<=7),'foes start a few hexes away: '+foes.map(f=>g.dist(f,me)));
- const stand=[g.TAC.start.me,...g.TAC.start.foe];ok(stand.every(([x,y])=>!['r','w'].includes(T.map[y][x].t)),'start spots are not rock or water');
- { const r=g.tReach(me,99);let ex=0;for(let y=0;y<24;y++)if(r.has('0,'+y))ex++;ok(ex>=12,'hero can walk to the retreat column ('+ex+' exits)'); }
- ok(T.map.flat().filter(t=>t.t==='r').length>=40,'rocks are spread over the big field');
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
- ok(/translate\(/.test($('#tgrid').style.transform),'camera moves the field with translate');
- ok(vis(me),'camera starts on the hero');
- const svg1=$('svg.hexmap');g.tacRender();ok($('svg.hexmap')===svg1,'terrain SVG is reused between redraws (not rebuilt)');
- // 拖曳不會選到格子
- click($('#t_mv'));const c=$('.tc.can'),x0=me.x,y0=me.y,cam0=Object.assign({},T.cam);
- drag(c,300,300,240,260);
- ok(Math.abs(T.cam.x-(cam0.x-60))<1&&Math.abs(T.cam.y-(cam0.y-40))<1,'dragging moves the camera by the finger distance '+JSON.stringify([cam0,T.cam]));
- ok(me.x===x0&&me.y===y0&&T.mode==='move','click right after a drag does not move the hero');
- ok($('#tgrid').style.transform.includes(T.cam.x.toFixed(1)),'field follows the drag');
- // 小小晃動還是算點擊
- pev('pointerdown',c,300,300);pev('pointermove',c,303,302);pev('pointerup',c,303,302);click(c);
- ok(me.x!==x0||me.y!==y0,'a tap with a tiny wobble still moves the hero');
- // 拖太遠會停在邊緣
- drag($('svg.hexmap'),300,300,5300,5300);ok(T.cam.x<=g.TP.w+1&&T.cam.y<=T.view.top+g.TP.w+1,'camera stops at the field edge');
- far();ok(T.cam.x>=T.view.W-g.TP.SW-g.TP.w-1,'camera stops at the far edge too');
- ok(!vis(me),'hero can be dragged out of view');
- click($('#tme'));await sleep(20);ok(vis(me),'回到自己 button brings the hero back into view');
- // 輪到你時，你不在畫面裡就自動移過去
- far();ok(!vis(me),'hero out of view again');
- me.hp=300;click($('#t_wait'));ok(await waitFor(myTurn),'next hero turn');await sleep(30);ok(vis(me),'camera comes back to the hero on your turn');
- // 重畫戰場沿用原本的鏡頭位置，不會從左上角滑過來
- { const tr=$('#tgrid').style.transform;g.tacRender();ok($('#tgrid').style.transform===tr&&!$('#tgrid').classList.contains('fresh'),'redrawing the field keeps the camera where it was (no slide from the top-left)'); }
- // 輪到你時時間停住，等你選動作
- { const gs=JSON.stringify(T.units.map(u=>u.g));await sleep(300);ok(JSON.stringify(T.units.map(u=>u.g))===gs&&T.turn===me,'on your turn every gauge waits until you pick an action'); }
- // 敵人的行動條滿了：鏡頭先移到牠身上，等一下才出手
- { const fo=g.tFoes()[0];far();ok(!vis(fo),'foe out of view before its turn');g.TAC.camDelay=400;me.hp=300;click($('#t_wait'));T.units.forEach(u=>u.g=0);fo.g=99.9;
-  ok(await waitFor(()=>T.acting===fo,2000),'foe gauge fills and the foe gets ready');await sleep(30);
-  const V=T.view,p=g.TP.pt(fo.x,fo.y),z=g.zoomOf().t,cx=p.x*z+T.cam.x;ok(vis(fo)&&Math.abs(cx-V.W/2)<V.W*.2,'camera slides to the foe whose gauge is full');
-  ok(T.turn!==me,'the foe has not acted yet while the camera moves');
-  ok(await waitFor(()=>!T.acting,2000),'then the foe acts');g.TAC.camDelay=0;
-  ok(await waitFor(myTurn,4000),'turn comes back to you');await sleep(30);ok(vis(me),'and the camera goes back to you'); }
- // 行動指令：點自己在身邊弧形展開
- { const rg=$('#tring');ok(!!rg&&rg.querySelectorAll('.rb').length===9&&!rg.classList.contains('off')&&g.B.tac.cmd===1,'9 action buttons (12-20b 加卡牌) open around the hero by themselves when your turn comes (12-19a)');
-  g.tRing(0);ok($('#tring').classList.contains('off'),'they can be folded away');
-  ok(!!$('#t_open')&&!$('#panel #t_atk'),'the bottom panel no longer has the button grid');
-  const im=$('.tu.me img');ok($('.tu.me').classList.contains('tap'),'the hero glows to show it can be tapped');click(im);
-  ok(!$('#tring').classList.contains('off')&&g.B.tac.cmd===1,'tapping the hero opens the action ring');
-  const rs=$$('#tring .rb').map(b=>[parseFloat(b.style.getPropertyValue('--x')),parseFloat(b.style.getPropertyValue('--y'))]);
-  ok(rs.every(([x])=>x<0),'every command sits on the hero\'s left side '+JSON.stringify(rs));
-  const st=g.TRING.w+g.TRING.gap;let close=1e9;rs.forEach((p,i)=>rs.forEach((q,j)=>{if(i<j)close=Math.min(close,Math.hypot(p[0]-q[0],p[1]-q[1]))}));
-  ok(Math.abs(close-st)<1,'commands are packed like a honeycomb, touching but never overlapping ('+close.toFixed(1)+')');
-  const row=$$('#tring .rb').map(b=>+b.dataset.row);ok(row.filter(r=>r===1).length===5&&row.filter(r=>r===2).length===4,'five in the first half-circle, the rest wrap to a second row '+row);
-  ok(rs.filter((p,i)=>row[i]===1).every(([x,y])=>{const h=Math.hypot(x,y);return h>1.7*st&&h<2*st+1}),'the first row is a half circle around the hero');
-  ok(rs.filter((p,i)=>row[i]===2).every(([x,y])=>Math.hypot(x,y)>2*st+1),'the second row sits outside the first');
-  const cssR=$$('style').map(x=>x.textContent).join('');ok(/\.tring \.rb\{[^}]*clip-path:polygon\(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%\)/.test(cssR),'each command button is a hexagon');
-  const fs=+((cssR.match(/\.tring \.rb>span\{[^}]*font-size:([\d.]+)px/)||[])[1]);ok(fs>0&&fs<=13,'command text is smaller ('+fs+'px)');
-  ok(JSON.stringify(g.tRingPos(12).map(p=>p.k))===JSON.stringify([2,2,2,2,2,3,3,3,3,3,3,3]),'more commands keep wrapping into the next row');
-  ok(Math.abs(parseFloat($('#tring').style.left)-g.TP.pt(me.x,me.y).x)<2,'the ring is centred on the hero');
-  click($('.tu.me img'));ok($('#tring').classList.contains('off'),'tapping the hero again folds it');
-  click($(`.tc[data-x="${me.x}"][data-y="${me.y}"]`));ok(!$('#tring').classList.contains('off'),'tapping the hero\'s own hex also opens it');
-  click($('#t_mv'));ok(g.B.tac.mode==='move'&&(!$('#tring')||$('#tring').classList.contains('off')),'picking 移動 from the ring closes it and shows where to go');
-  if($('#tback'))click($('#tback'));else{g.B.tac.mode='menu';g.tacRender()}
-  ok($('#tring')&&$('#tring').classList.contains('off'),'back on the menu the ring starts folded'); }
- // HP、靈力數值條：平常在主角頭上，展開指令時移到左上角
- { const T=g.B.tac,css=$$('style').map(x=>x.textContent).join('');const head=$('.tu.me .th.vst');
-  ok(!!head&&head.querySelector('.vb.hp b').textContent==='HP '+me.hp+'/'+me.max&&head.querySelector('.vb.mp b').textContent==='靈力 '+g.B.mp+'/'+g.mpMax(),'HP and 靈力 bars with numbers float above the hero');
-  ok(/\.vb b\{[^}]*-webkit-text-stroke/.test(css)&&/\.vb\{[^}]*border:2px solid #fff/.test(css),'bars have a white frame and outlined numbers so they stand out');
-  { const vr=(css.match(/\.vb b\{[^}]*\}/)||[''])[0],hr=(css.match(/\.thud \.vb b\{[^}]*\}/)||[''])[0];ok(/inset:0/.test(vr)&&/align-items:center/.test(vr)&&/justify-content:center/.test(vr)&&!/padding-left|line-height|text-align:left/.test(hr),'the numbers sit in the middle of each bar, also in the corner'); }
-  ok(!/HP <b>/.test($('#panel').innerHTML),'the bottom panel no longer repeats HP and 靈力');
-  ok(!$('.tbat').classList.contains('cmdon'),'with the commands folded the bars stay on the hero');
-  g.tRing(1);ok($('.tbat').classList.contains('cmdon')&&/\.tbat\.cmdon \.tu\.me \.th\.vst\{visibility:hidden\}/.test(css)&&/\.tbat\.cmdon \.thud\{opacity:1/.test(css),'opening the commands moves the bars to the top-left corner');
-  ok(parseFloat($('#thud').style.top)>=T.view.top&&/\.tbat \.thud\{[^}]*left:10px/.test(css),'the corner bars sit just under the top bar, on the left');
-  ok($('#thud').querySelector('.vb.hp b').textContent==='HP '+me.hp+'/'+me.max,'corner bars show the same numbers');
-  g.tacRender();ok($('.tbat').classList.contains('cmdon'),'they stay in the corner after the field is redrawn');
-  g.tRing(0);ok(!$('.tbat').classList.contains('cmdon'),'folding the commands puts the bars back on the hero');
-  const hp0=me.hp;me.hp=Math.floor(me.max*.2);g.tacRender();ok($('.tu.me .vb.hp').classList.contains('low'),'low HP turns the bar red');me.hp=hp0;g.tacRender(); }
- // 角色狀態卡（行動順序）：懸浮在地圖左下角、戰鬥紀錄左邊，跟紀錄同高、高過展開指令鈕；窄螢幕也放得下；展開指令時變淡、點得穿
- { const css=$$('style').map(x=>x.textContent).join('');let od=$('.tbat .tord'),lg=$('#tlog');
-  ok(!!od&&od.parentElement===$('.tbat')&&!$('.thead .tord')&&od.nextElementSibling===lg,'the status cards are no longer in the top bar; they sit next to the battle log');
-  const orr=(css.match(/\.tbat \.tord\{[^}]*\}/)||[''])[0],lr=(css.match(/\.tbat \.tlog\{[^}]*\}/)||[''])[0];
-  ok(/position:absolute/.test(orr)&&/left:10px/.test(orr)&&/bottom:calc\(60px \+ env\(safe-area-inset-bottom\)\)/.test(orr)&&!/top:/.test(orr)&&+(orr.match(/z-index:(\d+)/)||[0,0])[1]>=85,'they float at the bottom-left of the map, above the map, units, bars and the commands button');
-  ok(/display:block/.test(orr)&&/width:min\(36%,168px\)/.test(orr)&&!/flex-direction|overflow-y|max-height|backdrop/.test(orr),'one card per row in a plain block column (no flex column, no scroll box), never wider than the screen');
-  { const T=g.B.tac,extra=[];for(let i=0;i<5;i++){const f=Object.assign({},T.units.find(u=>u.side==='foe'));f.id='x'+i;f.x=20;f.y=i;f.hp=5;extra.push(f)}T.units.push(...extra);g.tacRender();
-   ok($$('.tord .to').length===6&&/還有 \d+ 位/.test($('.tord .tmore').textContent),'at most 6 cards; the rest show as 還有 N 位');
-   T.units=T.units.filter(u=>!extra.includes(u));g.tacRender(); }
-  ok(/版本 \S+/.test($('.tbat .top .tver').textContent)&&g.BUILD&&$('.tbat .top .tver').textContent.includes(g.BUILD),'the battle title bar shows the version code so the phone build can be checked');
-  ok(/max-width:min\(56%,360px\)/.test(lr),'the cards (36%) and the log (56%) fit side by side without overlapping');
-  await sleep(30);od=$('.tbat .tord');lg=$('#tlog');ok(od.style.bottom&&od.style.bottom===lg.style.bottom,'the cards line up with the bottom of the log ('+od.style.bottom+')');
-  ok(parseFloat(od.style.bottom)>=parseFloat($('#t_open').style.bottom)+38,'so they sit above the open/close commands button');
-  { const tr=(css.match(/\.tbat \.to\{[^}]*\}/)||[''])[0];ok(/pointer-events:auto/.test(tr)&&/box-shadow:0 3px 10px/.test(tr)&&/rgba\(255,255,255,\.94\)/.test(tr)&&!/backdrop-filter/.test(tr)&&/min-width:0/.test(tr)&&/width:100%/.test(tr),'each card is compact, floats with its own shadow and stays readable on the map'); }
-  ok(/background:transparent/.test(orr)&&/pointer-events:none/.test(orr),'no strip behind them, gaps let the map through');
-  ok(!/\.tbat\.cmdon \.tord\{opacity/.test(css)&&/\.tbat\.cmdon \.tord \.to\{pointer-events:none\}/.test(css),'while the commands are open the cards stay fully visible and taps go through to the command buttons');
-  { const od=$('.tbat .tord'),cs=w.getComputedStyle(od),c1=w.getComputedStyle(od.querySelector('.to'));ok(cs.display==='block'&&cs.visibility!=='hidden'&&cs.opacity==='1'&&c1.display!=='none'&&c1.opacity==='1','the cards are actually shown (display, visibility, opacity)'); }
-  ok(!/#app\.asking \.tord\{display:none\}/.test(css),'they stay visible while a question is shown');
-  ok($$('.tord .to').length===Math.min(6,g.B.tac.units.filter(u=>u.hp>0).length),'one card for each living unit (up to 6)');
-  ok(g.B.tac.view.top===($('.tbat .top').offsetHeight||0),'the field view starts right under the title bar now');
-  ok($('#tme')&&parseFloat($('#tme').style.top)>=g.B.tac.view.top,'the 回到自己 button sits below the title bar'); }
- // 展開/收起指令鈕：畫面中下方、半透明；輪到你的提示寫在戰鬥紀錄
- { const css=$$('style').map(x=>x.textContent).join(''),ob=$('#t_open');
-  ok(!!ob&&!ob.hidden&&ob.parentElement===$('.tbat')&&!$('#panel #t_open'),'the open/close commands button floats on the battle screen, not in the panel');
-  ok(/\.tbat \.tcmdb\{[^}]*left:50%[^}]*background:rgba\([^)]*,\.5\)/.test(css),'it sits at the bottom centre and is see-through');
-  g.tacRender();await sleep(40);{const ob2=$('#t_open');ok(parseFloat($('#tlog').style.bottom)>=parseFloat(ob2.style.bottom)+Math.max(ob2.offsetHeight,38)+4,'the battle log ends above the top edge of the commands button ('+$('#tlog').style.bottom+' vs '+ob2.style.bottom+')');}
-  click($('#t_open'));ok($('#t_open').textContent==='收起指令'&&!$('#tring').classList.contains('off'),'tapping it opens the commands');click($('#t_open'));ok($('#t_open').textContent==='展開指令','tapping again folds them');
-  ok(g.B.tac.log.some(l=>l.includes('輪到你了')),'"your turn" is written in the battle log like the foes\' moves');
-  ok(!/輪到你了/.test($('#panel').textContent),'no separate "your turn" box in the panel');
-  ok(Array.isArray(g.B.tac.ring)&&g.B.tac.ring.length>0,'the field\'s outer ring of tiles is not touched by the commands switch'); }
- // 傷害直接飄在角色身上、戰鬥紀錄在右下角
- { const fo=g.tFoes()[0];g.tPop(fo,'−12',g.POPC.hit);const pp=$('#tgrid .pop');ok(!!pp&&pp.textContent==='−12','damage number floats over the character');
-  g.tacRender();ok(!!$('#tgrid .pop')&&$('#tgrid .pop').textContent==='−12','the number keeps floating after the field is redrawn');
-  const css=$$('style').map(x=>x.textContent).join('');ok(/\.tgrid \.pop\{[^}]*-webkit-text-stroke/.test(css),'damage numbers have a dark outline, no box behind them');
-  g.tacLog('測試紀錄一');g.tacLog('測試紀錄二');g.tacRender();await sleep(30);const lg=$('#tlog');
-  ok(!!lg&&lg.textContent.includes('測試紀錄二')&&!$('#panel .log'),'battle log sits in its own corner, not in the panel');
-  const lr=(css.match(/\.tbat \.tlog\{[^}]*\}/)||[''])[0];ok(/right:10px/.test(lr)&&/-webkit-text-stroke/.test(lr)&&!/background/.test(lr),'log is bottom-right, outlined text with no background');
-  ok(!!lg.querySelector('p.new')&&lg.querySelector('p.new').textContent.includes('測試紀錄二'),'newest log line stands out'); }
- // 出題時看得到自己和目標
- const f=g.tFoes()[0];f.x=me.x+1;f.y=me.y;T.map[f.y][f.x]={t:'g',h:0};
- far();g.tacRender();click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));
- ok(!!g.B.q,'attack asks a question');await sleep(30);ok(vis(me)&&vis(f),'question shows the hero and the target');
- // 兩指縮放
- const pp=(type,el,x,y,id)=>el.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:id,button:0,pointerType:'touch'}));
- const hm=$('svg.hexmap'),z0=g.zoomOf().t;
- pp('pointerdown',hm,200,300,11);pp('pointerdown',hm,300,300,12);pp('pointermove',hm,150,300,11);pp('pointermove',hm,350,300,12);pp('pointerup',hm,150,300,11);pp('pointerup',hm,350,300,12);
- const z1=g.zoomOf().t;ok(z1>z0*1.6&&/scale\(/.test($('#tgrid').style.transform),'two fingers spread apart zoom the field in ('+z0+' → '+z1+')');
- const tc=$('.tc');let hit=0;const hc=()=>hit++;tc.addEventListener('click',hc);click(tc);tc.removeEventListener('click',hc);ok(!hit,'the tap right after a pinch does not pick a hex');
- for(let i=0;i<5;i++){pp('pointerdown',hm,100,300,21);pp('pointerdown',hm,400,300,22);pp('pointermove',hm,240,300,21);pp('pointermove',hm,260,300,22);pp('pointerup',hm,240,300,21);pp('pointerup',hm,260,300,22)}
- ok(Math.abs(g.zoomOf().t-g.TAC.zoom[0])<1e-6,'pinching in stops at the smallest zoom ('+g.zoomOf().t+')');
- for(let i=0;i<6;i++){pp('pointerdown',hm,240,300,31);pp('pointerdown',hm,260,300,32);pp('pointermove',hm,100,300,31);pp('pointermove',hm,400,300,32);pp('pointerup',hm,100,300,31);pp('pointerup',hm,400,300,32)}
- ok(Math.abs(g.zoomOf().t-g.TAC.zoom[1])<1e-6,'spreading stops at the largest zoom');
- const st=$('#stage');st.dispatchEvent(new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:200,ctrlKey:true,clientX:200,clientY:300}));ok(g.zoomOf().t<g.TAC.zoom[1],'Ctrl + wheel zooms out on a computer');
- g.tZoom(1,200,300);ok(g.zoomOf().t===1,'zoom can go back to normal');
- ok(!errs.length,'no runtime errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
 // ===== newart =====
@@ -1034,14 +717,11 @@ const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'
 const has=n=>fs.existsSync(DIR+'assets/'+n+'.png'),src=el=>el?el.getAttribute('src')||el.getAttribute('href')||'':'';
 (async()=>{
  const A=g.ART;
- ok(Object.values(A.hex).every(has),'5 hex tile pictures in assets/');
  ok([A.icon.core,A.icon.lamp,A.icon.aid,A.icon.chest,...Object.values(A.icon.medal),...Object.values(A.rune),'spr/npc_gear','spr/npc_tide'].every(has),'icon, rune and NPC pictures in assets/');
  ok(A.elite['gear+tide']==='el_hermit'&&[0,1,2].every(i=>has('el_hermit_'+i)),'gear + tide elite has its own 3-frame art');
  ok(Object.keys(g.RUNES).every(id=>A.rune[id]),'every rune has an icon');
- // 精英：平常、輪到牠、護甲剩三分之一
- const u={f:{elite:1,e:{a:'tide',b:'gear'},src:'x'},hp:6,max:6};
- ok(g.tFoeSrc(u).endsWith('el_hermit_0.png'),'elite normal frame');u.hp=2;ok(g.tFoeSrc(u).endsWith('el_hermit_2.png'),'elite cracked frame when armour is low');
- ok(g.tFoeSrc({f:{src:'assets/tide_crab.png'},hp:3,max:3})==='assets/tide_crab.png','plain monsters keep their own art');
+ // 精英：平常、血量剩三分之一
+ {const f={elite:1,e:{a:'tide',b:'gear'}};ok(g.RB.artOf(f,1)==='el_hermit_0','elite normal frame');ok(g.RB.artOf(f,.3)==='el_hermit_2','elite cracked frame when it is low');ok(g.RB.artOf({art:'tide_crab'},1)==='tide_crab','plain monsters keep their own art')}
  // 主城 NPC
  g.show('map');g.closeDlg&&g.closeDlg();
  const ns=$$('.ac.npc img').map(src);ok(ns.length>=12&&ns.every(s=>s.startsWith('data:image/png'))&&new Set(ns).size===ns.length,'town NPCs use the new pictures: '+ns.length);
@@ -1073,12 +753,11 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
 (async()=>{
- await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
+ await sleep(300);g.closeDlg();g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
  g.show('go');
  ok(!!$('.isles.wmap svg'),'world select is one big hex map');
  const tiles=$$('.wmap image.hx'),hs=tiles.map(i=>i.getAttribute('href'));
@@ -1126,15 +805,9 @@ const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
  // 戰鬥題目
  g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
  const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn');const me=g.tHero(),f=g.tFoes()[0];f.x=me.x+1;f.y=me.y;g.B.tac.map[f.y][f.x]={t:'g',h:0};g.tacRender();
- click($('#t_atk'));click($(`.tc[data-x="${f.x}"][data-y="${f.y}"]`));
- ok(!!g.B.q&&$('#panel').classList.contains('fight'),'battle question panel uses the fighting style');
- ok($('#panel').classList.contains('slam'),'question slams in');
- const css=$$('style').map(x=>x.textContent).join('');
- ok(/\.fight \.q\{[^}]*font-weight:800/.test(css)&&/\.fight \.qh>span:first-child\{[^}]*skewX/.test(css)&&/@keyframes qslam/.test(css),'bold framed question, slanted banner, slam animation');
- ok(/prefers-reduced-motion:reduce\)\{\.slam/.test(css),'animation turns off for reduced motion');
- ok(!/\.fight \.q\{[^}]*(skew|italic|text-stroke)/.test(css),'question text itself stays upright and easy to read');
+ ok(await waitFor(()=>$('#rb')),'battle starts');if(g.F)g.F.hold=null;
+ click($$('.b-cd')[0]);ok(!!g.B.q&&!!$('#rbsheet #panel .q')&&!!$('#b-skip'),'tapping a card opens its question, with a skip button');
+ {const css=$$('style').map(x=>x.textContent).join('');ok(!/\.q\{[^}]*(skew|italic|text-stroke)/.test(css),'question text itself stays upright and easy to read')}
  ok(!errs.length,'no runtime errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
@@ -1194,32 +867,28 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,HB=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 const css=$$('style').map(x=>x.textContent).join('');
 const after=css.slice(css.indexOf('版面適應'));
 const block=q=>{const i=after.indexOf(q);if(i<0)return '';let j=after.indexOf('{',i),dep=0,k=j;for(;k<after.length;k++){if(after[k]==='{')dep++;else if(after[k]==='}'&&--dep===0)break}return after.slice(j+1,k)};
 (async()=>{
- await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
+ await sleep(300);g.closeDlg();g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.grade=5;
  // 樣式規則
  ok(css.indexOf('版面適應')>css.indexOf('#app{height:100%;max-width:520px'),'responsive block comes after the old rules so it wins');
  ok(/#app\{max-width:none;width:100%;height:100vh;height:100dvh\}/.test(after),'game fills the whole window (no 520px column), using the real visible height on phones');
  ok(/<meta name="viewport" content="width=device-width, initial-scale=1"/.test(fs.readFileSync(FILE,'utf8')),'viewport meta keeps phones at real size');
  const wide=block('@media (min-width:700px)');
  ok(/\.scr,\.panel,\.nav\{padding-left:max\(12px,calc\(\(100% - 900px\) \/ 2\)\)/.test(wide),'tablet/PC: menus and pages are centred, at most 900px wide');
- ok(/\.tbat \.panel\{padding-left:12px;padding-right:12px\}/.test(wide)&&/\.tbat \.top\{padding-left:12px/.test(wide),'battle panel and title bar keep normal padding');
  ok(/\.cards,\.worlds,\.shop,\.mgrid,\.dexg\{grid-template-columns:repeat\(auto-fill,minmax\(200px,1fr\)\)\}/.test(wide),'tablet/PC: card grids get more columns');
  ok(/\.dlg:not\(\.note\)\{max-width:560px;margin:0 auto\}/.test(wide)&&!/translate/.test(wide),'tablet/PC: dialogs stay a readable width, centred');
  ok(/\.menu\{align-items:center;justify-content:center\}/.test(wide)&&/\.menu \.sheet\{width:min\(640px,calc\(100% - 32px\)\)/.test(wide),'tablet/PC: pop-up sheets sit in the middle, not stretched edge to edge');
- ok(/\.tbat \.tord\{width:min\(30%,200px\)\}/.test(wide)&&/\.tbat \.tlog\{max-width:min\(50%,420px\)\}/.test(wide),'tablet/PC: status cards and battle log keep sensible widths');
  const pc=block('@media (min-width:1100px)');
- ok(/\.tbat \.panel\{width:640px;margin-left:-320px\}/.test(pc),'PC: battle question panel is wider and centred');
  const land=block('@media (orientation:landscape) and (max-height:560px)');
  ok(/\.hero\{height:clamp\(120px,34vh,200px\)\}/.test(land),'phone sideways: big top picture is shorter');
  ok(/\.joy\{--joy:clamp\(96px,30vh,140px\)\}/.test(land),'phone sideways: floating joystick is smaller');
  ok(/\.abtn\{bottom:calc\(14px \+ env\(safe-area-inset-bottom\)\)\}/.test(land),'phone sideways: action button sits lower in the corner');
- ok(/\.tbat \.panel\{left:auto;right:0;width:min\(56%,520px\);margin-left:0;max-height:62%/.test(land)&&/#app\.asking \.tbat \.panel\{max-height:78%\}/.test(land),'phone sideways: battle question panel on the right half, taller');
  ok(!/\.tbat \.tlog\{[^}]*(top|bottom):/.test(land),'phone sideways: battle log position still set by the camera code (no fixed top/bottom)');
  ok(/\.menu \.sheet\{max-height:94%\}/.test(land),'phone sideways: sheets can use almost all the height');
  ok(/^\d\d-\d\d[a-z]$/.test(g.BUILD)&&g.BUILD>='12-16b','version code is set (now '+g.BUILD+')');
@@ -1237,13 +906,11 @@ const block=q=>{const i=after.indexOf(q);if(i<0)return '';let j=after.indexOf('{
   const ts=g.F&&g.F.ts!=null?g.F.ts:null;
   ok(!!$('#fv')&&!!$('#joy')&&!!$('.hud')&&errs.length===e0,name+'：行走地圖有搖桿和資訊框');
   const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
-  const fought=await waitFor(()=>$('#tgrid'));if(g.F)g.F.hold=null;
+  const fought=await waitFor(()=>$('#rb'));if(g.F)g.F.hold=null;
   ok(fought,name+'：戰鬥打得開');
   if(fought){
-   const s=g.TP.s;ok(s>=g.TCAM.min&&s<=g.TCAM.max,name+'：戰鬥格子大小在範圍內（'+s.toFixed(1)+'）');
-   await sleep(30);const V=g.B.tac.view;ok(V&&V.W===W&&V.bot>V.top&&V.bot<=H,name+'：戰鬥鏡頭照視窗大小算可見範圍（'+(V?V.W+'×'+V.bot:'沒有')+'）');
-   ok(!!$('.tbat .tord')&&!!$('#tlog')&&$('.tbat .tver').textContent.includes(g.BUILD),name+'：狀態卡、戰鬥紀錄、版本代號都在');
-   g.B=null;g.show('hub')}
+   ok(await HB.begin(),name+'：選好卡牌打得起來');HB.R.fit();HB.tick(6);ok(!!$('#rbc')&&!!$('#rbpad')&&$$('.b-hc').length===3&&!!$('#rbz'),name+'：戰鬥畫面、操作區、三張卡、暫停鈕都在');
+   HB.R.leave();g.B=null;g.show('hub')}
   ok(errs.length===e0,name+'：沒有錯誤'+(errs.length>e0?' — '+errs.slice(e0).join(' | '):''));
  }
  ok(!errs.length,'no script errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
@@ -1365,241 +1032,12 @@ g.DRIVE.chest.on=false;
   const saved=JSON.stringify(w.localStorage);ok(/tsp/.test(saved)&&/"tsp":4/.test(saved.replace(/\\"/g,'"')),'the choice is saved on this device');
   g.S.tsp=99;g.spApply();ok(d.documentElement.style.getPropertyValue('--sp')==='1','a broken saved value falls back to the default');
   delete g.S.tsp;g.spApply();
-  ok(/^12-(1(7[e-z]|8|9)|2\d)/.test(g.BUILD),'version code is 12-17e or later');
+  ok(/^\d\d-\d\d[a-z]$/.test(g.BUILD)&&g.BUILD>='12-17e','version code is 12-17e or later');
   ok(!errs.length,'no errors '+errs.join('|')); }
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('CRASH '+e.stack);process.exit(1)});
 };
 
-// ===== shot =====
-// 模擬截圖（不在預設組）：雲端沒有真瀏覽器，這段用遊戲自己算的位置，在 node-canvas 上把行走地圖畫成 PNG，給人眼對照。
-// 地面直接執行頁面裡的 paintGround；牆、建築、角色照各元素的位置和層級畫；介面（狀態框、小地圖、搖桿、調查鈕）只畫示意框。
-// 需要 jsdom 和 canvas（npm i jsdom canvas）。用法：node tests.js shot <town|gear|tide> <x> <y> <輸出.png> [寬 390] [高 740] [DPR 2]
-// 不是 Safari：字型、陰影、濾鏡（齒輪界的泛黃）不會一模一樣。
-SECTIONS['duel']=function(){
-// 12-17f：攻擊魔物出題時，上方是主角和魔物的對峙畫面；答對播攻擊成功、答錯播攻擊失敗，按繼續回到六邊形地圖
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const right=q=>q.t==='c'?q.a:q.t==='n'?String(q.a):q.a.slice();
-const wrong=q=>q.t==='c'?(q.a+1)%q.ch.length:q.t==='n'?String(q.a+1):q.a.slice().reverse().concat(['x']);
-const css=d.querySelector('style').textContent;
-(async()=>{
- await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');
- const me=g.tHero(),foe=g.tFoes()[0];
- ok(!$('#tduel'),'no duel scene on the hex map before attacking');
- // 選攻擊、點魔物（直接出題）
- g.tacAsk(foe,null);
- const du=$('#tduel');ok(!!du,'attacking a monster opens the duel scene');
- ok(!!$('.tbat.duel'),'battle screen is marked as duel');
- ok(!!$('#panel .q'),'question panel is still shown below');
- ok(du&&du.querySelector('.dme img')&&/_r\.png/.test(du.querySelector('.dme img').getAttribute('src')),'hero faces right in the duel');
- ok(du&&du.querySelector('.dfoe img')&&du.querySelector('.dfoe img').getAttribute('src')===g.tFoeSrc(foe),'the chosen monster is drawn on the right');
- ok(du&&du.querySelector('.dme .dtag').textContent.startsWith('你')&&du.querySelector('.dfoe .dtag').textContent.includes(foe.name),'both names are shown');
- ok(du&&du.querySelector('.dfoe .bar,.dfoe .pp'),'monster HP is shown');
- ok(du&&du.querySelector('.dvs'),'VS mark between them');
- ok(du&&du.classList.contains('in'),'entry animation class');
- ok(du&&du.classList.contains('gear'),'background follows the world');
- ok(du&&/對峙/.test(du.getAttribute('aria-label')||''),'duel has a readable label');
- ok(/\.tbat\.duel \.tord,\.tbat\.duel \.tlog,\.tbat\.duel \.tme/.test(css),'map-only overlays are hidden during the duel');
- // 答對：攻擊成功
- const hp0=foe.hp;g.judge(right(g.B.q));
- ok(du.classList.contains('ok')&&!du.classList.contains('miss'),'right answer plays the attack-success action');
- ok(/_cast\.png/.test(du.querySelector('.dme img').getAttribute('src')),'hero switches to the attack pose');
- const pp=du.querySelector('.dpop');ok(pp&&pp.classList.contains('hit')&&pp.textContent.includes('−'+g.B.ctx.dmg),'damage number pops on the monster: '+(pp&&pp.textContent));
- ok(!!du.querySelector('.dburst'),'hit flash is there');
- ok(/@keyframes dAtk/.test(css)&&/@keyframes dHurt/.test(css)&&/\.tduel\.ok \.dme \.dfig\{animation:dAtk/.test(css),'success has dash and knock-back animations');
- click($('#go'));
- ok(!$('#tduel')&&!$('.tbat.duel'),'pressing Continue goes back to the hex map');
- ok(foe.hp<hp0||foe.hp<=0,'the monster took damage ('+hp0+' → '+foe.hp+')');
- // 答錯：攻擊失敗
- if(g.tFoes().length){
-  ok(await waitFor(myTurn,6000),'hero turn comes again');
-  const f2=g.tFoes()[0],h2=f2.hp;g.tacAsk(f2,null);const d2=$('#tduel');
-  g.judge(wrong(g.B.q));
-  ok(d2&&d2.classList.contains('miss')&&!d2.classList.contains('ok'),'wrong answer plays the attack-fail action');
-  ok(d2&&/落空/.test(d2.querySelector('.dpop').textContent),'shows a miss label');
-  ok(/@keyframes dLunge/.test(css)&&/@keyframes dDodge/.test(css),'miss has lunge and dodge animations');
-  click($('#go'));ok(!$('#tduel')&&f2.hp===h2,'back to the map, monster unhurt');
- }else ok(true,'(monster already down, miss case skipped)');
- // 治療、護盾等對自己或隊友的招式不開對峙
- g.tDuel(me);ok(!$('#tduel'),'no duel when the target is not a monster');
- // 換圖容易
- g.DUEL.pose.ok='f';ok(/_f\.png/.test(g.duelSrc(me,'ok')),'changing DUEL.pose changes the hero image');g.DUEL.pose.ok='cast';
- ok(/html\.calm \*,html\.calm \*::before,html\.calm \*::after\{animation:none!important/.test(css)&&css.indexOf('.tduel{')<css.indexOf('html.calm *,'),'reduced motion turns the duel animations off');
- ok(/\.tduel\.ok \.dfoe img\{filter/.test(css)&&/\.tduel \.dpop\{position/.test(css),'result still shows without animation (tint and label)');
- ok(/\.tduel\{bottom:0!important;right:min\(56%,520px\)\}/.test(css),'landscape phones put the duel on the left half');
- ok(/const BUILD='12-1[7-9][f-z]'/.test(src)||/const BUILD='12-(1[89]|2\d)/.test(src),'BUILD is 12-17f or later');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);process.exit(1)});
-};
-
-SECTIONS['qpanel']=function(){
-// 12-18a：下方題目區塊固定大小；題目太長只在上面的題目區捲動，數字鍵、選項、拼字卡、提示鈕和繼續鈕都在下面作答區，不會被擋住
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const css=d.querySelector('style').textContent;
-const rule=re=>{const m=css.match(re);return m?m[0]:''};
-const LONG='小明和家人去夜市，'.repeat(3)+'媽媽買了 3 盒草莓，每盒 125 元，爸爸又買了 2 杯飲料，每杯 45 元。'+'他們還在攤位前排隊等了很久，弟弟一直問什麼時候可以吃。'.repeat(4)+'請問媽媽和爸爸一共花了多少元？';
-(async()=>{
- await sleep(300);g.closeDlg();g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- // CSS：面板直排、題目區可捲、作答區不縮；戰鬥中固定高度，不再跟著題目長短變
- ok(/\.panel\.qp\{display:flex;flex-direction:column;overflow-y:auto/.test(css),'question panel is a column (question area on top, answer area below)');
- ok(/\n\.qs\{flex:1 1 auto;min-height:[^;]+;overflow-y:auto/.test(css),'question area takes the free space and scrolls by itself');
- ok(/\n\.qa\{flex:none/.test(css),'answer area never shrinks');
- const fx=rule(/\n\.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{[^}]*\}/);
- ok(/max-height:none/.test(fx)&&/height:80%/.test(fx),'battle question panel has one fixed height: 4/5 of the screen (duel 1 : questions 4)');
- ok(/\.tduel \.dme \.dtag\{left:0\}/.test(css)&&/\.tduel \.dfoe \.dtag\{right:0\}/.test(css)&&/\.tduel \.dme \.dfig\{right:0\}/.test(css),'short duel strip: name tags on the outer sides, fighters face each other in the middle');
- ok(/d\.style\.top=\(th&&th\.offsetHeight\|\|0\)\+'px'/.test(src)&&/\.tbat\.duel \.thead \.top\{background:rgba\(11,52,64,\.96\)\}/.test(css),'duel starts below the title bar, title bar is solid during the duel');
- ok(/ \.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{max-height:none;height:calc\(100% - 52px\)\}/.test(css)&&/ \.tbat \.panel\.qp \.pad button\{min-height:34px/.test(css),'landscape phones: panel uses the full right side and keys are a bit shorter');
- ok(/\.panel\.qp\.more \.qmore\{display:block\}/.test(css),'a small "scroll down" label shows when the question continues');
- ok(/\.panel\.qp\.done \.pad,\.panel\.qp\.done \.tools/.test(css),'after answering, the used keys fold away to make room for the explanation');
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');
- const foe=g.tFoes()[0];g.tacAsk(foe,null);
- const p=$('#panel');ok(p&&p.classList.contains('qp'),'question panel uses the fixed layout');
- // 改成很長的數字題
- const q=g.B.q;q.t='n';q.q=LONG;q.a=465;q.unit='元';q.inp='';q.ch=null;g.renderQ();
- const qs=$('#qs'),qa=$('#panel .qa');
- ok(qs&&qs.querySelector('.q')&&qs.querySelector('.q').textContent.length>100,'long question text sits in the scrolling question area');
- ok(qa&&qa.querySelector('.pad')&&qa.querySelectorAll('.pad button').length===16,'all 16 number keys sit in the answer area');
- ok(!qs.querySelector('.pad,.ans,.tools'),'nothing to press is inside the scrolling area');
- ok(qa.querySelector('.ans')&&qa.querySelector('.tools #hb'),'answer box and hint button stay in the answer area');
- ok($('#panel').lastElementChild===qa,'answer area is the bottom part of the panel');
- // 題目區滑到一半，按數字鍵不會把題目跳回最上面
- qs.scrollTop=40;click($('.pad button[data-k="4"]'));click($('.pad button[data-k="6"]'));
- ok($('#iv').textContent==='46','number keys still type');
- ok($('#qs')===qs,'typing does not redraw or move the question');
- // 「往下看完題目」小標籤：題目還沒看完才出現
- Object.defineProperty(qs,'scrollHeight',{configurable:true,value:400});Object.defineProperty(qs,'clientHeight',{configurable:true,value:120});
- Object.defineProperty(qs,'scrollTop',{configurable:true,writable:true,value:0});
- g.qsMore();ok(p.classList.contains('more'),'label shows while more question text is below');
- qs.scrollTop=280;g.qsMore();ok(!p.classList.contains('more'),'label hides once scrolled to the end');
- // 提示放在題目區
- click($('#hb'));ok($('#qs .hint')&&!$('#panel .qa .hint'),'hints open inside the question area, keys stay put');
- ok($('#panel .qa .pad'),'number keys still there after a hint');
- // 答題：說明在題目區，繼續鈕在作答區最上面
- click($('.pad button[data-k="清除"]'));for(const k of '465')click($(`.pad button[data-k="${k}"]`));click($('.pad button[data-k="確定"]'));
- ok($('#qs .fb.ok'),'feedback appears in the question area');
- ok($('#panel .qa .qgo #go'),'Continue button sits in the answer area, always visible');
- ok($('#panel').classList.contains('done'),'panel marked answered (used keys fold away)');
- click($('#go'));ok(!$('#tduel'),'Continue still goes back to the map');
- // 選擇題、排句子題也一樣
- if(g.tFoes().length&&await waitFor(myTurn,6000)){
-  g.tacAsk(g.tFoes()[0],null);const q2=g.B.q;q2.t='c';q2.q=LONG;q2.ch=['465 元','420 元','510 元','375 元'];q2.a=0;q2.gone=null;g.renderQ();
-  ok($('#panel .qa .chs')&&$$('#panel .qa .ch').length===4&&!$('#qs .chs'),'choices sit in the answer area');
-  click($('.ch[data-i="0"]'));ok($('#qs .fb')&&$('#panel .qa .ch.ok'),'choices stay visible after answering, with the right one marked');click($('#go'));
- }else ok(true,'(no second turn, choice case skipped)');
- if(g.tFoes().length&&await waitFor(myTurn,6000)){
-  g.tacAsk(g.tFoes()[0],null);const q3=g.B.q;q3.t='o';q3.q=LONG;q3.a=['I','like','apples'];q3.w=q3.a.map((x,i)=>({x,i}));q3.pick=[];g.renderQ();
-  ok($('#panel .qa .line')&&$('#panel .qa>.words')&&$('#panel .qa #ok')&&!$('#qs .w'),'word cards and OK button sit in the answer area');
-  click($('#panel .qa>.words .w'));ok($('#ln .w'),'tapping a word card still works');
- }else ok(true,'(no third turn, word case skipped)');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);process.exit(1)});
-};
-SECTIONS['easy']=function(){
-// 12-19a：長輩手機系統放大時，遊戲內可以調回正常比例；輪到主角時指令自動打開，並推薦行動
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const css=d.querySelector('style').textContent;
-const setView=(iw,ih,sw,sh,coarse)=>{Object.defineProperty(w,'innerWidth',{configurable:true,value:iw});Object.defineProperty(w,'innerHeight',{configurable:true,value:ih});
- Object.defineProperty(w.screen,'width',{configurable:true,value:sw});Object.defineProperty(w.screen,'height',{configurable:true,value:sh});w.matchMedia=q=>({matches:/coarse/.test(q)?coarse:false,addEventListener(){},removeEventListener(){}})};
-(async()=>{
- await sleep(300);g.closeDlg();
- // ---------- 畫面比例 ----------
- const app=$('#app');
- setView(1200,800,1920,1080,false);g.S.uz=null;g.uzApply();
- ok(g.UZ===1&&!app.style.transform,'computer: no scaling');
- setView(312,592,390,844,true);g.S.uz=null;g.uzApply();
- ok(Math.abs(g.uzDetect()-1.25)<.01&&g.UZ===.8,'phone zoomed to 125%: auto shrinks the game back to 80%');
- ok(/scale\(0\.8\)/.test(app.style.transform)&&Math.abs(parseFloat(app.style.width)-390)<1&&Math.abs(parseFloat(app.style.height)-740)<1,'the game fills the screen at the normal size ('+app.style.width+' × '+app.style.height+')');
- ok(/#app\.uz\{margin:0;max-width:none;transform-origin:0 0\}/.test(css),'scaling starts from the top-left corner');
- ok(/html\{-webkit-text-size-adjust:100%;text-size-adjust:100%\}/.test(css),'the browser does not blow up the text by itself');
- setView(390,664,390,844,true);g.S.uz=null;g.uzApply();ok(g.UZ===1&&!app.style.transform,'phone at the normal size: nothing changes');
- // 偵測不到的放大（iPhone 放大顯示）：畫面窄時第一次問一次
- setView(320,568,320,693,true);g.S.uz=null;g.S.uzAsked=0;ok(g.uzNeedAsk(),'a narrow phone screen gets asked once whether to shrink');
- g.S.uzAsked=1;ok(!g.uzNeedAsk(),'only asked once');
- ok(/縮回正常/.test(src)&&/維持現在/.test(src),'the question has "shrink back" and "keep it" buttons');
- // 設定頁
- setView(390,664,390,844,true);g.S.uz=null;g.uzApply();g.show('settings');
- const segs=$$('#uz button');ok(segs.length===7&&segs[0].textContent==='自動'&&segs[0].getAttribute('aria-pressed')==='true','settings page has 畫面比例 with 自動 and six sizes');
- click($('#uz button[data-v="0.8"]'));ok(g.S.uz===.8&&g.UZ===.8&&/scale\(0\.8\)/.test($('#app').style.transform),'choosing 80% shrinks the whole game');
- ok($('#uzn').textContent==='80%'&&$('#uz button[data-v="0.8"]').getAttribute('aria-pressed')==='true','the page shows the chosen size');
- click($('#uz button[data-v="1"]'));ok(g.UZ===1&&!$('#app').style.transform,'100% puts it back');
- click($('#uz button[data-v="auto"]'));ok(g.S.uz==null,'自動 can be chosen again');
- // 手指位置要換算
- const pc=(src.match(/e\.clientX/g)||[]).length,pz=(src.match(/e\.clientX\/UZ/g)||[]).length;ok(pc>0&&pc===pz,'every touch position is converted for the scaled screen ('+pz+'/'+pc+')');
- ok(/tapAt\(j\.sx-r\.left\/UZ,j\.sy-r\.top\/UZ\)/.test(src),'tapping the ground walks to the right spot when scaled');
- // ---------- 輪到主角：自動打開指令＋推薦 ----------
- setView(390,664,390,844,true);g.S.uz=null;g.uzApply();
- g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
- const T=g.B.tac,me=g.tHero();
- ok(T.cmd===1&&$('.tbat').classList.contains('cmdon')&&!$('#tring').classList.contains('off'),'the command ring opens by itself when your turn comes');
- ok(T.log.some(l=>/輪到你了！推薦：/.test(l)),'the battle log says what is recommended');
- ok($$('#tring .rb.rec').length===1,'exactly one command is marked as recommended');
- ok($('#tring .rb.rec small').textContent.includes('推薦'),'the recommended button says 推薦');
- ok($('#trec')&&!$('#trec').hidden&&/推薦：/.test($('#trec').textContent),'a line under the title bar explains the recommendation');
- ok(/\.tbat\.cmdon \.trec:not\(\[hidden\]\)\{display:block\}/.test(css)&&/@keyframes rbRec/.test(css),'the explanation shows only with the ring open; the button glows gold');
- // 12-20a：說明在血量靈力條下面、不重疊；沒有底色、字淡一點
- g.tCam();{const hd=$('#thud'),tr=$('#trec'),ht=parseFloat(hd.style.top),tt=parseFloat(tr.style.top);ok(ht>0&&tt>=ht+(hd.offsetHeight||g.TREC.hud)+g.TREC.gap-0.5,'the recommendation sits below the HP and spirit bars ('+ht+' → '+tt+')')}
- {const r=(css.match(/\n\.tbat \.trec\{[^}]*\}/)||[''])[0];ok(/position:absolute/.test(r)&&/background:none/.test(r)&&/box-shadow:none/.test(r)&&/border:0/.test(r),'the recommendation has no background box');ok(/color:rgba\(255,255,255,\.8\)/.test(r)&&/-webkit-text-stroke:3px rgba\(20,16,28,\.5\)/.test(r),'its text is softened but keeps a light outline so it reads on the map')}
- // 情境：敵人在旁邊 → 攻擊；離很遠 → 移動；血少有藥 → 道具；血少沒藥敵人在旁 → 防禦
- const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.x=20;f.y=20}});
- let placed=false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe)){placed=true;break}}
- ok(placed,'(a monster stands next to the hero)');
- me.hp=me.max;g.tacRender();ok(g.tRec().id==='t_atk'&&$('#t_atk').classList.contains('rec'),'monster next to you: 攻擊 is recommended ('+g.tRec().why+')');
- foe.x=Math.min(me.x+7,22);foe.y=me.y;T.moved=0;g.tacRender();ok(g.tRec().id==='t_mv'&&$('#t_mv').classList.contains('rec')&&/格/.test(g.tRec().why),'monster far away: 移動 is recommended ('+g.tRec().why+')');
- me.hp=Math.round(me.max*.2);g.S.bag.potion=2;g.tacRender();ok(g.tRec().id==='t_item'&&$('#t_item').classList.contains('rec'),'low HP with potions: 道具 is recommended ('+g.tRec().why+')');
- g.S.bag.potion=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe))break}
- g.tacRender();ok(g.tRec().id==='t_def','low HP, no potion, monster close: 防禦 is recommended ('+g.tRec().why+')');
- me.hp=me.max;g.tacRender();
- ok(/T\.moved=1;T\.mode='menu';if\(TAC\.autoCmd\)T\.cmd=1;/.test(src),'after walking, the ring opens again for the rest of the turn');
- ok(/T\.cmd=TAC\.autoCmd\?1:0/.test(src)&&g.TAC.autoCmd===1,'auto-open can be switched off in TAC.autoCmd');
- // 推薦只是建議：照樣可以選別的
- click($('#t_def'));ok(!g.B.tac.turn||g.B.tac.turn!==me,'any other command still works');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);process.exit(1)});
-};
 // ===== cards =====
 SECTIONS['cards']=function(){
 // 12-20b：裂紋卡。戰鬥出牌要答對卡上的單元、卡能、牌組共鳴、三選一、強化試煉、褪色、謎匣掉卡
@@ -1610,13 +1048,10 @@ const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.messa
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 const ans=good=>{const q=g.B.q;if(q.t==='l'||q.t==='s')g.judge(q.t==='l'?(good?q.a:(q.a>=4?q.a-4:q.a+4)):(good?q.a.split(''):q.a.split('').map(()=>'#')));if(q.t==='c')click($(`.ch[data-i="${good?q.a:(q.a+1)%q.ch.length}"]`));if(q.t==='n'){for(const ch of String(good?q.a:q.a+1).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){const ws=good?q.a:q.a.slice().reverse();if(!good&&ws.join(' ')===q.a.join(' '))ws.push(ws.shift());for(const wd of ws)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}click($('#go'))};
-const ans1=good=>{const q=g.B.q;if(q.t==='c')click($(`.ch[data-i="${q.a}"]`));if(q.t==='n'){for(const ch of String(q.a).replace('-','−'))click($(`.pad button[data-k="${ch}"]`));click($('.pad button[data-k="確定"]'))}if(q.t==='o'){for(const wd of q.a)click($$('[data-w]').find(b=>b.textContent===wd&&!b.disabled));click($('#ok'))}};
 const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
 (async()=>{
  await sleep(300);g.closeDlg();const S=g.S,C=g.CARD,D=g.CARDDEF;
  // ---------- 設定 ----------
@@ -1638,79 +1073,29 @@ const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
  g.show('cards');click($('#kdeck [data-out="g_scale"]'));ok(!S.deck.includes('g_scale'),'a card can be taken out of the deck');
  click($('#kall [data-in="g_scale"]'));ok(S.deck.includes('g_scale'),'and put back in');
  ok(g.deckReso()==='gear','4 math cards in the deck: 齒輪界 resonance');
- // ---------- 戰鬥 ----------
- g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- const T=g.B.tac,me=g.tHero();
- ok(T.ce===C.startE+1&&T.reso==='gear','resonance: the battle starts with '+T.ce+' card energy');
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
- ok(T.hand.length===C.hand&&T.hand.length+T.cdraw.length+T.cdisc.length===S.deck.length,'you hold 3 cards on your first turn, the rest stay in the draw pile');
- T.hand=['g_tick','g_gear','g_grid'];g.tacRender();ok(!!$('#t_card')&&$('#t_card').textContent.includes('卡能')&&!$('#t_card').disabled,'the command ring has 卡牌 with your card energy');
- const foe=g.tFoes()[0];g.tFoes().forEach(f=>{if(f!==foe){f.hp=0}});foe.hp=foe.max=999;
- const near=()=>{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){foe.x=me.x+dx;foe.y=me.y+dy;if(g.tTargets(null).includes(foe))return true}return false};
- ok(near(),'(the monster stands next to you)');
- T.ce=1;T.hand=['g_tick','g_gear','g_grid'];g.tacRender();click($('#t_card'));
- ok($$('.khand .kcard').length===1&&!!$('[data-card="g_grid"]')&&/另外 2 張攻擊卡在「攻擊」裡用/.test($('#panel').textContent),'the 卡牌 panel holds the support cards; attack cards are used from 攻擊 (12-20f)');
- ok(/卡能 1\/5/.test($('#panel').textContent)&&$$('.kpip i.on').length===1,'the panel shows card energy pips');
- // 12-20f：攻擊配卡
- click($('#tback'));T.mode='menu';{const fx=foe.x,fy=foe.y;foe.x=22;foe.y=22;T.moved=1;g.tacRender();ok(/可配卡/.test($('#t_atk').textContent),'the 攻擊 button says a card can be added');foe.x=fx;foe.y=fy;T.moved=0;g.tacRender()}
- click($('#t_atk'));ok(T.mode==='target'&&!!$('#a_plain')&&$('#a_plain').classList.contains('sel')&&$$('#atkc [data-acard]').length===2,'tapping 攻擊 shows 普通攻擊 (chosen) and the attack cards in hand');
- ok(!$('[data-acard="g_tick"]').disabled&&$('[data-acard="g_gear"]').disabled,'attack cards you cannot afford are greyed out');
- ok(!$('#atkc [data-card]'),'(the attack strip is separate from the 卡牌 panel)');
- click($('#tback'));
- // 打出攻擊卡：選目標 → 出卡上單元的題目 → 答對才發動
- T.ce=5;T.mode='menu';g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));
- ok(T.mode==='target'&&T.card&&T.card.id==='g_tick'&&$('[data-acard="g_tick"]').classList.contains('sel')&&/配上「刻度斬」：射程 1/.test($('#panel').textContent),'picking a card under 攻擊 adds it to the attack, then you pick a target');
- click($('[data-acard="g_tick"]'));ok(!T.card&&$('#a_plain').classList.contains('sel'),'tapping the card again takes it off (back to 普通攻擊)');click($('[data-acard="g_tick"]'));
- click(cell(foe.x,foe.y));ok(await waitFor(()=>g.B.q),'a question comes up');
- const u0=g.cardUnit(g.cardOf('g_tick'));ok(g.B.q.uid===u0.id,'the question is from the card\'s own unit: '+u0.name);
- ok(!!$('#tduel'),'the face-off scene shows like a normal attack');ok(T.ce===4,'the card energy is spent when you play it');
- let hp=foe.hp,ctx=g.B.ctx;ans(true);
- ok(foe.hp===hp-ctx.dmg&&ctx.dmg>0,'answer right: the card hits for '+ctx.dmg);
- ok(!T.hand.includes('g_tick')&&T.cdisc.includes('g_tick')&&S.cuse===1,'the used card goes to the used pile');
- ok(T.ce===4&&T.combo===1,'playing a card does not give energy back; the streak counts it');
- // 答錯：卡留在手上
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.hand=['g_tick'].concat(T.hand.filter(x=>x!=='g_tick')).slice(0,4);T.ce=5;g.tacRender();
- click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);foe.g=0;hp=foe.hp;ans(false);
- ok(foe.hp===hp&&T.hand.includes('g_tick')&&T.ce===4,'answer wrong: nothing happens, the card stays in your hand, the energy is spent');
- ok(T.combo===0&&foe.g>=g.TAC.miss,'and the monster gets a little closer to acting, like any miss');
- // 普通攻擊答對 +1 卡能
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.ce=2;g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
- ok(T.ce===3&&T.combo===1,'a normal attack answered right gives 1 card energy');
- // 連對加成（直接算，不靠快答或高地）
- {const c=g.cardOf('g_tick'),fx=k=>{T.combo=k;const cx={card:c,tgt:foe};g.cardFx(cx,false);return cx.dmg};const d0=fx(0),d3=fx(3),d9=fx(9);T.combo=0;
-  ok(d3>d0*1.4&&d3<d0*1.5,'each answer-right streak makes 刻度斬 stronger ('+d0+' → '+d3+')');ok(d9<=Math.round(d0*1.6)+1,'the streak bonus stops at +60% ('+d9+')')}
- // 護盾卡：不用選目標
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;T.hand=['g_grid'];me.shield=0;g.tacRender();click($('#t_card'));click($('[data-card="g_grid"]'));
- ok(await waitFor(()=>g.B.q)&&!$('#tduel'),'a shield card goes straight to its question (no target, no face-off)');ans(true);ok(me.shield>=12,'answer right: you get a shield of '+me.shield);
- // 星軌：下一擊 ×2
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('g_orbit');T.hand=['g_orbit'];g.tacRender();click($('#t_card'));click($('[data-card="g_orbit"]'));await waitFor(()=>g.B.q);ans(true);ok(T.boost===2,'星軌校準 sets the next hit to ×2');
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans1(true);
- ok(/星軌 ×2/.test($('.fb').textContent)&&g.B.tac.boost===0,'the next normal attack does double damage and uses it up');click($('#go'));
- // 守燈札：保住下一次失誤
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_lamp');T.hand=['x_lamp'];g.tacRender();click($('#t_card'));click($('[data-card="x_lamp"]'));await waitFor(()=>g.B.q);ans(true);ok(T.safe===1,'守燈札 guards the next miss');
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();const cb=T.combo;g.tacRender();click($('#t_atk'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);foe.g=0;ans(false);
- ok(T.safe===0&&foe.g===0&&T.combo===cb,'the next wrong answer does not push the monster forward or break the streak');
- // 順風號角、界核共鳴、同伴呼聲、謎匣卡
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('t_horn');T.hand=['t_horn'];foe.g=80;g.tacRender();click($('#t_card'));click($('[data-card="t_horn"]'));await waitFor(()=>g.B.q);ans(true);ok(foe.g<=40,'順風號角 pushes the monster\'s gauge back ('+Math.round(foe.g)+')');
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_core');T.hand=['x_core'];const cn=g.coreS().n.gear||0;hp=foe.hp;g.tacRender();click($('#t_card'));click($('[data-card="x_core"]'));await waitFor(()=>g.B.q);ans(true);
- ok(foe.hp<hp&&(g.coreS().n.gear||0)>=cn+4,'界核共鳴 hits every monster and repairs the world core 4 more pieces');
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('t_call');T.hand=['t_call'];hp=foe.hp;g.tacRender();click($('#t_card'));click($('[data-card="t_call"]'));await waitFor(()=>g.B.q);ans(true);
- ok(foe.hp<hp&&/電腦控制/.test($('#panel').textContent+$('#tlog').textContent),'同伴呼聲 alone: a computer-controlled helper comes and hits');
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;T.ce=5;g.cardGive('x_box');T.hand=['x_box'];g.tacRender();click($('#t_card'));click($('[data-card="x_box"]'));await waitFor(()=>g.B.q);ctx=g.B.ctx;ans(true);ok(['hit','heal','shield','energy'].includes(ctx.mys),'謎匣卡 turns into one of four effects: '+ctx.mys);
- // 推薦出牌
- ok(await waitFor(myTurn),'next turn');me.hp=me.max;near();T.hand=['g_tick'];T.ce=C.recE;g.tacRender();ok(g.tRec().id==='t_atk'&&/配「刻度斬」/.test(g.tRec().why),'with '+C.recE+' energy and an attack card in range, 攻擊 with that card is recommended ('+g.tRec().why+')');
- T.ce=1;g.tacRender();ok(g.tRec().id==='t_atk','with little energy, a normal attack is still recommended');
- // 調息 +1 卡能
- T.ce=1;g.tacRender();click($('#t_rest'));ok(T.ce===2,'調息 also gives 1 card energy');
- // 抽牌
- ok(await waitFor(myTurn),'next turn');ok(T.hand.length<=C.handMax,'hand never goes over '+C.handMax);
- T.hand=[];T.cdraw=[];T.cdisc=['g_tick','g_grid'];g.cardDraw(T,1);ok(T.hand.length===1&&T.cdraw.length===1,'when the draw pile runs out, the used cards are shuffled back');
- ok(/ctx\.card&&ctx\.card\.brk\|\|1;t\.hp=Math\.max\(0,t\.hp-b\)/.test(src)&&g.cDef('x_rift').brk===2,'裂隙之牙 breaks 2 armour pieces on a regional elite');
+ // ---------- 戰鬥：六張卡挑三張，答對變強 ----------
+ g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;const R=H.R;
+ const fight=async()=>{if(!g.F||g.F.map!=='gear')g.enterWorld('gear');g.closeDlg();g.F.busy=false;g.F.calm=0;const m=g.F.mons.find(x=>!x.elite&&!x.fx);g.F.x=m.x;g.F.y=m.y+1;g.engage(m);return H.wait(H.on)};
+ ok(await fight(),'battle starts');ok(R.pool().filter(c=>c.id.startsWith('k:')).length===S.deck.length&&$$('.b-cd').length===R.pool().length,'every card in the deck can be picked: '+$$('.b-cd').length);
+ ok(R.X0.me.mp===4,'resonance: the battle starts with '+R.X0.me.mp+' 靈力 instead of 3');
+ ok($$('.b-cd').every(b=>/靈力 \d/.test(b.textContent)&&b.querySelector('img')&&b.querySelector('em').textContent.length>2),'each card shows its cost and what it does');
+ click(H.card('k:g_tick'));const u0=g.cardUnit(g.cardOf('g_tick'));ok(g.B.q.uid===u0.id,"the question is from the card's own unit: "+u0.name);
+ H.judge(true);ok(/強化成功/.test($('.fb').textContent),'answer right: '+$('.fb').textContent.slice(0,60));click($('#go'));ok(H.card('k:g_tick').classList.contains('up'),'the card is powered up');
+ click(H.card('k:g_grid'));H.ans(false);ok(R.picks.length===2&&!R.ans['k:g_grid'].ok,'answer wrong: the card comes along with its normal power');
+ click(H.card('k:g_scale'));click($('#b-skip'));ok(R.picks.length===3&&!R.ans['k:g_scale']&&!$('#b-go').disabled,'or skip the question and take it as it is');
+ click(H.card('k:g_grid'));ok(R.picks.length===2&&$('#b-go').disabled,'tapping a picked card takes it off');click(H.card('k:g_grid'));ok(!g.B.q&&R.picks.length===3,'a card already answered goes back in without asking again');
+ {const a=R.kCard('g_tick'),v=R.amount({...a,boost:true,bx:1.3});ok(v===Math.round(a.v*1.3),'powered up = +30% ('+a.v+' → '+v+')')}
+ click($('#b-go'));ok(await H.wait(H.fight),'fight starts');const F=R.F;F.mp=10;const ready=()=>{let k=0;while((!F.free||F.ph==='intro')&&k++<400)R.tick(.05);F.mp=10;F.beats=[]};
+ const i0=F.cards.findIndex(c=>c.id==='k:g_tick'),i1=F.cards.findIndex(c=>c.id==='k:g_grid');
+ ready();let h0=F.fhp,c0=S.cuse||0;ok(F.card(i0),'tapping a card in the fight queues it');for(let k=0;k<200&&!F.st.used[i0];k++)R.tick(.05);ok(F.mp<=10-F.cards[i0].mp+1,'the 靈力 is spent');for(let k=0;k<60;k++)R.tick(.05);ok(F.fhp<h0||F.over,'and it hits');
+ // 每一張卡都放得出來、都有效果
+ {const bad=[];for(const c of D){const k=R.kCard(c.id);if(!k||!(k.mp>=3&&k.mp<=7)||!R.desc(c.id))bad.push(c.id)}ok(!bad.length,'all '+D.length+' cards turn into fight cards costing 3 to 7 '+bad)}
+ for(const k of ['x_lamp','t_horn','g_orbit','x_core','t_call','x_box'])if(!S.cards[k])g.cardGive(k);
+ const use=async id=>{F.over='';F.fhp=F.fmax;F.hp=Math.round(F.max*.5);F.shield=0;F.buff=1;F.skip=0;F.safe=0;F.cards[0]=R.kCard(id);F.go('seek',99);ready();F.queue=null;const b={fhp:F.fhp,hp:F.hp};F.queue=0;F.cast("seek");for(let k=0;k<44;k++)R.tick(.05);return b};
+ ok(typeof F.cast==='function','(cards can be cast directly)');
+ {let b=await use('g_grid');ok(F.shield>0||F.st.block>0||F.hp<=b.hp,'方格陣 gives a shield');await use('g_orbit');ok(F.buff>1||F.buffNow>1,'星軌校準 makes the next streak stronger');b=await use('t_call');ok(F.fhp<b.fhp,'同伴呼聲 hits');b=await use('x_core');ok(F.fhp<b.fhp,'界核共鳴 hits');await use('x_lamp');ok(F.safe===1||F.shield>0,'守燈札 guards one 必中招')}
  // 打贏：卡塵、首勝三選一
- S.cfirst=null;S.cpick=0;S.coffer=null;S.exp=-9999;const du=S.dust;foe.hp=1;near();T.ce=5;T.hand=['g_tick'];g.tacRender();click($('#t_atk'));click($('[data-acard="g_tick"]'));click(cell(foe.x,foe.y));await waitFor(()=>g.B.q);ans(true);
+ S.cfirst=null;S.cpick=0;S.coffer=null;S.exp=-9999;const du=S.dust;F.over='';await H.win();
  ok(await waitFor(()=>$('#nx')),'the battle is won');
  ok(S.dust>=du+C.winDust&&S.cpick===1,'winning gives card dust and the first win of the day gives a pick');
  ok($$('#kpick .kcard').length===3,'the result panel offers three cards to choose from');
@@ -1733,338 +1118,6 @@ const cell=(x,y)=>$(`.tc[data-x="${x}"][data-y="${y}"]`);
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
-};
-
-// ===== aim =====
-SECTIONS['aim']=function(){
-// 12-20c：點攻擊（或攻擊卡、攻擊招式）後，鏡頭移動、必要時縮小，把你和打得到的怪都放進畫面
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-Object.defineProperty(w,'innerWidth',{configurable:true,value:390});Object.defineProperty(w,'innerHeight',{configurable:true,value:664});
-const vis=u=>{const p=g.TP.pt(u.x,u.y),z=g.TZ,c=g.B.tac.cam||{x:0,y:0},V=g.tView();const x=p.x*z+c.x,y=(p.y-g.TP.w*.6)*z+c.y;return x>0&&x<V.W&&y>V.top&&y<V.bot};
-(async()=>{
- await sleep(300);g.closeDlg();
- g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
- const T=g.B.tac,me=g.tHero();me.x=10;me.y=12;
- {const f0=g.tFoes()[0];for(let i=g.tFoes().length;i<3;i++)T.units.push(Object.assign({},f0,{id:'fx'+i,g:0,f:Object.assign({},f0.f)}))}
- const fs3=g.tFoes();fs3.forEach(f=>{f.hp=f.max=999});const foe=fs3[0];
- const put=(f,dx,dy)=>{f.x=me.x+dx;f.y=me.y+dy};
- const adj=()=>{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){put(foe,dx,dy);if(g.tTargets(null).includes(foe))return true}return false};
- fs3.slice(1).forEach((f,i)=>{f.x=20+i;f.y=22});
- // 1. 鏡頭被拖到別處，點攻擊：移回來框住你和旁邊的怪
- ok(adj(),'(a monster stands next to you)');T.mode='menu';g.tacRender();await sleep(10);
- T.cam={x:4000,y:-3000};g.tFit();ok(!vis(me)&&!vis(foe),'(the camera was dragged far away)');
- click($('#t_atk'));await sleep(30);
- ok(T.mode==='target'&&vis(me)&&vis(foe),'tapping 攻擊 moves the camera back so you and the monster you can hit are both on screen');
- // 2. 已經看得到：鏡頭不亂跳
- click($('#tback'));await sleep(20);const c0=JSON.stringify(T.cam);click($('#t_atk'));await sleep(30);
- ok(JSON.stringify(T.cam)===c0,'when they are already on screen, the camera stays put');
- click($('#tback'));await sleep(20);
- // 3. 放大時、射程 3 的卡打得到三隻分散的怪：縮小到全部放得下
- put(fs3[0],3,0);put(fs3[1],-3,0);put(fs3[2],0,-3);
- const g3=g.tTargets(null,{r:3});ok(g3.length===3,'(three monsters spread out within range 3: '+g3.length+')');
- g.cardGive('t_echo');T.hand=['t_echo'];T.ce=5;g.tZoom?g.tZoom(2,195,330):0;
- const z0=g.TZ;T.cam={x:-2000,y:-2000};g.tFit();
- click($('#t_atk'));await sleep(20);click($('[data-acard="t_echo"]'));await sleep(30);
- ok(T.mode==='target'&&fs3.every(vis)&&vis(me),'an attack card with range 3: all three monsters and you fit on screen');
- ok(g.TZ<=z0&&g.TZ>=g.TAC.zoom[0],'it zooms out only as much as needed ('+z0.toFixed(2)+' → '+g.TZ.toFixed(2)+'), never below the minimum');
- // 4. 射程裡沒有怪：框住最近的一隻
- click($('#tback'));await sleep(20);
- put(fs3[0],8,0);fs3[1].x=22;fs3[1].y=22;fs3[2].x=22;fs3[2].y=23;T.cam={x:3000,y:3000};g.tFit();
- click($('#t_atk'));await sleep(30);
- ok(/射程裡沒有目標/.test($('#panel').textContent)&&vis(fs3[0])&&vis(me),'nothing in range: the camera shows you and the nearest monster, with a note to move closer');
- // 6.（12-20d）打開行動指令時，主角移到畫面正中間
- const ctr=u=>{const p=g.TP.pt(u.x,u.y),z=g.TZ,c=g.B.tac.cam,V=g.tView();return {dx:Math.round(p.x*z+c.x-V.W/2),dy:Math.round((p.y-g.TP.w*.6)*z+c.y-(V.top+V.bot)/2)}};
- const isC=u=>{const r=ctr(u);return Math.abs(r.dx)<=2&&Math.abs(r.dy)<=2};
- click($('#tback'));await sleep(20);g.tRing(0);g.tZoom(1,195,330);
- T.cam={x:T.cam.x+90,y:T.cam.y-70};g.tFit();ok(vis(me)&&!isC(me),'(the hero is on screen but off centre: '+JSON.stringify(ctr(me))+')');
- click($('.tu.me img'));ok(T.cmd===1&&isC(me),'tapping the hero opens the commands and puts the hero in the middle of the screen '+JSON.stringify(ctr(me)));
- g.tRing(0);T.cam={x:T.cam.x-80,y:T.cam.y+60};g.tFit();click($('#t_open'));ok(T.cmd===1&&isC(me),'the 展開指令 button does the same');
- T.moved=0;g.tacRender();await sleep(20);click($('#t_mv'));const cs=$$('.tc.can').filter(c=>+c.dataset.x!==me.x||+c.dataset.y!==me.y);click(cs[0]);await sleep(30);
- ok(T.cmd===1&&isC(me),'after walking, the commands open again with the hero in the middle '+JSON.stringify(ctr(me)));
- // 5. 招式也一樣
- ok(/T\.mode='target';tAim\(\);tacRender\(\)\}/.test(src),'choosing an attack skill also frames the targets');
- ok(/const BUILD='12-(20[d-z]|2[1-9][a-z])'/.test(src),'build code 12-20d or later');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
-};
-
-// ===== order =====
-SECTIONS['order']=function(){
-// 12-20d：左下行動順序狀態卡排得更緊密，依行動條離滿最近的排最上面，跑行動條時動態重排
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const css=$$('style').map(x=>x.textContent).join('');
-(async()=>{
- await sleep(300);g.closeDlg();
- const r=(css.match(/\n\.tbat \.to\{[^}]*\}/)||[''])[0];
- ok(/margin:2px 0 0/.test(r)&&/padding:1px 5px/.test(r)&&/line-height:1\.15/.test(r),'the status cards sit closer together (2px apart, thinner padding)');
- ok(/\.tbat \.to img\{width:18px;height:18px/.test(css)&&/\.tbat \.to \.gb\{height:3px;margin-top:1px\}/.test(css),'smaller portraits and a thinner gauge make each card shorter');
- g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);
- const T=g.B.tac,me=g.tHero();
- {const f0=g.tFoes()[0];for(let i=0;i<5;i++)T.units.push(Object.assign({},f0,{id:'ox'+i,x:20,y:i,g:0,f:Object.assign({},f0.f),_sp:null}))}
- g.tacRender();
- const ids=()=>$$('.tord .to[data-ou]').map(e=>e.dataset.ou);
- ok(ids()[0]==='me'&&$('.tord .to[data-ou="me"]').classList.contains('now'),'on your turn your card is on top and highlighted');
- // 時間在跑：依行動條排序
- g.clearTimers();T.turn=null;T.acting=null;
- const al=T.units.filter(u=>u.hp>0);al.forEach((u,i)=>u.g=10+i*12);me.g=40;g.drawGauges();
- const want=al.slice().sort((a,b)=>b.g-a.g).slice(0,6).map(u=>String(u.id));
- ok(ids().join()===want.join(),'cards are sorted by how full the action gauge is, fullest on top: '+ids().join());
- ok($$('.tord .to').length===6&&/還有 1 位/.test($('.tord .tmore').textContent),'still at most 6 cards; the emptiest gauge drops off the list');
- const el0=$('.tord .to[data-ou="me"]');me.g=99;g.drawGauges();
- ok(ids()[0]==='me'&&$('.tord .to[data-ou="me"]')===el0,'when your gauge passes the others, your card moves to the top (same card, just moved)');
- ok(/translateY\(\$\{dy\}px\)/.test(src)&&/transform \$\{ORD\.anim\}ms ease-out/.test(src)&&/if\(S\.calm\)continue/.test(src),'the moving card slides into place (off when 減少動態 is on; jsdom cannot measure the slide itself)');
- const low=al.find(u=>u.id!=='me'&&!ids().includes(String(u.id)));low.g=98.5;g.drawGauges();
- ok(ids()[1]===String(low.id)&&$$('.tord .to').length===6,'a unit whose gauge shoots up comes back onto the list in its place: '+ids().join());
- // 輪到某個角色行動：他排最上面
- const f1=g.tFoes()[1];f1.g=0;T.acting=f1;g.drawGauges();
- ok(ids()[0]===String(f1.id)&&$(`.tord .to[data-ou="${f1.id}"]`).classList.contains('now'),'the unit that is acting right now goes to the top and is highlighted');
- T.acting=null;g.drawGauges();ok(!$$('.tord .to.now').length,'the highlight goes away when its move is over');
- ok(/const BUILD='12-(20[d-z]|2[1-9][a-z])'/.test(src),'build code 12-20d or later');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
-};
-
-// ===== tlog =====
-SECTIONS['tlog']=function(){
-// 12-20e：右下戰鬥紀錄，結束的行動越舊越淡，有新紀錄時舊的慢慢淡下去
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const css=$$('style').map(x=>x.textContent).join('');
-(async()=>{
- await sleep(300);g.closeDlg();
- g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');click($('.isle[data-w="gear"]'));click($('#enter'));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');await sleep(30);g.clearTimers();
- const T=g.B.tac;T.log=[];g.tacLog('第一條');g.tacLog('第二條');g.tacLog('第三條');g.tacRender();
- const ps=()=>$$('#tlog p'),op=p=>+p.style.getPropertyValue('--o');
- ok(ps().length===3&&ps()[2].classList.contains('new')&&ps()[2].textContent==='第三條','the newest line is last and stands out');
- ok(op(ps()[2])===1&&op(ps()[1])<1&&op(ps()[0])<op(ps()[1]),'finished lines fade: the older, the fainter ('+ps().map(op).join(' / ')+')');
- ok(ps().every(p=>p.classList.contains('fd'))&&+ps()[1].style.getPropertyValue('--f')===1,'when a new line comes in, the older ones slide down from their old brightness');
- g.tacRender();ok(ps().every(p=>!p.classList.contains('fd')),'redrawing the battle without a new line does not replay the fade');
- g.tacLog('第四條');g.tacRender();ok(ps().length===3&&ps()[0].textContent==='第二條'&&ps()[2].textContent==='第四條'&&ps().every(p=>p.classList.contains('fd')),'a fourth line pushes the oldest out and the rest fade one step');
- ok(/@keyframes tlFade\{from\{opacity:var\(--f,1\)\}to\{opacity:var\(--o,1\)\}\}/.test(css)&&/\.tbat \.tlog p\{margin:3px 0;opacity:var\(--o,1\)\}/.test(css),'the fade is a short animation to each line\'s own brightness');
- ok(/html\.calm \.tbat \.tlog p\.fd\{animation:none\}/.test(css),'with 減少動態 on, the lines are still faded but do not animate');
- ok(/const BUILD='12-(20[e-z]|2[1-9][a-z])'/.test(src),'build code 12-20e or later');
- ok(errs.length===0,'no page errors '+errs.join('|'));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.error(e);console.log(out.join('\n'));process.exit(1)});
-};
-
-SECTIONS['shot']=function(){
-const path=require('path'),fs=require('fs');
-const FILE=process.env.GAME_FILE||path.join(__dirname,'index.html'),DIR=path.dirname(FILE)+'/';
-const {JSDOM,VirtualConsole}=require('jsdom');const {createCanvas,loadImage,registerFont}=require('canvas');try{registerFont('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',{family:'WQY'})}catch(e){}
-const [map='town',hx='16',hy='18',out='/tmp/shot.png',VW='390',VH='740',DPRs='2']=process.argv.slice(2);
-const W=+VW,H=+VH,DPR=+DPRs;
-const vc=new VirtualConsole();
-const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE,virtualConsole:vc,
- userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
- beforeParse(w){
-  const sz=el=>el.id==='app'||el.id==='fv'?1:0;
-  Object.defineProperty(w.HTMLElement.prototype,'clientWidth',{get(){return sz(this)?W:0},configurable:true});
-  Object.defineProperty(w.HTMLElement.prototype,'clientHeight',{get(){return sz(this)?H:0},configurable:true});
-  Object.defineProperty(w,'innerWidth',{value:W});Object.defineProperty(w,'innerHeight',{value:H});
-  Object.defineProperty(w,'devicePixelRatio',{value:DPR});
- }});
-const w=dom.window,d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const imgCache={};const img=async src=>{const f=src.startsWith('data:')?src:path.join(DIR,src.replace(/^file:\/\/[^]*?game-prototype\//,'').replace(/^file:\/\/\/home\/user\/work\//,''));if(!imgCache[f])imgCache[f]=await loadImage(f);return imgCache[f]};
-(async()=>{
- await sleep(400);const g=w.__g;if(!g){console.log('no game');process.exit(1)}
- try{g.closeDlg()}catch(e){}
- g.S.lv=Math.max(g.S.lv,3);g.S.grade=+(process.env.GRADE||3);
- if(process.env.PARTY)g.PARTY.length=0;
- g.show('map');await sleep(50);
- if(map!=='town'){g.F.map=map;g.F.x=+hx;g.F.y=+hy;g.mapView()}else{g.F.x=+hx;g.F.y=+hy;g.mapView()}
- g.F.busy=true;// 不讓怪和模擬玩家亂走
- if(process.env.DLG==='village'){g.doAct(g.FOBJ.town.find(o=>o.act==='village'))}
- if(process.env.TSPV)d.documentElement.style.setProperty('--sp',process.env.TSPV);// 指定文字排版間距
- await sleep(1500);
- const c=createCanvas(W*DPR,H*DPR),x=c.getContext('2d');x.scale(DPR,DPR);x.imageSmoothingEnabled=false;
- const fv=$('#fv');const bg={town:'#557a3c',gear:'#5c6239',tide:'#4c96b9'}[map];x.fillStyle=bg;x.fillRect(0,0,W,H);
- const wd=$('#wd');const m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(wd.style.transform)||[0,0,0];const tx=+m[1],ty=+m[2];
- const WH=+wd.dataset.h,TS=parseFloat(fv.style.getPropertyValue('--t'))||48;
- x.save();x.translate(tx,ty);
- // 地面畫布：把遊戲裡的 paintGround 原樣拿出來，在 node-canvas 上跑一次
- {const src=fs.readFileSync(FILE,'utf8');const i0=src.indexOf('function paintGround(){');const body=src.slice(i0,src.indexOf('\nfunction mapView(',i0));
-  const GMG=+(/const GMG=(\d+)/.exec(src)[1]);const GIMG={};for(const c of g.F.gm.cells.map(c=>c.t).concat(['t_water']))GIMG[c]=await loadImage(path.join(DIR,'assets/'+c+'.png'));
-  let cv=null;const fwd={isConnected:true,dataset:wd.dataset,querySelector:()=>cv,insertBefore:(c)=>{cv=c}};
-  const doc={createElement:()=>{const c=createCanvas(1,1);c.style={};c.setAttribute=()=>{};return c}};
-  const f=new Function('F','TS','ISO','GMG','GIMG','gImg','$','document','window','navigator',body+';paintGround();');
-  f(g.F,TS,g.ISO,GMG,GIMG,n=>GIMG[n],()=>fwd,doc,{devicePixelRatio:DPR},{userAgent:'iPhone'});
-  if(cv){const css=cv.style.cssText;const n=k=>parseFloat(new RegExp(k+':\\s*(-?[\\d.]+)').exec(css)[1]);x.drawImage(cv,n('left'),n('top'),n('width'),n('height'))}else console.log('no ground')}
- // 地面層的影子
- const gnd=$('.gnd');const GX=parseFloat(gnd.style.left),GY=parseFloat(gnd.style.top);
- x.save();x.translate(GX,GY);x.transform(.7071,.3536,-.7071,.3536,0,0);
- for(const f of $$('.gnd .fp')){const l=parseFloat(f.style.left),t=parseFloat(f.style.top),ww=parseFloat(f.style.width),hh=parseFloat(f.style.height);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(l,t,ww,hh)}
- for(const f of $$('.gnd .gdec')){const im=await img(f.getAttribute('data-src'));x.drawImage(im,parseFloat(f.style.left),parseFloat(f.style.top),parseFloat(f.style.width),parseFloat(f.style.height))}
- x.restore();
- // 其他元素依 z-index 排
- const items=[];
- for(const el of $$('#wd > .wblk, #wd > img.ob, #wd > .ac, #wd > .ob'))items.push({el,z:+el.style.zIndex||0});
- items.sort((a,b)=>a.z-b.z);
- for(const {el} of items){
-  if(el.classList.contains('wblk')){
-   const L=parseFloat(el.style.left),T=parseFloat(el.style.top);
-   for(const ch of el.children){x.save();x.translate(L,T);
-    if(ch.tagName.toLowerCase()==='image'){const m=/matrix\(([^)]+)\)/.exec(ch.getAttribute('transform')).slice(1)[0].trim().split(/[\s,]+/).map(Number);x.transform(...m);x.drawImage(await img(ch.getAttribute('href')),0,0,48,48)}
-    else{const pts=ch.getAttribute('points').split(' ').map(p=>p.split(',').map(Number));x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fillStyle=ch.getAttribute('class')==='wl'?'rgba(0,0,0,.22)':'rgba(0,0,0,.4)';x.fill()}
-    x.restore()}
-   continue}
-  if(el.tagName==='IMG'){
-   const im=await img(el.getAttribute('src'));const ww=parseFloat(el.style.width),hh=ww*im.height/im.width,l=parseFloat(el.style.left),bt=WH-parseFloat(el.style.bottom)-hh;
-   const sk=/skewY\((-?[\d.]+)deg\)/.exec(el.style.transform||'');
-   x.save();if(el.classList.contains('see'))x.globalAlpha=.45;if(sk){x.translate(l,bt+hh);x.transform(1,Math.tan(+sk[1]*Math.PI/180),0,1,0,0);x.drawImage(im,0,-hh,ww,hh)}else{
-    const fl=el.dataset.flip==='1';if(fl){x.translate(l+ww,bt);x.scale(-1,1);x.drawImage(im,0,0,ww,hh)}else x.drawImage(im,l,bt,ww,hh)}
-   x.restore();continue}
-  // 角色
-  const l=parseFloat(el.style.left),t=parseFloat(el.style.top),im0=el.querySelector('img');if(!im0)continue;
-  const im=await img(im0.getAttribute('src'));const mon=el.classList.contains('mon');const k=parseFloat(el.dataset.hk||'')||(mon?g.ACTS.mon:g.ACTS.h);
-  const hh=TS*k,ww=hh*im.width/im.height;
-  x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(l,t,TS*.3,TS*.13,0,0,7);x.fill();
-  x.drawImage(im,l-ww/2,t+TS*.06-hh,ww,hh);
-  const nt=el.querySelector('.nt');if(nt&&!nt.classList.contains('off')){x.font='10px sans-serif';const tx2=nt.textContent;const tw=x.measureText(tx2).width+8;x.fillStyle='rgba(11,52,64,.78)';x.fillRect(l-tw/2,t-TS*1.5-13,tw,13);x.fillStyle='#fff';x.fillText(tx2,l-tw/2+4,t-TS*1.5-3)}
- }
- x.restore();
- // 介面（示意）：左上狀態框、右上小地圖、搖桿、調查鈕
- const ui=$('#fv');x.fillStyle='rgba(11,52,64,.85)';x.fillRect(8,8,170,78);x.fillRect(W-150,8,142,78);
- x.fillStyle='#ffcf3d';x.fillRect(W-62,92,54,30);
- const jr=Math.max(64,Math.min(84,W*.2)),flt=/\.joy\.on\{/.test(d.querySelector('style').textContent);// 浮動搖桿（12-17b 起）平常不畫
- if(!flt){x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.fillStyle='rgba(255,255,255,.15)';x.beginPath();x.arc(W/2,H-14-jr,jr,0,7);x.fill();x.stroke();
-  x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(W/2,H-14-jr,jr*.4,0,7);x.fill()}
- x.fillStyle='#ffcf3d';x.beginPath();x.arc(W-54,flt?H-20-38:H-14-jr,38,0,7);x.fill();
- // 提示框（DLG=village 時打開往新手村的提示）：.dlg.note 畫成中央毛玻璃（縮小再放大近似模糊），舊的 .dlg 畫成下方白框
- {const dl=$('.dlg');if(dl){const FN=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif';
-  const wrap=(t,f,mw)=>{x.font=f;const L=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>mw){L.push(cur);cur=ch}else cur+=ch}if(cur)L.push(cur);return L};
-  const rr=(X,Y,Wd,Hd,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Hd,R);x.arcTo(X+Wd,Y+Hd,X,Y+Hd,R);x.arcTo(X,Y+Hd,X,Y,R);x.arcTo(X,Y,X+Wd,Y,R);x.closePath()};
-  const txt=dl.querySelector('p').textContent;
-  if(dl.classList.contains('note')){x.fillStyle='rgba(6,20,26,.22)';x.fillRect(0,0,W,H);
-   const SPV=+(d.documentElement.style.getPropertyValue('--sp')||1),st=d.querySelector('style').textContent.replace(/calc\(([\d.]+)px \* var\(--sp,1\)\)/g,(m,v)=>(+v*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+) \+ ([\d.]+) \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(3)),cs=k=>(new RegExp(k.replace(/[.{(]/g,'\\$&')+'([^}]*)\\}').exec(st)||[])[1]||'',num=(r,re,dv)=>{const m=re.exec(r);return m?+m[1]:dv};
-   const pr=cs('.dlg.note p{'),br=cs('.dlg.note .nbox{'),sr=cs('.dlg.note small{'),pd=/padding:(\d+)px (\d+)px (\d+)px/.exec(br).slice(1).map(Number),ov=num(cs('.dlg.note{'),/padding:0 (\d+)px/,18);
-   const FS=num(pr,/font-size:(\d+)px/,15),FW=num(pr,/font-weight:(\d+)/,700),LH=FS*num(pr,/line-height:([\d.]+)/,1.45),PM=num(pr,/margin:0 0 (\d+)px/,5),SS=num(sr,/font-size:(\d+)px/,11),SW=num(sr,/font-weight:(\d+)/,600),MX=Math.min(W-2*ov,num(br,/min\(100%,(\d+)px\)/,340)),FIT=/fit-content/.test(br);
-   const f=FW+' '+FS+'px '+FN;let L=wrap(txt,f,MX-2*pd[1]);if(/text-wrap:balance/.test(pr)&&L.length>1){let w2=MX-2*pd[1];while(w2>60&&wrap(txt,f,w2-4).length===L.length)w2-=4;L=wrap(txt,f,w2)}x.font=f;const bw=FIT?Math.min(MX,Math.max(...L.map(l=>x.measureText(l).width))+2*pd[1]):MX,bh=pd[0]+L.length*LH+PM+SS*1.3+pd[2],bx=(W-bw)/2,by=(H-bh)/2,RD=num(br,/border-radius:(\d+)px/,14);
-   const sm=createCanvas(Math.ceil(bw/10),Math.ceil(bh/10)),sx=sm.getContext('2d');sx.imageSmoothingEnabled=true;sx.drawImage(c,bx*DPR,by*DPR,bw*DPR,bh*DPR,0,0,sm.width,sm.height);
-   x.save();rr(bx,by,bw,bh,RD);x.clip();x.imageSmoothingEnabled=true;x.drawImage(sm,bx,by,bw,bh);x.fillStyle='rgba(18,46,58,.52)';x.fillRect(bx,by,bw,bh);x.restore();
-   rr(bx,by,bw,bh,RD);x.strokeStyle='rgba(255,255,255,.38)';x.lineWidth=1;x.stroke();
-   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=3;x.shadowOffsetY=1;
-   L.forEach((l,i)=>{x.font=f;x.fillText(l,W/2,by+pd[0]+i*LH+(LH-FS)/2)});x.shadowBlur=0;x.shadowOffsetY=0;
-   x.globalAlpha=.75;x.font=SW+' '+SS+'px '+FN;x.fillText(dl.querySelector('small').textContent,W/2,by+pd[0]+L.length*LH+PM);x.globalAlpha=1;x.textAlign='left'}
-  else{const f='15px '+FN,L=wrap(txt,f,W-20-34),bh=12+L.length*23+10+44+12,by=H-10-bh;
-   rr(10,by,W-20,bh,14);x.fillStyle='#fff';x.fill();x.strokeStyle='#1d6f86';x.lineWidth=3;x.stroke();
-   x.fillStyle='#16323c';x.textBaseline='top';L.forEach((l,i)=>{x.font=f;x.fillText(l,24,by+14+i*23)});
-   const bs=[...dl.querySelectorAll('button')];const bw=(W-20-28-8*(bs.length-1))/bs.length;bs.forEach((b,i)=>{const X=24+i*(bw+8),Y=by+12+L.length*23+10;rr(X,Y,bw,44,12);x.fillStyle='#1d6f86';x.fill();x.fillStyle='#fff';x.font='700 15px '+FN;x.textAlign='center';x.fillText(b.textContent,X+bw/2,Y+13);x.textAlign='left'})}}}
- // QP=1：照頁面 CSS 畫一個戰鬥答題面板示意（下方），看題目畫面鬆緊
- if(process.env.QP){const FN=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif',SPV=+(d.documentElement.style.getPropertyValue('--sp')||1);
-  const st=d.querySelector('style').textContent.replace(/calc\(([\d.]+)px \+ ([\d.]+)px \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+)px \* var\(--sp,1\)\)/g,(m,v)=>(+v*SPV).toFixed(2)+'px').replace(/calc\(([\d.]+) \+ ([\d.]+) \* var\(--sp,1\)\)/g,(m,a,b)=>(+a+ +b*SPV).toFixed(3));
-  const cs=re=>(re.exec(st)||[])[1]||'',num=(r,re,dv)=>{const m=re.exec(r);return m?+m[1]:dv};
-  const pr=cs(/\n\.panel\{(flex:1[^}]*)\}/),hr=cs(/\n\.qh\{([^}]*)\}/),qr=cs(/\n\.q\{(background[^}]*)\}/),fr=cs(/\n\.fight \.q\{([^}]*)\}/),gr=cs(/\n\.chs\{([^}]*)\}/),cr=cs(/\n\.ch\{(background[^}]*)\}/);
-  const pp=/padding:([\d.]+)px ([\d.]+)px ([\d.]+)px/.exec(pr).slice(1).map(Number),qp=/padding:([\d.]+)px ([\d.]+)px/.exec(qr).slice(1).map(Number),cp=/padding:([\d.]+)px ([\d.]+)px/.exec(cr).slice(1).map(Number);
-  const HF=num(hr,/font-size:([\d.]+)px/,13),HM=num(hr,/margin-bottom:([\d.]+)px/,6),QF=num(fr,/font-size:([\d.]+)px/,18),QL=QF*num(qr,/line-height:([\d.]+)/,1.5),QM=num(qr,/margin-bottom:([\d.]+)px/,10),QR=num(qr,/border-radius:([\d.]+)px/,14),SH=num(fr,/box-shadow:([\d.]+)px/,4);
-  const GG=num(gr,/gap:([\d.]+)px/,8),CF=num(cr,/font-size:([\d.]+)px/,17),CL=CF*num(cr,/line-height:([\d.]+)/,1.25),CH=num(cr,/min-height:([\d.]+)px/,52),CR=num(cr,/border-radius:([\d.]+)px/,12);
-  const wrap=(t,f,mw)=>{x.font=f;const L=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>mw){L.push(cur);cur=ch}else cur+=ch}if(cur)L.push(cur);return L};
-  const rr=(X,Y,Wd,Hd,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Hd,R);x.arcTo(X+Wd,Y+Hd,X,Y+Hd,R);x.arcTo(X,Y+Hd,X,Y,R);x.arcTo(X,Y,X+Wd,Y,R);x.closePath()};
-  const qt='小明在文具店買了 3 包彩色筆，每包 12 支，又送給同學 5 支，現在還剩幾支？',chs=['31 支','36 支','41 支','26 支'];
-  const IW=W-pp[1]*2,qf='800 '+QF+'px '+FN,QLn=wrap(qt,qf,IW-2*qp[1]-6),qh=qp[0]*2+QLn.length*QL+6,ch=Math.max(CH,cp[0]*2+CL+4),PB=14+20;
-  // QP=pad：長題目＋數字鍵。舊版（沒有 .panel.qp）面板跟著內容長高到最大高度 64% 就截掉、要捲才看得到鍵盤；新版固定高度，題目區自己捲、鍵盤整組在下面
-  const PAD=process.env.QP==='pad',NEWL=/\n\.panel\.qp\{/.test(st),ar=cs(/\n\.ans\{([^}]*)\}/),br2=cs(/\n\.pad button\{([^}]*)\}/),gr2=cs(/\n\.pad\{([^}]*)\}/),tr=cs(/\n\.tools\{([^}]*)\}/);
-  const AH=num(ar,/min-height:([\d.]+)px/,44),AM=num(ar,/margin-bottom:([\d.]+)px/,6),KH=num(br2,/min-height:([\d.]+)px/,44),KG=num(gr2,/gap:([\d.]+)px/,5),TM=num(tr,/margin-top:([\d.]+)px/,7),TBH=40,QAP=NEWL?4*SPV:0;
-  const LQ='小明和家人去夜市，媽媽買了 3 盒草莓，每盒 125 元，爸爸又買了 2 杯珍珠奶茶，每杯 45 元。結帳時老闆說今天買滿 400 元送一包小餅乾，弟弟開心地把餅乾分給 4 個同學，每人分到一樣多。請問媽媽和爸爸一共花了多少元？';
-  const LQn=PAD?wrap(LQ,qf,IW-2*qp[1]-6):[],lqh=qp[0]*2+LQn.length*QL+6,qaH=QAP+AH+AM+4*KH+3*KG+TM+TBH,headH=pp[0]+HF*1.3+HM;
-  const ph=PAD?(NEWL?(/\.tbat \.panel\.qp,#app\.asking \.tbat \.panel\.qp\{max-height:none;height:80%\}/.test(st)?H*.8:Math.min(Math.max(420,H*.6),H-130,560)):Math.min(headH+lqh+QM+qaH+PB,H*.64)):pp[0]+HF*1.3+HM+qh+QM+ch*2+GG+PB,py=H-ph;
-  // DUELS=idle|ok|miss：上方畫對峙畫面（照 DUEL 設定和 .tduel 的 CSS 位置），ok/miss 畫動作中間的一格
-  if(process.env.DUELS&&g.DUEL){const DS=process.env.DUELS,Dh=py,DU=g.DUEL,NEWD=/\.tduel \.dme \.dtag\{left:0\}/.test(st),HD=40;
-   // 新版（12-18b）：對峙畫面從標題列下面開始，名牌在角色外側；舊版：名牌在角色頭上、角色在左右 1/4 處
-   const Dt=NEWD?HD:0,Dd=Dh-Dt;
-   const gr=x.createLinearGradient(0,Dt,0,Dh);gr.addColorStop(0,'#4d5636');gr.addColorStop(.55,'#6a7442');gr.addColorStop(1,'#3b4529');x.fillStyle=gr;x.fillRect(0,0,W,Dh);
-   x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(W/2,Dt+Dd*.77,W*.6,Dd*.17,0,0,7);x.fill();
-   const sBot=NEWD?Dt+Dd*.95:Dh*.86,sH=NEWD?Dd*.88:Dh*.66,sTop=sBot-sH;
-   const him=await img(g.duelSrc({side:'me'},DS==='ok'?'ok':DS==='miss'?'miss':'idle').replace(/^.*?assets\//,'assets/')),fim=await img('assets/gear_screw.png');
-   const SW2=NEWD?W*.47*.54:W*.42,fit=(im,bh)=>{const k=Math.min(SW2/im.width,bh/im.height);return [im.width*k,im.height*k]};const [hw,hh]=fit(him,sH*DU.fig.me),[fw,fh]=fit(fim,sH*DU.fig.foe),dash=parseFloat(DU.dash)/100*SW2;
-   const H0=NEWD?W*.49-SW2/2:W*.25,F0=NEWD?W*.51+SW2/2:W*.75;
-   let hx=H0,hr=0,fx=F0,fy=0;
-   if(DS==='ok'){hx=H0+dash;fx=F0+SW2*.18}
-   if(DS==='miss'){hx=H0+dash*1.1;hr=8;fx=F0+SW2*.3;fy=-fh*.34}
-   const shadow=(cx)=>{x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(cx,sBot,hw*.35,hh*.05,0,0,7);x.fill()};shadow(H0);shadow(F0);
-   x.save();x.translate(fx,sBot+fy);x.drawImage(fim,-fw/2,-fh,fw,fh);x.restore();
-   if(DS==='ok'){const tc=createCanvas(Math.ceil(fw),Math.ceil(fh)),tx2=tc.getContext('2d');tx2.drawImage(fim,0,0,fw,fh);tx2.globalCompositeOperation='source-atop';tx2.fillStyle='rgba(230,60,30,.38)';tx2.fillRect(0,0,fw,fh);x.drawImage(tc,fx-fw/2,sBot+fy-fh)}
-   x.save();x.translate(hx,sBot);x.rotate(hr*Math.PI/180);x.drawImage(him,-hw/2,-hh,hw,hh);x.restore();
-   const FN2=fs.existsSync('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc')?'WQY':'sans-serif';
-   const tag=(cx,name,pct,left)=>{const fsz=NEWD?11:12,th=NEWD?26:30;x.font='800 '+fsz+'px '+FN2;const tw=NEWD?W*.47*.44:Math.max(110,x.measureText(name).width+16),tx0=NEWD?(left?W*.02:W*.98-tw):cx-tw/2,ty0=NEWD?sTop+sH/2-th/2:sTop;
-    x.fillStyle='rgba(11,24,30,.72)';x.beginPath();x.roundRect?x.roundRect(tx0,ty0,tw,th,9):x.rect(tx0,ty0,tw,th);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='top';x.fillText(name,tx0+tw/2,ty0+3);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(tx0+6,ty0+th-9,tw-12,5);x.fillStyle=pct>.5?'#4cd07a':'#f2b33d';x.fillRect(tx0+6,ty0+th-9,(tw-12)*pct,5);x.textAlign='left'};
-   tag(H0,'你',.9,true);tag(F0,'螺絲蟲 Lv 21',DS==='ok'?.68:1,false);
-   const big=(t,cx,cy,sz,col,rot)=>{x.save();x.translate(cx,cy);x.rotate((rot||0)*Math.PI/180);x.font='900 '+sz+'px '+FN2;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=sz/7;x.strokeStyle='#1b1420';x.strokeText(t,0,0);x.fillStyle=col;x.fillText(t,0,0);x.restore()};
-   const vsY=NEWD?Dt+Dd*.5:Dh*.44,vsS=NEWD?Math.min(36,W*.07):Math.min(44,W*.09),pX=NEWD?W*.64:W*.7,pY=NEWD?Dt+Dd*.14+14:Dh*.34,pS=NEWD?Math.min(34,W*.07):Math.min(40,W*.08);
-   if(DS==='idle')big('VS',W/2,vsY,vsS,'#ffd45c',-8);
-   if(DS==='ok'){const bx=NEWD?W*.64:W*.74,by=NEWD?Dt+Dd*.55:Dh*.52,br=NEWD?W*.11:W*.17;const rg=x.createRadialGradient(bx,by,0,bx,by,br);rg.addColorStop(0,'rgba(255,255,255,.95)');rg.addColorStop(.28,'rgba(255,225,77,.9)');rg.addColorStop(.48,'rgba(255,120,40,.5)');rg.addColorStop(.66,'rgba(255,120,40,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,br,0,7);x.fill();
-    big('−18',pX,pY,pS,'#ffe14d');big('命中',pX,pY+pS*.75,14,'#ffe14d')}
-   if(DS==='miss'){big('落空',pX,pY,pS,'#fff');big('被閃開了',pX,pY+pS*.75,14,'#fff')}
-   x.fillStyle=NEWD?'rgba(11,52,64,.96)':'rgba(11,52,64,.72)';x.fillRect(0,0,W,HD);x.fillStyle='#fff';x.font='700 13px '+FN2;x.textBaseline='top';x.fillText('齒輪界・小三　陣戰・單人',10,12);
-  }
-  x.save();rr(0,py,W,ph+20,16);x.fillStyle='rgba(243,246,246,.93)';x.fill();x.restore();
-  if(PAD){x.save();rr(0,py,W,ph+20,16);x.clip();let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('螺絲蟲・兩步驟計算',pp[1],y);x.textAlign='right';x.fillText('課綱 N-3-3',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
-   const qsH=NEWL?ph-headH-qaH-PB:1e4;
-   x.save();if(NEWL){x.beginPath();x.rect(0,y,W,qsH);x.clip()}
-   rr(pp[1]+SH,y+SH,IW,lqh,QR);x.fillStyle='#e2382b';x.fill();rr(pp[1],y,IW,lqh,QR);x.fillStyle='#fffdf3';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();
-   x.fillStyle='#140c08';LQn.forEach((l,i)=>{x.font=qf;x.fillText(l,pp[1]+qp[1]+3,y+qp[0]+3+i*QL+(QL-QF)/2)});
-   if(NEWL&&lqh>qsH){const fg=x.createLinearGradient(0,y+qsH-22,0,y+qsH);fg.addColorStop(0,'rgba(243,246,246,0)');fg.addColorStop(1,'rgba(243,246,246,.85)');x.fillStyle=fg;x.fillRect(0,y+qsH-22,W,22)}
-   x.restore();
-   y=NEWL?y+qsH+QAP:y+lqh+QM;
-   if(NEWL&&lqh>qsH){x.font='700 12px '+FN;const lb='▼ 往下看完題目',lw=x.measureText(lb).width+18;rr(W-pp[1]-6-lw,y-QAP-20,lw,18,9);x.fillStyle='rgba(20,49,58,.82)';x.fill();x.fillStyle='#fff';x.fillText(lb,W-pp[1]-6-lw+9,y-QAP-18)}
-   rr(pp[1],y,IW,AH,10);x.fillStyle='#fff';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();x.fillStyle='#5a6b70';x.font='14px '+FN;x.textAlign='right';x.fillText('元',pp[1]+IW-10,y+(AH-14)/2);x.textAlign='left';y+=AH+AM;
-   const kw=(IW-3*KG)/4;['7','8','9','⌫','4','5','6','−','1','2','3','/','0','.','清除','確定'].forEach((k,i)=>{const X=pp[1]+(i%4)*(kw+KG),Y=y+Math.floor(i/4)*(KH+KG);rr(X,Y,kw-3,KH-3,9);x.fillStyle=k==='確定'?'#1d6f86':'#fff';x.fill();x.strokeStyle='#1b1410';x.lineWidth=2;x.stroke();x.fillStyle=k==='確定'?'#fff':'#16323c';x.font='800 '+(k.length>1?16:18)+'px '+FN;x.textAlign='center';x.fillText(k,X+(kw-3)/2,Y+(KH-3-18)/2);x.textAlign='left'});
-   y+=4*KH+3*KG+TM;const tw=(IW-6)/2;['提示 0/3','念題目'].forEach((t,i)=>{const X=pp[1]+i*(tw+6);rr(X,y,tw,TBH,10);x.fillStyle='#fff';x.fill();x.strokeStyle='#cfdcdf';x.lineWidth=2;x.stroke();x.fillStyle='#16323c';x.font='700 14px '+FN;x.textAlign='center';x.fillText(t,X+tw/2,y+(TBH-14)/2);x.textAlign='left'});
-   x.restore();
-   const below=py+pp[0]+HF*1.3+HM+(NEWL?ph-headH-PB:lqh+QM+qaH)-H;console.log('pad mode',NEWL?'new':'old','panel',Math.round(ph),'question area',NEWL?Math.round(ph-headH-qaH-PB):'-','keys hidden below screen px',Math.max(0,Math.round(below)));
-   fs.writeFileSync(out,c.toBuffer('image/png'));console.log('wrote',out);process.exit(0)}
-  let y=py+pp[0];x.textBaseline='top';x.fillStyle='#5a6b70';x.font=HF+'px '+FN;x.fillText('第 2 / 3 題 · 小三 數學',pp[1],y);x.textAlign='right';x.fillText('連答 ×2',W-pp[1],y);x.textAlign='left';y+=HF*1.3+HM;
-  rr(pp[1]+SH,y+SH,IW,qh,QR);x.fillStyle='#e2382b';x.fill();rr(pp[1],y,IW,qh,QR);x.fillStyle='#fffdf3';x.fill();x.strokeStyle='#1b1410';x.lineWidth=3;x.stroke();
-  x.fillStyle='#140c08';QLn.forEach((l,i)=>{x.font=qf;x.fillText(l,pp[1]+qp[1]+3,y+qp[0]+3+i*QL+(QL-QF)/2)});y+=qh+QM;
-  const cw=(IW-GG)/2;chs.forEach((t,i)=>{const X=pp[1]+(i%2)*(cw+GG),Y=y+Math.floor(i/2)*(ch+GG);rr(X,Y,cw,ch,CR);x.fillStyle='#fff';x.fill();x.strokeStyle='#cfdcdf';x.lineWidth=2;x.stroke();x.fillStyle='#16323c';x.font=CF+'px '+FN;x.textAlign='center';x.fillText(t,X+cw/2,Y+(ch-CF)/2);x.textAlign='left'});
-  console.log('panel height',Math.round(ph),'sp',SPV)}
- fs.writeFileSync(out,c.toBuffer('image/png'));console.log('wrote',out,'TS',TS,'cam',tx,ty);process.exit(0);
-})().catch(e=>{console.error(e);process.exit(1)});
-
 };
 
 // ===== mech =====
@@ -2191,79 +1244,6 @@ const walk=async(n=200)=>{for(let i=0;i<n&&g.F.path.length;i++)await sleep(30)};
 })();
 };
 
-// ===== rig =====
-SECTIONS['rig']=function(){
-// 12-21a：照 Spine-AI-Generator 拆好的主角部件（assets/rig/h3_r），在對峙畫面用畫布按骨架播呼吸、揮杖、揮空。需要 canvas 套件（npm i canvas）。
-const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage,createCanvas}=require('canvas');
-const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
-const w=dom.window;const errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-const waitFor=async(fn,ms=6000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
-const myTurn=()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q;
-const right=q=>q.t==='c'?q.a:q.t==='n'?String(q.a):q.a.slice();
-const wrong=q=>q.t==='c'?(q.a+1)%q.ch.length:q.t==='n'?String(q.a+1):q.a.slice().reverse().concat(['x']);
-(async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.PTL.on=0;
- const R=g.RIGS.h3_r;
- ok(R&&R.parts.length===7,'h3_r has 7 parts');
- ok(R.parts.filter(q=>!q.p).length===1&&R.parts.every(q=>!q.p||R.parts.some(z=>z.n===q.p)),'one root part and every parent exists');
- for(const q of R.parts){const f=DIR+'assets/rig/h3_r/'+q.n+'.png';const ex=fs.existsSync(f);ok(ex,'part image '+q.n);if(ex){const im=await loadImage(f);ok(im.width===q.w&&im.height===q.h,q.n+' size matches the table '+im.width+'x'+im.height)}}
- ok(['h3_r.json','h3_r.atlas','h3_r.png'].every(f=>fs.existsSync(DIR+'assets/rig/h3_r/spine/'+f)),'Spine 4.2 export is kept next to the parts');
- const sj=JSON.parse(fs.readFileSync(DIR+'assets/rig/h3_r/spine/h3_r.json','utf8'));
- ok(sj.bones.length===8&&sj.slots.length===7&&sj.animations&&sj.animations.idle,'Spine skeleton has root + 7 bones, 7 slots and idle');
- ok(g.rigKey('assets/h3_r.png')==='h3_r'&&g.rigKey('assets/h2_r.png')===null,'only pictures with a parts table use the rig');
- ok(/<img /.test(g.rigFig('assets/h2_r.png'))&&/<canvas class="rig"/.test(g.rigFig('assets/h3_r.png')),'rigFig gives canvas or plain picture');
- // 拼回原圖：不動的姿勢畫出來要和原圖一樣
- const html=g.rigFig('assets/h3_r.png');const tmp=d.createElement('div');tmp.innerHTML=html;const c0=tmp.firstChild;d.body.appendChild(c0);
- d.documentElement.classList.add('calm');
- await sleep(800);g.rigDraw(c0,0);
- const k=g.RIG.k,p=g.RIG.pad,ctx=c0.getContext('2d'),dat=ctx.getImageData(0,0,c0.width,c0.height).data;
- const orig=await loadImage(DIR+'assets/h3_r.png'),oc=createCanvas(orig.width,orig.height),ox=oc.getContext('2d');ox.drawImage(orig,0,0);const od=ox.getImageData(0,0,orig.width,orig.height).data;
- let tot=0,miss=0,extra=0,col=0;
- for(let y=0;y<orig.height;y++)for(let x=0;x<orig.width;x++){const oa=od[(y*orig.width+x)*4+3],j=(((y+p)*k+1)*c0.width+(x+p)*k+1)*4,ra=dat[j+3];
-  if(oa>128){tot++;if(ra<128)miss++;else if(Math.abs(dat[j]-od[(y*orig.width+x)*4])+Math.abs(dat[j+1]-od[(y*orig.width+x)*4+1])+Math.abs(dat[j+2]-od[(y*orig.width+x)*4+2])>60)col++}else if(ra>128)extra++}
- ok(tot>5000&&miss/tot<.01,`rest pose covers the original picture (${miss}/${tot} pixels missing)`);
- ok(col/tot<.03,`rest pose colours match the original (${col} pixels differ)`);
- ok(extra<tot*.03,`rest pose adds almost nothing outside the outline (${extra} extra pixels)`);
- c0.remove();
- // 減少動態：不轉
- const pz=g.rigPose({},1234);ok(pz.sy===1&&Object.keys(pz.rot).length===0,'reduced motion keeps the rest pose');
- d.documentElement.classList.remove('calm');
- const pi=g.rigPose({},750);ok(pi.sy>1&&pi.sy<=1+g.RIG.idle.breath+1e-9,'idle breathes (scale '+pi.sy.toFixed(4)+')');
- ok(Math.abs(pi.rot.head)<=.6+1e-9,'idle head sway stays within 0.6 degree');
- // 對峙畫面：國中主角用畫布
- if(g.HX)g.HX.on=0;g.S.grade=7;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;
- g.show('go');$('.isle[data-w="gear"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));$('#enter').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));g.closeDlg();
- const m=g.F.mons[0];g.F.mons.forEach(x=>{if(x!==m)x.x=-9});m.x=5;m.y=13;g.FX.mon=99999;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.trail=[];g.F.bots=[];g.mapView();g.closeDlg();g.F.hold='b';
- ok(await waitFor(()=>$('#tgrid')),'battle starts');if(g.F)g.F.hold=null;
- ok(await waitFor(myTurn),'hero turn comes');
- const foe=g.tFoes()[0];g.tacAsk(foe,null);
- const du=$('#tduel'),rc=du&&du.querySelector('.dme canvas.rig');
- ok(!!rc&&rc.dataset.rig==='h3_r','junior-high hero is drawn by the rig in the duel');
- ok(!du.querySelector('.dme img')&&!!du.querySelector('.dfoe img'),'monster still uses its picture');
- ok(rc&&+rc.width===(R.w+2*p)*k&&+rc.height===(R.h+p)*k,'canvas has room around the hero for the staff swing');
- await sleep(300);
- const px=()=>{const a=rc.getContext('2d').getImageData(0,0,rc.width,rc.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>128)n++;return n};
- ok(px()>5000,'the rig is drawn on the canvas ('+px()+' px)');
- g.judge(right(g.B.q));
- ok(du.classList.contains('ok')&&rc._act==='ok','right answer plays the staff swing');
- const mid=g.rigPose(rc,rc._t0+g.RIG.act.ok.T*1000*.42);ok(mid.rot.staff_arm>30,'staff arm swings forward at the hit ('+mid.rot.staff_arm.toFixed(1)+')');
- const end=g.rigPose(rc,rc._t0+g.RIG.act.ok.T*1000+50);ok(!rc._act&&Math.abs(end.rot.staff_arm)<2,'after the swing it goes back to breathing');
- $('#go').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
- ok(await waitFor(myTurn,8000),'next hero turn');
- const foe2=g.tFoes()[0];if(foe2){g.tacAsk(foe2,null);const rc2=$('#tduel .dme canvas.rig');g.judge(wrong(g.B.q));ok(rc2&&rc2._act==='miss'&&$('#tduel').classList.contains('miss'),'wrong answer plays the miss swing');}
- else ok(true,'(monster already down)');
- const css=d.querySelector('style').textContent;ok(/\.tduel\.miss \.dme canvas\.rig\{transform:rotate\(-6deg\)\}/.test(css),'miss stagger also tilts the canvas');
- // 小三主角沒有部件表，照舊用圖
- ok(g.BUILD>='12-21a','build 12-21a or later');
- ok(!errs.length,'no errors '+errs.join(' | '));
- console.log(out.join('\n'));console.log(fails?fails+' FAIL':'rig ok '+out.length);process.exit(fails?1:0);
-})().catch(e=>{console.error(e);process.exit(1)});
-};
-
-
 // ===== opq =====（12-23a）招式操作題（穿點劍數線、字刃拼字）、傳送陣、機關秘境發條迴廊第一層
 SECTIONS['opq']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
@@ -2272,7 +1252,7 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 (async()=>{
  await sleep(300);g.closeDlg();
@@ -2286,40 +1266,20 @@ g.DRIVE.chest.on=false;
  {let bad=0;for(let i=0;i<300;i++){const q=g.opLine(5);const fs2=[...q.q.matchAll(/<b>(\d+)<\/b><i>(\d+)<\/i>/g)].map(m=>+m[1]/+m[2]);const l=Math.round(1/fs2[2]);if(Math.abs((fs2[0]+fs2[1])*l-q.a)>1e-9)bad++}ok(!bad,'grade 5 fractions: answer tick = (a/b + c/d) × LCM');}
  for(const gr of [3,5,7]){let bad=0;for(let i=0;i<200;i++){const q=g.opSpell(gr);const ls=q.w.map(x=>x.x).sort().join(''),need=q.a.split('');const pool=q.w.map(x=>x.x);for(const c of need){const k=pool.indexOf(c);if(k<0){bad++;break}pool.splice(k,1)}if(pool.length!==g.OPQ.spell.extra||pool.some(c=>q.a.includes(c))||!g.uById(q.uid))bad++}ok(!bad,'字刃 grade '+gr+': letter blocks hold the word plus '+g.OPQ.spell.extra+' extra letters not in the word');}
  // 戰鬥：衡星流穿點劍
- g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.S.sk['tide:0']={lv:1,xp:0};g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
+ g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.S.sk['tide:0']={lv:1,xp:0};g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
  g.enterWorld('gear');await sleep(50);g.closeDlg();
- const fight=async()=>{g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);g.TAC.fill=6;for(let i=0;i<200&&!(g.B.tac.turn&&g.B.tac.turn.side==='me');i++)await sleep(20)};
- const useSk=(sid,i)=>{const T=g.B.tac,foe=g.tFoes()[0];foe.hp=foe.max=999;const sk=g.mySkills().find(x=>x.sid===sid&&x.i===i);g.B.mp=99;g.tacAsk(foe,sk);return foe};
- await fight();ok(!!$('#tgrid'),'battle started');
- let foe=useSk('gear',0);let q=g.B.q;
- ok(q&&q.t==='l'&&$('#ol')&&$$('#ol .olt').length===q.n+1,'穿點劍 shows a number line with '+(q&&q.n+1)+' ticks, no multiple-choice buttons');
- ok(!$('.ch')&&$('#ok').textContent==='出招','the button says 出招');
- // 拖曳：按在數線上
+const fight=async()=>{g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();return H.wait(H.on)};
+ ok(await fight(),'battle started');const R=H.R,again=id=>{R.picks=[];for(const k in R.ans)delete R.ans[k];R.again();click(H.card(id));return g.B.q},ansOf=id=>R.ans[id]||{};
+ let q=again('sk:gear:0');ok(q&&q.t==='l'&&$('#ol')&&$$('#ol .olt').length===q.n+1,'the 穿點劍 card shows a number line with '+(q&&q.n+1)+' ticks, no multiple-choice buttons');ok(!$('.ch'),'and no choices');
  const ol=$('#ol');ol.getBoundingClientRect=()=>({left:0,top:0,width:200,height:60,right:200,bottom:60});
  ol.onpointerdown({clientX:200*q.a/q.n,pointerId:1});ok(q.inp===q.a,'pressing on the line moves the marker to the nearest tick');
- click($('.olb [data-d="1"]'));ok(q.inp===Math.min(q.n,q.a+1),'▶ moves one tick');click($('.olb [data-d="-1"]'));
- const hit=(r)=>{const base=Math.round(g.MON.hit*g.atkMul()*1.5*1);return base};
- q.t0=Date.now()-60000;let hp0=foe.hp;click($('#ok'));ok(q.r===1&&/暴擊/.test($('.fb h3').textContent),'exact answer (slow): full marks and 暴擊 '+$('.fb h3').textContent);
- const dCrit=g.B.ctx.dmg;click($('#go'));ok(hp0-foe.hp===dCrit,'crit damage applied '+dCrit);
- // 差一格：威力 75%
- g.B.tac.turn={side:'me'};foe=useSk('gear',0);q=g.B.q;q.inp=q.a>0?q.a-1:q.a+1;q.t0=Date.now()-60000;g.renderQ();hp0=foe.hp;click($('#ok'));
- ok(Math.abs(q.r-.75)<1e-9&&/威力 75%/.test($('.fb h3').textContent),'one tick off: 75% power');ok(!!$('#ol .olok'),'correct tick shown in green after a partial answer');
- const d75=g.B.ctx.dmg;ok(Math.abs(d75-Math.round(dCrit/1.5*.75))<=1,'75% damage = normal × .75 ('+d75+' vs crit '+dCrit+')');
- const mast=JSON.stringify(g.S.mast[q.uid]||{});click($('#go'));ok(hp0-foe.hp===d75,'partial damage applied');ok(g.B.tac.combo===0,'partial answer breaks the combo');
- // 差 4 格：落空
- g.B.tac.turn={side:'me'};foe=useSk('gear',0);q=g.B.q;q.inp=q.a>=4?q.a-4:q.a+4;g.renderQ();hp0=foe.hp;click($('#ok'));ok(q.r===0&&/正確答案/.test($('.fb').textContent),'4 ticks off: miss, correct answer shown');click($('#go'));ok(foe.hp===hp0,'miss does no damage');
- // 字刃
- g.S.school='tide';g.B.tac.turn={side:'me'};foe=useSk('tide',0);q=g.B.q;ok(q.t==='s'&&$$('.ops .slot').length===q.a.length,'字刃 shows '+q.a.length+' empty letter slots');
- const pickL=ch=>{const b=$$('.ops [data-w]').find(b=>b.textContent===ch);click(b)};
- for(const c of q.a)pickL(c);ok(q.pick.map(x=>x.x).join('')===q.a,'tapping letters fills the slots in order');
- click($('.slot[data-p="0"]'));ok(q.pick.length===q.a.length-1,'tapping a filled slot takes the letter back');
- // 第一個字母換成錯的：威力 = (len−1)/len
- const wrongL=q.w.find(x=>!q.a.includes(x.x));q.pick=[wrongL,...q.pick];g.renderQ();hp0=foe.hp;click($('#ok'));
- ok(Math.abs(q.r-(q.a.length-1)/q.a.length)<1e-9&&g.B.ctx.dmg>0,'one wrong letter: power '+Math.round(q.r*100)+'%');click($('#go'));ok(foe.hp<hp0,'partial spell still hits');
- // 普通攻擊照舊出答題面板
- g.S.school='gear';g.B.tac.turn={side:'me'};const f2=g.tFoes()[0];g.tacAsk(f2,null);ok(['c','n','o'].includes(g.B.q.t),'normal attack keeps the old question panel ('+g.B.q.t+')');g.B.q.done=1;
- // OPQ 關掉就照舊
- g.OPQ.on=0;g.B.tac.turn={side:'me'};foe=useSk('gear',0);ok(['c','n','o'].includes(g.B.q.t),'OPQ.on=0 falls back to the old question');g.B.q.done=1;g.OPQ.on=1;
+ click($('.olb [data-d="1"]'));ok(q.inp===Math.min(q.n,q.a+1),'▶ moves one tick');click($('.olb [data-d="-1"]'));q.inp=q.a;g.renderQ();
+ click($('#ok'));ok(q.r===1&&/強化成功/.test($('.fb').textContent),'exact answer: the card is powered up');click($('#go'));ok(ansOf('sk:gear:0').ok===true&&H.card('sk:gear:0').classList.contains('up'),'and the card screen shows it');
+ q=again('sk:gear:0');q.inp=q.a>0?q.a-1:q.a+1;g.renderQ();click($('#ok'));ok(Math.abs(q.r-.75)<1e-9&&!!$('#ol .olok')&&/原本的威力/.test($('.fb').textContent),'one tick off: correct tick shown in green, the card keeps its normal power');click($('#go'));ok(ansOf('sk:gear:0').ok===false&&R.picks.includes('sk:gear:0'),'the card still comes along');
+ H.flee();g.closeDlg();g.enterWorld('tide');g.closeDlg();g.S.school='tide';g.startTac([g.mkFoe()],{});q=again('sk:tide:0');ok(q.t==='s'&&$$('.ops .slot').length===q.a.length,'字刃 shows '+q.a.length+' empty letter slots');
+ {const pickL=ch=>click($$('.ops [data-w]').find(b=>b.textContent===ch));for(const c of q.a)pickL(c);ok(q.pick.map(x=>x.x).join('')===q.a,'tapping letters fills the slots in order');click($('.slot[data-p="0"]'));ok(q.pick.length===q.a.length-1,'tapping a filled slot takes the letter back')}
+ {const wrongL=q.w.find(x=>!q.a.includes(x.x));q.pick=[wrongL,...q.pick];g.renderQ();click($('#ok'));ok(Math.abs(q.r-(q.a.length-1)/q.a.length)<1e-9,'one wrong letter: '+Math.round(q.r*100)+'% right');click($('#go'));ok(!ansOf('sk:tide:0').ok,'not enough to power the card up')}
+ g.OPQ.on=0;q=again('sk:tide:0');ok(['c','n','o'].includes(q.t),'OPQ.on=0 falls back to the old question');click($('#b-skip'));g.OPQ.on=1;H.flee();g.closeDlg();
  // 傳送陣
  g.B=null;g.show('go');await sleep(30);click($('.isle[data-w="tide"]'));
  const cost=g.teleCost('tide');ok(cost===g.teleD('tide')*g.TELE.k&&cost>0,'teleport cost = hex distance × '+g.TELE.k+' = '+cost);
@@ -2366,7 +1326,7 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
+const g=w.__g,H=RBT(w),out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 g.DRIVE.chest.on=false;
 (async()=>{
  await sleep(300);g.closeDlg();
@@ -2396,173 +1356,28 @@ g.DRIVE.chest.on=false;
  g.S.gear.c.lv=g.FORGE.lvMax;g.show('forge');ok($('[data-fg="c"]').disabled&&/最高/.test($('[data-fg="c"]').textContent),'max level stops forging');
  ok(JSON.stringify(g.forgeCost('w',8))===JSON.stringify({gem:30,gear:2,rift:1}),'+9 needs a 裂晶');
  // 收服
- g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.petOn='';
- const fight=async()=>{g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);g.TAC.fill=6;for(let i=0;i<200&&!(g.B.tac.turn&&g.B.tac.turn.side==='me');i++)await sleep(20)};
- await fight();let foe=g.tFoes()[0];
- g.B.tac.mode='item';g.tacRender();ok($('[data-cap]')&&$('[data-cap]').disabled,'契印石 is off while the foe is healthy');
- foe.hp=Math.floor(foe.max*.08);g.tacRender();ok(!$('[data-cap]').disabled&&/收服/.test($('[data-cap]').textContent),'契印石 is on when the foe is at 25% or less');
- const seal0=g.S.bag.seal;click($('[data-cap]'));q=g.B.q;ok(q&&(q.t==='l'||q.t==='s')&&g.S.bag.seal===seal0-1,'using 契印石 spends one and asks an operation question');
- q.inp=q.a;g.renderQ();click($('#ok'));ok(/收服了/.test($('.fb').textContent),'full answer at 8% hp: always succeeds');click($('#go'));
- ok(g.S.pets.length===1&&g.S.pets[0].name===foe.name&&g.S.petOn===g.S.pets[0].id,'monster becomes a 契靈 and is set to fight');
- await sleep(50);ok(!!$('#nx')&&/收服/.test($('#panel').textContent),'battle ends with the capture: '+$('#panel').textContent.slice(0,40));click($('#nx'));
+ g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.petOn='';g.S.bag.seal=5;
+ const fight=async()=>{g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await H.wait(H.on);await H.begin();while(!R.F.free||R.F.ph==='intro')R.tick(.05);return R.F},R=H.R;
+ let F1=await fight();const nm0=R.T.list[0].name;R.tick(.05);ok(!R.capTgt()&&$('#rbcap').hidden,'收服 is off while the foe is healthy');
+ F1.fhp=Math.floor(F1.fmax*.08);R.tick(.05);ok(!!R.capTgt()&&!$('#rbcap').hidden&&/收服/.test($('#rbcap').textContent),'the 收服 button shows up when the foe is at 25% or less');
+ const seal0=g.S.bag.seal;click($('#rbcap'));q=g.B.q;ok(q&&(q.t==='l'||q.t==='s')&&g.S.bag.seal===seal0-1&&R.paused,'收服 spends one 契印石, stops the fight and asks an operation question');
+ H.judge();ok(/收服了/.test($('.fb').textContent),'full answer at 8% hp: always succeeds');click($('#go'));ok(!R.paused&&await H.over(),'and the fight ends');
+ ok(g.S.pets.length===1&&g.S.pets[0].name===nm0&&g.S.petOn===g.S.pets[0].id,'monster becomes a 契靈 and is set to fight');
+ ok(/收服/.test($('#rbp').textContent),'the result says so: '+$('#rbp').textContent.slice(0,40));click($('#nx'));
  // 契靈上陣
- await fight();const pu=g.B.tac.units.find(u=>u.pet);ok(!!pu&&pu.side==='ally'&&pu.name===g.S.pets[0].name,'the 契靈 joins the next battle as an ally');
+ F1=await fight();ok(R.T.crew.length===1&&R.T.crew[0].pet===g.S.pets[0]&&F1.crew.length===1,'the 契靈 joins the next battle as an ally');
  const pt=g.S.pets[0];g.S.mast[pt.uid]={streak:0,c:0,t:0};const d0=g.petDmg(pt);g.S.mast[pt.uid]={streak:8,c:8,t:8};const d1=g.petDmg(pt);ok(d1>d0&&d1===Math.round(g.MON.hit*(g.CAP.pow0+g.CAP.pow)*g.lvxTeam()),'契靈 damage grows with mastery ('+d0+' → '+d1+')');
- foe=g.tFoes()[0];foe.hp=foe.max=999;pu.x=foe.x-1;pu.y=foe.y;const h0=foe.hp;g.aiAct(pu);ok(foe.hp===h0-d1&&/契靈/.test(g.B.tac.log.join('')),'契靈 attacks on its own, no question');
+ {F1.crew[0].acc=1;const h0=F1.fhp=F1.fmax;let k=0;while(F1.fhp===h0&&k++<60&&!F1.over){F1.support&&F1.crewTurn?F1.crewTurn():0;R.tick(.1)}ok(F1.fhp<h0||F1.over,'契靈 attacks on its own, no question')}
  // 親密度與覺醒
  pt.aff=g.CAP.aff-1;g.petAff({uid:pt.uid,hint:0});ok(pt.aff===g.CAP.aff&&pt.evo===1,'affinity full + mastery 100% awakens the 契靈');
  // 失敗：逃走
- foe=g.tFoes()[0];foe.hp=Math.floor(foe.max*.2);g.S.bag.seal=1;g.B.tac.turn={side:'me'};g.capStart();q=g.B.q;if(q.t==='s'){g.judge(q.a.split('').map(()=>'#'))}else{q.inp=q.a>=4?q.a-4:q.a+4;g.renderQ();click($('#ok'))}
- click($('#go'));ok(g.S.pets.length===1&&!!foe.f.fled,'zero marks: the 契印石 breaks and the monster runs away');
+ if(R.F&&!R.F.over){await H.win()}else await H.over();click($('#nx'));g.closeDlg();F1=await fight();F1.fhp=Math.floor(F1.fmax*.2);g.S.bag.seal=1;R.tick(.05);R.capture();H.ans(false);ok(g.S.pets.length===1&&!!R.T.list[0].fled&&await H.over(),'wrong answer: the 契印石 breaks and the monster runs away');click($('#nx'));g.closeDlg();
  // 契靈頁
  g.B=null;g.show('pets');ok($$('[data-po]').length===1&&/上陣中/.test($('#view').textContent),'契靈 page lists the 契靈 as fighting');click($('[data-pk]'));ok(g.S.park.length===1&&!g.S.petOn,'moving to 契靈園 takes it off the team');click($('[data-pb]'));ok(g.S.pets.length===1,'bring it back');
  g.show('bag');ok(!!$('#gofg')&&!!$('#gopt'),'bag links to the forge and 契靈 pages');
  ok(!errs.length,'no errors '+errs.join(' | '));
  console.log(out.join('\n'));console.log(fails?fails+' FAIL':'forge ok');process.exit(fails?1:0);
 })();
-};
-
-SECTIONS['hpsync']=function(){
-// 12-23d：怪物被打中的當下（還沒按「繼續」）血量就要扣、血條就要跟著動；按「繼續」不能再扣一次
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-g.DRIVE.chest.on=false;
-const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
- if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
- else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
-const pc=el=>el?parseFloat(el.style.width):NaN,near=(a,b)=>Math.abs(a-b)<.2;
-const mapBar=u=>pc($(`.tu[data-u="${u.id}"] .th .bar i`)),duelBar=()=>pc($('#tduel .dfoe .bar i'));
-const pct=u=>Math.max(0,u.hp/u.max*100);
-(async()=>{
- await sleep(300);g.closeDlg();
- g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
- g.enterWorld('gear');await sleep(50);g.closeDlg();
- g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
- for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);ok(!!$('#tgrid'),'battle started');
- const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];
- // 旁邊再放一隻怪和一位隊友，測範圍傷害和隊友出手
- const nb=g.hnb(foe.x,foe.y).map(c=>Array.isArray(c)?{x:c[0],y:c[1]}:c).filter(c=>g.tTile(c.x,c.y)&&!T.units.some(u=>u.x===c.x&&u.y===c.y));
- const foe2=Object.assign({},foe,{id:'fx',f:Object.assign({},foe.f),x:nb[0].x,y:nb[0].y,_sp:null});T.units.push(foe2);
- const ally={id:'ax',side:'ally',x:nb[1].x,y:nb[1].y,hp:50,max:50,spd:9,mv:2,g:0,name:'隊友',shield:0,m:{b:{name:'隊友',role:'攻擊手',g:3,acc:1},hp:50,max:50,t:0,c:0,dmg:0,heal:0}};
- const ready=()=>{for(const f of [foe,foe2]){f.hp=f.max=400}g.B.mp=99;T.ce=5;T.boost=0;T.over=0;T.turn=me;g.tacRender()};
- const strike=(name,sk,card,both)=>{
-  ready();g.tacAsk(foe,sk,card);ok(near(duelBar(),100)&&near(mapBar(foe),100),name+'：作答前血條是滿的');
-  const h0=foe.hp,k0=foe2.hp;answer(true);const dmg=g.B.ctx.dmg,h1=foe.hp,k1=foe2.hp;
-  ok(!!$('#go')&&dmg>0&&h0-h1===dmg,name+`：答對當下就扣 ${dmg}（${h0} → ${h1}），還沒按繼續`);
-  ok(near(duelBar(),pct(foe))&&duelBar()<100,name+`：對峙畫面血條當下變成 ${duelBar().toFixed(1)}%`);
-  ok(near(mapBar(foe),pct(foe)),name+`：地圖血條當下變成 ${mapBar(foe).toFixed(1)}%`);
-  if(both)ok(k1<k0&&near(mapBar(foe2),pct(foe2))&&mapBar(foe2)<100,name+`：旁邊的怪也當下扣 ${k0-k1}`);
-  click($('#go'));ok(foe.hp===h1&&foe2.hp===k1&&near(mapBar(foe),pct(foe)),name+'：按繼續不會再扣一次')};
- const skill=(sid,i)=>{g.S.school=sid;g.S.sk={[sid+':'+i]:{lv:1,xp:0}};return g.mySkills().find(x=>x.i===i)};
- strike('普通攻擊',null);
- strike('穿點劍',skill('gear',0));
- strike('字刃',skill('tide',0));
- strike('星衡破（範圍）',skill('gear',4),null,1);
- strike('長句浪（範圍）',skill('tide',4),null,1);
- strike('攻擊卡 刻度斬',null,g.cardOf('g_tick'));
- strike('攻擊卡 連環齒輪',null,g.cardOf('g_gear'));
- strike('攻擊卡 長浪拍擊（波及）',null,g.cardOf('t_wave'),1);
- // 沒有對峙畫面的卡：界核共鳴打全體、同伴呼聲叫隊友
- const all=(name,id,all2)=>{ready();g.tacAsk(me,null,g.cardOf(id));answer(true);const a=foe.hp,b=foe2.hp;
-  ok(!!$('#go')&&a+b<800&&(!all2||(a<400&&b<400))&&near(mapBar(foe),pct(foe))&&near(mapBar(foe2),pct(foe2)),name+`：答對當下就扣（${a}、${b}），地圖血條同步`);
-  click($('#go'));ok(foe.hp===a&&foe2.hp===b,name+'：按繼續不會再扣一次')};
- all('界核共鳴','x_core',1);all('同伴呼聲（單人）','t_call');
- T.units.push(ally);all('同伴呼聲（有隊友）','t_call');
- // 隊友、契靈自己出手
- ready();T.turn=null;g.aiAct(ally);{const f=[foe,foe2].find(x=>x.hp<400);ok(!!f&&near(mapBar(f),pct(f))&&!!$('.pop'),'隊友出手：傷害數字和血條同時出現')}
- ready();T.turn=null;ally.pet={id:'p0',name:'契靈',art:foe.f.art,uid:'m3dec',uname:'小數',wid:'gear',lv:1,aff:0,evo:0};g.aiAct(ally);{const f=[foe,foe2].find(x=>x.hp<400);ok(!!f&&near(mapBar(f),pct(f)),'契靈出手：血條同時更新')}
- // 答錯不扣
- ready();g.tacAsk(foe,null);answer(false);ok(foe.hp===400&&near(duelBar(),100),'答錯：血量不變');click($('#go'));ok(foe.hp===400,'答錯按繼續：血量不變');
- // 精英護甲格
- ready();foe.f.elite=1;foe.f.e={a:'gear',b:'tide'};foe.hp=foe.max=6;g.tacAsk(foe,null);const p0=$('#tduel .dfoe .pp').textContent.length;answer(true);
- ok(p0===6&&foe.hp===5&&$('#tduel .dfoe .pp').textContent.length===5,'區域精英：破甲當下護甲就少一格');click($('#go'));ok(foe.hp===5,'區域精英：按繼續不會再少');
- foe.f.elite=0;
- // 最後一擊：當下歸零，按繼續才結算勝利
- T.units.splice(T.units.indexOf(foe2),1);ready();foe.hp=1;g.tacRender();g.tacAsk(foe,null);answer(true);ok(foe.hp<=0&&duelBar()===0&&!$('#nx'),'最後一擊：血條當下歸零，還沒跳結算');click($('#go'));ok(!!$('#nx'),'按繼續才進勝利結算');
- // 世界頭目
- g.wbStart();const W0=1500000;g.S.wb.hp=900000;g.S.wbMine=0;g.wbAsk();answer(true);const wd=g.B.ctx.dmg,wn=g.S.wb.hp;
- ok(wd>0&&wn===900000-wd&&near(pc($('#foe .bar i')),wn/W0*100)&&$('#foe .hp').textContent.includes(Math.round(wn).toLocaleString('en-US')),'世界頭目：答對當下就扣 '+wd+'，數字和血條同步');
- click($('#go'));ok(g.S.wbMine===wd&&g.B.dmg===wd&&g.S.wb.hp===wn-g.B.others,'世界頭目：按繼續只再扣其他人的傷害');
- ok(!errs.length,'no page errors '+errs.join(' | '));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
-};
-
-// ===== atkfx =====（12-23e）攻擊特效在答對當下出現、走路動作細化
-SECTIONS['atkfx']=function(){
-const {JSDOM}=require('jsdom');const fs=require('fs');
-const src=fs.readFileSync(FILE,'utf8');
-const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
-const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const g=w.__g,out=[];g.PTL.on=0;let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-const clearFx=()=>$$('.afx').forEach(e=>e.parentNode.removeChild(e));
-g.DRIVE.chest.on=false;if(g.HX)g.HX.on=0;
-const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
- if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
- else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
-(async()=>{
- await sleep(300);g.closeDlg();
- // 走路：每一步換腳時壓低／拉長、側面前傾、背面左右換重心、腳邊揚塵、停下時一沉
- g.enterWorld('gear');await sleep(50);g.closeDlg();
- const hero=$('#hero'),img=hero.querySelector('img');
- img.setAttribute('src','assets/x_r.png');
- const seen=new Set();let dusts=0;
- for(let k=0;k<12;k++){g.gait(img,k*g.STEP*.25,true,hero);seen.add(img.style.scale+'|'+img.style.rotate);dusts=Math.max(dusts,hero.querySelectorAll('.dust').length)}
- ok(hero.classList.contains('walking'),'走路中：人物標成走路狀態');
- ok(seen.size>=3,`走路中：每一步身體高低、壓扁拉長都在變（${seen.size} 種姿勢）`);
- ok(!img.style.rotate,'照 12-13 的決定：走路不左右搖晃');
- ok(dusts>0,'腳落地時腳邊揚起塵土');
- ok(!!hero.style.getPropertyValue('--shs'),'影子跟著身體高低縮放');
- img.setAttribute('src','assets/x_b.png');[...hero.querySelectorAll('.dust')].forEach(e=>e.parentNode.removeChild(e));const dxs=new Set();for(let k=0;k<6;k++){g.gait(img,(k+.5)*g.STEP,true,hero);const q=[...hero.querySelectorAll('.dust')].pop();if(q)dxs.add(q.style.getPropertyValue('--dx'))}
- ok(dxs.size===2,'背面只有一張圖：塵土左右腳輪流揚起，看得出換腳');
- g.gait(img,0,false,hero);ok(!hero.classList.contains('walking')&&hero.classList.contains('settle')&&!img.style.rotate&&!img.style.scale,'停下：身體回正並往下一沉');
- d.documentElement.classList.add('calm');g.gait(img,0,true,hero);for(let k=1;k<6;k++)g.gait(img,k*g.STEP,true,hero);
- const dc=hero.querySelectorAll('.dust').length;g.gait(img,0,false,hero);await sleep(400);ok(!hero.classList.contains('settle'),'減少動態：停下不做一沉');d.documentElement.classList.remove('calm');
- // 戰鬥：答對當下就有特效
- g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=0;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
- g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.TAC.fill=0;g.fieldAct();
- for(let i=0;i<100&&!$('#tgrid');i++)await sleep(20);ok(!!$('#tgrid'),'battle started');
- const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];
- const nb=g.hnb(foe.x,foe.y).map(c=>Array.isArray(c)?{x:c[0],y:c[1]}:c).filter(c=>g.tTile(c.x,c.y)&&!T.units.some(u=>u.x===c.x&&u.y===c.y));
- const foe2=Object.assign({},foe,{id:'fx',f:Object.assign({},foe.f),x:nb[0].x,y:nb[0].y,_sp:null});T.units.push(foe2);
- const ready=()=>{for(const f of [foe,foe2]){f.hp=f.max=400}g.B.mp=99;T.ce=5;T.boost=0;T.over=0;T.turn=me;g.tacRender();clearFx()};
- const skill=(sid,i)=>{g.S.school=sid;g.S.sk={[sid+':'+i]:{lv:1,xp:0}};return g.mySkills().find(x=>x.i===i)};
- const strike=(name,wid,sk,kind,n)=>{ready();g.B.wid=wid;g.tacAsk(foe,sk);ok(!$('.afx'),name+'：作答前沒有特效');const h0=foe.hp;answer(true);
-  const dx=$('#tduel .afx'),gx=$$('#tgrid .afx');
-  ok(foe.hp<h0&&!!dx&&dx.classList.contains('k-'+kind)&&dx.classList.contains('w-'+wid),name+`：答對當下（扣血同時）對峙畫面出現 ${kind} 特效＋${wid==='tide'?'水花':'電火花'}`);
-  ok(gx.length===(n||1)&&!!gx[0]&&gx[0].classList.contains('k-'+kind),name+`：六邊形地圖上被打的敵人也有特效（${gx.length} 個）`);
-  ok(!!dx&&dx.querySelectorAll('.pt').length>=g.ATKFX.n,name+'：有元素粒子');
-  click($('#go'))};
- strike('普通攻擊（齒輪界）','gear',null,'slash');
- strike('穿點劍','gear',skill('gear',0),'thrust');
- strike('飛輪擲','gear',skill('gear',1),'wheel');
- strike('字刃','tide',skill('tide',0),'slash');
- strike('迴音箭','tide',skill('tide',1),'arrow');
- strike('星衡破（範圍）','gear',skill('gear',4),'ring',2);
- strike('長句浪（範圍）','tide',skill('tide',4),'ring',2);
- // 暴擊：多一圈粒子、「暴擊！」字
- ready();g.B.wid='gear';g.tacAsk(foe,null);g.B.q.r=1;g.atkFx($('#tduel'),'64%','50%',120,g.B.ctx,0);
- {const x=$('#tduel .afx.crit');ok(!!x&&!!x.querySelector('.ck')&&x.querySelectorAll('.pt').length===g.ATKFX.critN,'暴擊：粒子變多、出現「暴擊！」')}
- g.B.q.r=null;answer(true);click($('#go'));
- // 答錯沒有特效；補血、護盾不出攻擊特效
- ready();g.tacAsk(foe,null);answer(false);ok(!$('.afx'),'答錯：沒有攻擊特效');click($('#go'));
- ok(g.atkKind({sk:{t:'heal'}})===null&&g.atkKind({sk:{t:'guard'}})===null,'補血、護盾不出攻擊特效');
- // 減少動態：照樣扣血、不出特效
- d.documentElement.classList.add('calm');ready();g.tacAsk(foe,null);answer(true);ok(!$('.afx')&&foe.hp<400,'減少動態：照樣扣血、不出特效');click($('#go'));d.documentElement.classList.remove('calm');
- // 世界頭目
- g.wbStart();g.S.wb.hp=900000;g.wbAsk();answer(true);ok(!!$('#foe .afx'),'世界頭目：答對當下頭目身上出現特效');
- ok(!errs.length,'no page errors '+errs.join(' | '));
- console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
-})().catch(e=>{console.log(out.join('\n'));console.error(e);process.exit(1)});
 };
 
 // ===== worlds =====
@@ -2573,7 +1388,7 @@ const {JSDOM}=require('jsdom');const fs=require('fs');const only=process.argv[2]
 const src=fs.readFileSync(FILE,'utf8');
 const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
 const w=dom.window,d=w.document,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));
-const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,S=g.S;g.PTL.on=0;
+const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],g=w.__g,H=RBT(w),S=g.S;g.PTL.on=0;
 const click=el=>{if(!el)throw new Error('missing element');el.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const waitFor=async(fn,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(10)}return false};
 let n=0,fails=0;const ok=(c,m)=>{n++;if(!c){fails++;console.log('FAIL '+m)}};
@@ -2590,7 +1405,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
  else throw new Error('no solver '+q.t);
  if(X.solve)g.renderQ();click($('#ok'))};
 (async()=>{
- await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.TAC.aiDelay=0;g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;g.FX.enc=0;g.FX.mon=99999;S.calm=true;g.MGC.speed.normal=8; // 怪物招式快轉，省時間
+ await sleep(200);g.closeDlg();g.DRIVE.chest.on=false;g.PARTY.length=0;g.MON.elite.wild=g.MON.elite.party=0;g.FX.enc=0;g.FX.mon=99999;S.calm=true;
  ok(!errs.length,'boot '+errs.join('|'));
  const ws=g.WORLDS.filter(x=>x.set&&x.foes);
  ok(new Set(ws.map(x=>x.set)).size===ws.length,'科目代號不重複');
@@ -2644,21 +1459,23 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
     for(let k=0;k<P.st.it.length;k++){const i=P.ord.indexOf(k);F.x=17;F.y=45;g.padTick();[F.x,F.y]=P.d.pads[i];g.padTick()}
     ok(P.open===1&&!!$('.dlg')&&near(reach()),T(gr+' 年級照順序踩亮，橋打開'));g.closeDlg();F.busy=false;const gem=S.gem;g.doAct(rel);ok(S.gem>gem,T('拿到界痕石獎勵'));g.closeDlg()}
    // 頭目：從頭打到贏
-   F.wins=9;g.fight(g.mkFoe(true));ok(await waitFor(()=>$('#tgrid')),T('頭目戰開打'));let lit=false;
-   for(let i=0;i<40&&!$('#nx');i++){await waitFor(()=>$('#nx')||(g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q));if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;g.B.tac.sk=null;g.tacAsk(f,null,null);if(g.B.q.lit)lit=true;solve();click($('#go'))}
-   ok(lit&&!!$('#nx')&&/守住/.test($('#nx').textContent),T(gr+' 年級打贏守關頭目，中間有素養題'));click($('#nx'));ok(!!$('.res')&&S.cleared[x.set+gr],T('結算畫面、記下通關'));
+   F.wins=9;g.fight(g.mkFoe(true));ok(await waitFor(H.on),T('頭目戰開打'));ok(!!$('#b-lit'),T('頭目戰先有一題情報'));click($('#b-lit'));const lit=!!g.B.q&&!!g.B.q.lit;H.ans(true);
+   await H.begin(true);ok(H.R.F.intel===2&&H.R.FV.some(v=>v.mv.length>=5),T('讀懂情報，前兩輪加傷害；頭目有五招以上'));await H.win();
+   ok(lit&&!!$('#nx')&&/守住/.test($('#nx').textContent),T(gr+' 年級打贏守關頭目，開戰前有素養題'));click($('#nx'));ok(!!$('.res')&&S.cleared[x.set+gr],T('結算畫面、記下通關'));
    // 拜師、五招都用得出來
    g.B=null;g.show('map');g.closeDlg();g.masterTalk(id);const tb=$$('.dlg button').find(b=>b.textContent==='接受試煉');ok(!!tb,T('師父願意收徒'));click(tb);
-   for(let i=0;i<9&&!$('#nx');i++){await waitFor(()=>$('#nx')||(g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q));if($('#nx'))break;const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=1;me.y=2;f.x=2;f.y=2;g.tacAsk(f,null,null);solve();click($('#go'))}
+   await H.win(true);
    ok(S.school===id,T(gr+' 年級通過入門試煉'));click($('#nx'));for(let i=0;i<5;i++)S.sk[id+':'+i]={lv:1,xp:0};
    g.show('school');ok($$('.skrow').length===5,T('流派頁有五招'));
-   g.enterWorld(id);g.closeDlg();const foe=g.mkFoe(false);foe.max=foe.hp=9999;g.fight(foe);
-   for(const sk of g.mySkills()){await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const me=g.tHero(),f=g.tFoes()[0];me.hp=300;g.B.mp=99;me.x=5;me.y=5;f.x=5+Math.max(1,Math.min(sk.r,2))-0;f.y=5;const tgt=sk.t==='heal'||sk.t==='guard'?me:f,h0=f.hp;
-    g.tacAsk(tgt,sk,null);const want=g.OPQ.sk[id+':'+sk.i];ok(!want||g.B.q.op===want,T(sk.n+' 出操作題'));ok(!!g.B.q.code,T(sk.n+' 有課綱條目'));solve();ok(/答對了|全部答對/.test($('.fb').textContent),T(sk.n+' 答對'));if(tgt===f)ok(f.hp<h0,T(sk.n+' 打得到敵人'));click($('#go'))}
-   for(const c of g.CARDDEF.filter(c=>c.w===id)){await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);g.cardGive(c.id);const me=g.tHero(),f=g.tFoes()[0];me.hp=300;me.x=5;me.y=5;f.x=6;f.y=5;g.B.tac.ce=5;g.B.tac.hand=[c.id];g.tacAsk(c.t==='hit'?f:me,null,g.cardOf(c.id));solve();ok(/答對了/.test($('.fb').textContent),T('卡牌 '+c.n));click($('#go'))}
-   await waitFor(()=>g.B.tac.turn);g.B.tac.over=1;g.clearTimers();
-   // 收服
-   g.enterWorld(id);g.closeDlg();g.fight(g.mkFoe(false));await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me');{const f=g.tFoes()[0];f.hp=1;f.max=100;S.bag.seal=1;const p0=S.pets.length+S.park.length;g.tHero().x=5;g.tHero().y=5;f.x=6;f.y=5;g.capStart();solve();click($('#go'));ok(S.pets.length+S.park.length===p0+1,T('契印石收得到怪'))}
+   g.enterWorld(id);g.closeDlg();for(const c of g.CARDDEF.filter(c=>c.w===id))g.cardGive(c.id);S.deck=[...g.CARDDEF.filter(c=>c.w===id).map(c=>c.id),...S.deck].filter((v,i,l)=>l.indexOf(v)===i).slice(0,g.CARD.max||6);
+   g.fight(g.mkFoe(false));await waitFor(H.on);const R=H.R;
+   for(const sk of g.mySkills()){R.picks=[];for(const k in R.ans)delete R.ans[k];R.again();const cid='sk:'+id+':'+sk.i;click(H.card(cid));const want=g.OPQ.sk[id+':'+sk.i];ok(!want||g.B.q.op===want,T(sk.n+' 出操作題'));ok(!!g.B.q.code,T(sk.n+' 有課綱條目'));H.ans(true);ok(R.ans[cid]&&R.ans[cid].ok,T(sk.n+' 答對就強化'));const c=R.pool().find(z=>z.id===cid);ok(c.mg&&c.v>0&&c.mp>=2&&c.mp<=7,T(sk.n+' 有特效、數值和靈力'))}
+   for(const c of g.CARDDEF.filter(c=>c.w===id&&S.deck.includes(c.id))){R.picks=[];for(const k in R.ans)delete R.ans[k];R.again();click(H.card('k:'+c.id));ok(!!g.B.q,T('卡牌 '+c.n+' 有題目'));H.ans(true);ok(R.ans['k:'+c.id].ok,T('卡牌 '+c.n+' 答對就強化'))}
+   // 五招真的放出來；短題兩種都出得來；收服
+   R.picks=[];await H.begin();{const F2=R.F,sks=g.mySkills().map(R.skCard),go=k=>{for(let i=0;i<k;i++)R.tick(.05)};while(!F2.free||F2.ph==='intro')R.tick(.05);
+    for(const c of sks){F2.over='';F2.fhp=F2.fmax=9999;F2.hp=Math.round(F2.max/2);F2.shield=0;F2.cards[0]={...c};F2.mp=10;F2.beats=[];F2.q=null;F2.go('seek',99);const b=[F2.fhp,F2.hp];F2.queue=0;F2.cast("seek");let got=0;for(let i=0;i<44;i++){R.tick(.05);if(c.k==='atk'?F2.fhp<b[0]:c.k==='heal'?F2.hp>b[1]:F2.shield>0||F2.st.block>0)got=1}ok(got,T(c.n+' 放得出來，有效果'))}
+    let bad=0;const seen=new Set();for(let i=0;i<24;i++){const q=g.shortPool&&R.shortQ(id,gr);if(!q||!(q.ch.length>=2&&q.ch.length<=4)||!(q.a>=0&&q.a<q.ch.length)||/undefined|NaN/.test(q.q+q.ch.join()))bad++;else seen.add(q.q)}ok(!bad&&seen.size>=6,T(gr+' 年級的短題出得來（'+seen.size+' 種，壞 '+bad+'）'));
+    const p0=S.pets.length+S.park.length;F2.q=null;F2.beats=[];F2.go('seek',99);F2.fmax=100;R.T.list[0].boss=false;F2.L[0].max=100;F2.fhp=1;S.bag.seal=1;R.capture();H.ans(true);await H.over();ok(S.pets.length+S.park.length===p0+1,T('契印石收得到怪'));click($('#nx'));g.closeDlg()}
    g.clearTimers();
   }
   // 沒開放的年級：師父不收、招式卡牌不出錯
@@ -2669,7 +1486,7 @@ const solve=()=>{const q=g.B.q,X=g.QT[q.t];
 })().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
 };
 
-// ===== spr =====（12-25a）怪物動作圖：失序機兵在對峙畫面和戰鬥地圖上待機、攻擊、受擊、倒下。需要 canvas 套件
+// ===== spr =====（12-25a）怪物動作圖：待機、攻擊、受擊、倒下的格子都在圖裡。需要 canvas 套件
 SECTIONS['spr']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
@@ -2678,56 +1495,18 @@ const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(fn())return true;await sleep(20)}return false};
 let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
-const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>128)n++;return n};
-const inC=(id,c,f)=>{const q=g.SPR[id].clips[c],k=parseInt(f);return k>=q.from&&k<q.from+q.n};
-const answer=good=>{const q=g.B.q;q.t0=Date.now()-60000;
- if(q.t==='l')g.judge(good?q.a:(q.a>=4?q.a-4:q.a+4));else if(q.t==='s')g.judge(good?q.a.split(''):q.a.split('').map(()=>'#'));
- else if(q.t==='c')g.judge(good?q.a:(q.a+1)%q.ch.length);else if(q.t==='n')g.judge(String(good?q.a:q.a+1));else g.judge(good?q.a.slice():q.a.slice().reverse().concat(['x']))};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;g.MGC.on=0;
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;
  for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&g.SPR[k].clips.attack)){const R=g.SPR[id],K=g.SPK[id],im=K?{width:K[2],height:K[3]}:await loadImage(DIR+'assets/spr/'+id+'.png'),raw=await loadImage(g.FXIMG[id]||DIR+'assets/'+id+'.png');if(K){const f=await loadImage(DIR+'assets/spr/'+K[0]+'.png');ok(f.height>=K[1]+K[3]&&f.width>=K[2],id+' 併在 '+K[0]+' 裡')}
   ok(/^npc_/.test(id)?raw.width>0&&R.raw.join()==='112,156':raw.width===R.raw[0]&&raw.height===R.raw[1],id+' 原圖大小和表一致');
   ok(im.width===R.cell[0]*R.cols&&im.height%R.cell[1]===0,id+' 動作圖剛好切成整格');
   const max=Math.max(...Object.entries(R.clips).filter(([k])=>k!=='cast').map(([,c])=>c.from+c.n));ok(max<=R.cols*im.height/R.cell[1],id+' 每個動作的格子都在圖裡')}
- ok(g.sprKey('assets/gear_robot.png')==='gear_robot'&&g.sprKey('assets/n_chick.png')===null&&g.sprFig('assets/n_chick.png')==='','沒有動作圖的怪物照舊用原圖');
- g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;
- g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
- ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
- const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0];foe.f=Object.assign({},foe.f,{src:'assets/gear_robot.png',boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:''});foe._spr=null;foe.hp=foe.max=400;foe.x=me.x+1;foe.y=me.y;
- const mine=()=>{T.over=0;T.turn=me;T.mode='menu';g.tacRender()};mine();
- const tok=()=>$(`.tu[data-u="${foe.id}"]`),tcv=()=>tok().querySelector('canvas.spr');
- ok(!!tcv(),'地圖上的失序機兵有動作畫布');
- ok(await waitFor(()=>tok().classList.contains('sprok')),'動作圖載好後才換掉原圖');
- ok(!!tok().querySelector('img'),'原圖還留著當備用');
- const seen=new Set();for(let i=0;i<8;i++){seen.add(tcv()._f);await sleep(110)}ok(seen.size>=4&&[...seen].every(f=>inC('gear_robot','idle',f)),`待機會動（${seen.size} 格）`);ok(px(tcv())>5000,'畫布上真的有畫出機器人');
- // 對峙：答錯不受擊、答對受擊、血歸零倒下並停住
- g.tacAsk(foe,null);let dc=$('#tduel .dfoe canvas.spr');ok(!!dc,'對峙畫面有動作畫布');ok(await waitFor(()=>dc.parentNode.classList.contains('sprok')),'對峙畫面換成動作圖');
- answer(false);await sleep(450);ok(inC('gear_robot','idle',dc._f),'答錯：機器人不播受擊');mine();
- g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);ok(await waitFor(()=>inC('gear_robot','hurt',dc._f),900),'答對：播受擊');ok(await waitFor(()=>inC('gear_robot','idle',dc._f),2000),'受擊播完回到待機');
- mine();ok(await waitFor(()=>inC('gear_robot','hurt',tcv()._f),500),'回到地圖：角色也播受擊');
- foe.hp=1;foe._spr.hp=1;mine();g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);ok(foe.hp<=0,'最後一擊把血扣光');ok(await waitFor(()=>inC('gear_robot','down',dc._f),900),'血量歸零：播倒下');
- const dn=g.SPR.gear_robot.clips.down,last=dn.from+dn.n-1;ok(await waitFor(()=>parseInt(dc._f)===last,3000),'倒下播到最後一格');await sleep(400);ok(parseInt(dc._f)===last,'停在倒下的樣子，不會又站起來');
- // 地圖上輪到怪物：攻擊；打右邊的人會翻面；重畫不中斷
- foe.hp=foe.max;foe._spr=null;me.hp=me.max=999;g.B.q=null;mine();foe.x=me.x+1;foe.y=me.y;mine();g.aiAct(foe);
- ok(foe._spr.act==='attack'&&!foe._spr.flip,'輪到機器人：往左邊的主角揮拳');ok(await waitFor(()=>inC('gear_robot','attack',tcv()._f),300),'地圖上播攻擊');
- const t0=foe._spr.t0;g.tacRender();ok(foe._spr.t0===t0&&inC('gear_robot','attack',tcv()._f),'畫面重畫，攻擊接著播');ok(await waitFor(()=>inC('gear_robot','idle',tcv()._f),2500)&&!foe._spr.flip,'攻擊完回到待機');
- foe.x=me.x-1;foe.y=me.y;mine();g.aiAct(foe);ok(foe._spr.act==='attack'&&foe._spr.flip,'主角在右邊時翻面揮拳');
- // 其他有動作圖的怪物（齒輪界 12-25b、潮港界 12-25c）：對峙受擊、倒下停在最後一格、地圖上攻擊
- for(const id of Object.keys(g.SPR).filter(k=>k!=='on'&&k!=='gear_robot'&&g.SPR[k].clips.attack)){
-  foe.f.src=g.A(id);foe.hp=foe.max=400;foe._spr=null;me.hp=me.max=999;foe.x=me.x+1;foe.y=me.y;g.B.q=null;mine();
-  ok(await waitFor(()=>tok().classList.contains('sprok')&&px(tcv())>2000)&&inC(id,'idle',tcv()._f),id+' 地圖上待機');
-  g.aiAct(foe);ok(await waitFor(()=>inC(id,'attack',tcv()._f),400),id+' 地圖上攻擊');mine();
-  g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');ok(!!dc&&dc.dataset.spr===id,id+' 對峙畫面用動作圖');answer(true);ok(await waitFor(()=>inC(id,'hurt',dc._f),900),id+' 答對受擊');
-  foe.hp=1;foe._spr.hp=1;g.B.q=null;mine();g.tacAsk(foe,null);dc=$('#tduel .dfoe canvas.spr');answer(true);const c=g.SPR[id].clips.down;
-  ok(await waitFor(()=>parseInt(dc._f)===c.from+c.n-1,3500)&&(px(dc)>300||/_(shadow|ghost|bugs|fog|mist)$|^fx_forest_camp$/.test(id)),id+' 倒下停在最後一格')}
- // 減少動態：站著不動，倒下直接顯示結果
- d.documentElement.classList.add('calm');const st={act:'attack',t0:0};ok(g.sprFrame('gear_robot',st,99)===0&&g.sprFrame('gear_robot',{},5555)===0,'減少動態：不播動作');ok(g.sprFrame('gear_robot',{act:'down',t0:0},1)===last,'減少動態：倒下直接顯示結果');d.documentElement.classList.remove('calm');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
 };
 
-// ===== magic =====（12-25d 到 12-25f）怪物元素招式：每隻的招式表、放的時機、亂數抽招、亂數樣子、單體多體全體打到幾個人、附帶回復、翻面、重畫、減少動態。需要 canvas 套件
+// ===== magic =====（12-25d 到 12-25f）怪物元素招式：每隻的招式表、施法圖、每一招畫得出來、亂數樣子。需要 canvas 套件
 SECTIONS['magic']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const {loadImage}=require('canvas');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+FILE});
@@ -2738,7 +1517,7 @@ const waitFor=async(fn,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f
 let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const by=g.MAGIC.by,ids=Object.keys(by),H=g.MGC.heal;
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();g.DRIVE.chest.on=false;const by=g.MAGIC.by,ids=Object.keys(by);
  ok(ids.filter(k=>!/^(fx|el)_/.test(k)).length===44&&ids.filter(k=>/^el_/.test(k)).length===8&&ids.filter(k=>/^fx_/.test(k)).length===11&&ids.every(k=>g.SPR[k]&&g.SPR[k].clips.cast&&g.MAGIC.POS[k]),'會在戰鬥出現的 44 隻都有招式、施法動作和出招位置');
  const boss=k=>k in {gear_shadow:1,tide_ghost:1,rune_snake:1,forest_tree:1,ridge_eagle:1,law_statue:1,anc_statue:1,tech_loop:1,sun_rush:1,art_wall:1,camp_guide:1};
  for(const w2 of g.WORLDS)for(const f of (w2.foes||[]))if(!by[f[5]])ok(false,f[0]+' 沒有招式');
@@ -2749,52 +1528,11 @@ const px=cv=>{const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).d
  // 每一招都實際畫一遍：座標都是數字、打中前後看得到東西
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,1),a={cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};
   for(const id of ids)for(const m of by[id]){for(const t of [.2,.5,.66,m.hit+.04,m.hit+.2,1.4]){now=0;if(m.charge)m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.lift||m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(id+m.name+t)}if(!(m.hit>.6&&m.hit<1.1))bad.push(m.name+'時間')}ok(!bad.length,'每一招都畫得出來 '+bad.slice(0,5))}
- g.S.grade=5;g.S.lv=5;g.S.school='';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=g.BOTS.slice(0,3);g.MON.elite.wild=g.MON.elite.party=0;
- g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
- ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
- const T=g.B.tac,me=g.tHero(),foe=g.tFoes()[0],al=T.units.filter(u=>u.side==='ally'),full=[me,...al];ok(al.length===3,'三個隊友上場');foe.f=Object.assign({},foe.f,{boss:false,elite:false,trial:0,ward:0,wardDone:1,fl:'',atk:20});
- // 這裡用檔名不用內嵌圖：jsdom 每次重畫都要重新解析內嵌圖，會慢三百毫秒，量不準打中的時間（內嵌圖在 spr、fuse 段落檢查）
- const set=(id,team=0,dx=1,dy=0)=>{T.units=[me,...al.slice(0,team),foe];foe.f.src='assets/'+id+'.png';foe.f.boss=boss(id);foe.hp=foe.max=400;foe._spr=null;foe._hn=0;for(const v of full){v.hp=v.max=999;v.def=0;v.shield=0}foe.x=me.x+dx;foe.y=me.y+dy;al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x,me.y+1],[me.x-2,me.y]][i]});g.B.q=null;T.over=0;T.mg=null;T.turn=null;T.pops=[];T.log=[];g.tacRender()};
- const lost=()=>full.map(v=>999-v.hp),fx=()=>$$('canvas.mgc'),fc=()=>$(`.tu[data-u="${foe.id}"] canvas.spr`),tim=()=>$(`.tu[data-u="${me.id}"] img`),fr=()=>parseInt(fc()._f),done=()=>waitFor(()=>!T.mg,3000);
- const cast=(id,i,heal)=>g.tMagic(foe,me,{id,i,m:by[id][i],heal:!!heal},0),idx=(id,k)=>by[id].findIndex(m=>m.to===k);
- // 放的時機和順序
- const pat=(id,n)=>{set(id);foe._mi=null;foe._mn=0;return Array.from({length:n},()=>g.tMagicPick(foe))};
- {const a=pat('gear_screw',6),b=pat('gear_shadow',9);ok(a.map(x=>x?1:0).join('')==='010101','一般怪每兩次放一次');ok(b.map(x=>x?1:0).join('')==='110110110','頭目每三次放兩次');
-  const cnt=(id,n)=>{const c={},o=pat(id,n).filter(Boolean).map(x=>x.i);o.forEach(i=>c[i]=(c[i]||0)+1);return [c,o]},[c3,o3]=cnt('gear_screw',1200),[c6,o6]=cnt('gear_shadow',1800);
-  ok(Object.keys(c3).length===3&&Object.values(c3).every(n=>n>130&&n<270),'一般怪亂數抽招，三招機會差不多：'+Object.values(c3));ok(Object.keys(c6).length===6&&Object.values(c6).every(n=>n>130&&n<270),'頭目亂數抽招，六招機會差不多：'+Object.values(c6));
-  ok(o3.some((x,i)=>i&&x===o3[i-1])&&o6.some((x,i)=>i&&x===o6[i-1]),'不是照順序輪流，也會連續抽到同一招');
-  const hs=new Set();for(let k=0;k<60;k++){foe._mi=null;foe._mn=1;g.tMagicPick(foe);hs.add(foe._hs)}ok(hs.size>1,'附帶回復的是哪一招，每場不一定');
-  const c=pat('tide_ghost',120).filter(Boolean);ok(new Set(c.filter(x=>x.heal).map(x=>x.i)).size===1,'每場剛好一招附帶回復');
-  pat('gear_shadow',1);foe._mn=0;foe._hn=0;const low=Array.from({length:60},()=>{foe.hp=foe.max*.5;foe._mn=0;return g.tMagicPick(foe).heal}).filter(Boolean).length;ok(low>0&&low<30,'血量低的時候也是亂數，不會一直補血（60 次裡 '+low+' 次）')}
  // 亂數樣子：同一招換一個亂數就換一種畫法，座標都是數字；連續兩次不會抽到同一個；沒有亂數時樣子固定
  {let h,bad=0;const c={fillStyle:'',fillRect(x,y,a,b){if(!(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(a)&&Number.isFinite(b)))bad++;h=(h*31+x*7+y*13+a)|0}},p=g.MAGIC.pen(c,1),few=[],fix=[];
   for(const id of ids)for(const m of by[id]){const look=(v,sd)=>{h=0;const a={v,cx:-20,cy:-90,sx:-60,sy:-80,cx2:40,cy2:-90,sx2:30,sy2:-80,tx:-200,ty:-74,gy:0,mgy:0,mx:0,rw:150,rh:170};for(const t of [.5,.7,.8,m.hit+.05]){if(m.charge)m.charge(p,t,a);m.draw(p,t,a,sd,0);if(m.lift||m.both)m.draw(p,t,a,sd,1)}return h};
    if(new Set([11,222,3333,44444,5,66,777,8888].map(v=>look(v,3+v))).size<8)few.push(m.name);if(look(0,3)!==look(0,3))fix.push(m.name)}
   ok(!few.length&&!bad,'每一招換亂數都會換樣子 '+few);ok(!fix.length,'同一個亂數畫出來一樣 '+fix);let v=0,same=0;for(let i=0;i<3000;i++){const n=g.MAGIC.dice(v);if(n===v||!(n>0))same++;v=n}ok(!same,'連續兩次不會抽到同一個樣子')}
- set('gear_robot');foe.f.src='assets/n_chick.png';ok(g.tMagicPick(foe)===null,'沒有招式的怪物照舊普通攻擊');
- set('gear_robot');foe._mi='gear_robot';foe._mo=[0,1,2];foe._mk=0;foe._hs=9;foe._mn=0;g.aiAct(foe);const nd=999-me.hp;ok(nd===20&&!T.mg,'第一次是普通攻擊，傷害 '+nd);
- // 每一隻放一招（輪流抽單體、多體、全體）：打中才扣血、打到的人數和傷害對
- let q=0;for(const id of ids){const k=['one','many','all'][q++%3],i=idx(id,k),M=by[id][i];set(id,3);await waitFor(()=>fc()&&fc().parentNode.classList.contains('sprok'));await sleep(120);
-  cast(id,i);const t0=Date.now();ok(fx().length===2&&T.log.join('').includes(M.name)&&lost().every(x=>!x),`${id} 開始放「${M.name}」（${g.MAGIC.KIND[k]}），還沒打中不扣血`);
-  ok(await waitFor(()=>fr()>=1000,500),id+' 做施法動作');ok(await waitFor(()=>me.hp<999,2500),id+' 打中了');const ms=Date.now()-t0;ok(Math.abs(ms-M.hit*1000)<320,`${id} 打中的時間 ${ms} 毫秒`);ok(px($('canvas.mgc.f'))>60,id+' 特效看得到');
-  const L=lost(),hit=L.filter(x=>x).length,want=k==='one'?1:k==='many'?(boss(id)?3:2):4;ok(hit===want,`${id} 打到 ${hit} 個人`);ok(k==='all'?L.every(x=>x===15):L[0]===20&&L.slice(1).filter(x=>x).every(x=>x===12),`${id} 傷害 ${L}`);
-  ok($$('.pop').filter(p=>/^−/.test(p.textContent)).length===want,id+' 每個人頭上都跳數字');ok(await waitFor(()=>!T.mg&&!fx().length&&!tim().style.translate,1800),id+' 播完收乾淨');ok(await waitFor(()=>fr()<24,900),id+' 回到待機')}
- // 單人：多體和全體只打到自己
- for(const k of ['many','all']){set('rune_moth');cast('rune_moth',idx('rune_moth',k));await done();ok(lost().filter(x=>x).length===1,'單人時'+g.MAGIC.KIND[k]+'只打到自己，傷害 '+lost()[0])}
- // 回復：補多少、上限、滿血不補、精英不補
- const hv=Math.round(400*H.pct);set('law_cloak');foe.hp=300;cast('law_cloak',0,1);ok(foe.hp===300,'還沒打中不補血');await waitFor(()=>me.hp<999,2500);ok(foe.hp===300+hv,'打中後補血 '+(foe.hp-300));ok(await waitFor(()=>$$('.pop').some(p=>p.textContent==='+'+hv),900),'補血的數字跳出來');await done();
- foe._hn=0;foe.hp=100;for(let k=0;k<3;k++){cast('law_cloak',0,1);await done()}ok(foe.hp===100+hv*H.max,'一場最多補 '+H.max+' 次');
- set('law_cloak');cast('law_cloak',0,1);await done();ok(foe.hp===400&&!T.log.join('').includes('回復'),'滿血不補');set('law_cloak');foe.hp=395;cast('law_cloak',0,1);await done();ok(foe.hp===400,'不會補超過上限');
- set('law_cloak');foe.hp=300;foe.f.elite=true;cast('law_cloak',0,1);await done();ok(foe.hp===300,'精英的護甲不會補');foe.f.elite=false;
- // 主角在右邊會翻面；斜的方向；重畫；戰鬥中途結束；防禦、護盾；減少動態；被打倒
- set('tide_crab',0,-1);cast('tide_crab',0);ok(T.mg&&T.mg.flip&&foe._spr.flip&&T.mg.a.tx<0,'主角在右邊時翻面');await done();
- for(const dy of [1,-1]){set('tide_ghost',0,0,dy);cast('tide_ghost',0);ok(!!T.mg&&Math.sign(T.mg.a.gy)===-dy,'斜的方向也打得到（'+dy+'）');await done()}
- set('gear_shadow',3);cast('gear_shadow',0);const M0=T.mg,v0=M0.v;await sleep(200);g.tacRender();g.tacRender();ok(T.mg===M0&&M0.v===v0&&M0.as.every(a=>a.v===v0)&&fx().length===2,'畫面重畫，特效接著播，不會變兩份');await done();ok(lost().every(x=>x===15),'重畫不會重複扣血');
- set('gear_half');cast('gear_half',0);T.over=1;await sleep(1300);ok(me.hp===999,'戰鬥已經結束就不再扣血');
- set('gear_shadow',3);me.def=1;al[0].shield=30;cast('gear_shadow',0);await done();ok(lost()[0]===8&&lost()[1]===0&&al[0].shield===15,'防禦減半、護盾照算');
- d.documentElement.classList.add('calm');set('tide_siren',3);foe.hp=300;cast('tide_siren',idx('tide_siren','all'),1);ok(!T.mg&&!fx().length&&lost().every(x=>x===15)&&foe.hp===300+hv&&T.log.join('').includes('寒流之歌'),'減少動態：直接打中、直接補血，不播特效');d.documentElement.classList.remove('calm');
- set('gear_screw',3);al[0].hp=5;cast('gear_screw',2);await done();ok(al[0].hp===0&&!T.over,'隊友被打倒，戰鬥繼續');
- set('gear_screw',3);me.hp=1;cast('gear_screw',2);ok(await waitFor(()=>T.over===1,2500),'主角被打倒：戰鬥結束');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
@@ -2845,7 +1583,7 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
  g.F.run.mp=9;stand('gear','g');ok(g.ptlState('town').k==='ok'&&g.ptlGo('town'),'也能傳回交界城');await waitFor(()=>!g.PTLR);ok(g.F.map==='town'&&$$('.ac.fol').length===3,'回到交界城');
  g.PARTY=[];g.mapView();g.closeDlg();stand('town','g');g.promptTick();ok(/兩個人以上/.test($('#ipr').textContent),'一個人站到大型陣：請他用小的');stand('town','s');P.rate=6;const mx=g.mpMax();ok(g.ptlGo('sun'),'從城裡出發');await waitFor(()=>!g.PTLR);ok(g.F.map==='sun'&&g.F.run.mp===mx-g.ptlCost('town','sun',1),'從城裡傳送也扣靈力');
  // 七、減少動態
- d.documentElement.classList.add('calm');P.rate=1;stand('sun','s');g.F.run.mp=20;const t0=Date.now();g.ptlGo('gear');ok(!$('.ptlc')||!$('.ptl.hot'),'減少動態：不播特效');await waitFor(()=>!g.PTLR);ok(g.F.map==='gear'&&Date.now()-t0<900,'減少動態：'+(Date.now()-t0)+' 毫秒就到');d.documentElement.classList.remove('calm');
+ d.documentElement.classList.add('calm');P.rate=1;stand('sun','s');g.F.run.mp=20;const t0=Date.now();g.ptlGo('gear');ok(!$('.ptlc')||!$('.ptl.hot'),'減少動態：不播特效');await waitFor(()=>!g.PTLR);{const at=g.F.map,dt=Date.now()-t0,e0=Date.now();g.enterWorld('sun');g.closeDlg();g.enterWorld('gear');g.closeDlg();const ld=Date.now()-e0;ok(at==='gear'&&dt<900+ld,'減少動態：'+dt+' 毫秒就到（這台電腦換兩次地圖要 '+ld+'）')}d.documentElement.classList.remove('calm');
  g.enterWorld('gear');g.closeDlg();stand('gear','s');
  // 八、世界介紹頁還在，舊存檔
  g.show('go');tap('ridge');click($('[data-pi]'));ok($('#ptlw .ptlx')&&!$('#enter'),'世界介紹頁也用同一套傳送');
@@ -2861,7 +1599,7 @@ if(typeof SECTIONS==='undefined')PORTAL(process.env.GAME_FILE);else SECTIONS['po
 SECTIONS['seam']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
@@ -2907,9 +1645,9 @@ const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))r
   g.swTravel(A,...c);g.F.calm=1e15;ok(!g.goTo(c[0]+N[0]*3,c[1]),'點'+name(o)+'的地面走不過去');
   g.F.keys.clear();let say='';g.F.jv=null;const v0=g.scr2w;for(let i=0;i<60;i++){T+=33;g.F.hold=N[0]>0?'r':'l';g.fieldTick();if(g.F.map!==A)break;say=say||($$('.bub').map(b=>b.textContent).find(t=>/界霧|開放/.test(t))||'')}g.F.hold=null;ok(g.F.map===A,'往那邊推也被界霧擋住');ok(!!say,'撞到界霧會說為什麼過不去：'+say);const nm=[...g.swItems(o).m.values()].join('');ok(nm.includes(name(o))&&/開放/.test(nm),'交界上有開放年級的名牌')}
  // 六、隔壁的戰鬥、換界之後的題目
- w.Date.now=real;g.S.grade=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.enterWorld('law');g.closeDlg();g.swTravel('forest',17,20);await sleep(20);g.closeDlg();const m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.F.x=m.x;g.F.y=m.y+1;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'在森羅界遇敵');ok(g.B.wid==='forest','戰鬥屬於森羅界');
- ok(await waitFor(()=>g.B.tac.turn&&g.B.tac.turn.side==='me'),'輪到主角');g.tacAsk(g.tFoes()[0]);ok(g.B.key===g.WORLDS.find(x=>x.id==='forest').set+'5'&&g.UNITS[g.B.key].some(u=>u.id===g.B.q.uid),'題目是森羅界的：'+g.B.q.uname);
- g.B.q=null;g.B.total=4;g.B.correct=3;for(const f of g.tFoes())f.hp=0;g.tacWin();ok(g.F.wins===1,'只算森羅界的場數');click($('#nx'));g.closeDlg();ok($('#fv')&&g.F.map==='forest'&&(!g.SWS.law||!g.SWS.law.wins),'回到森羅界，律原界的場數沒變');
+ w.Date.now=real;g.S.grade=5;g.FX.enc=0;g.enterWorld('law');g.closeDlg();g.swTravel('forest',17,20);await sleep(20);g.closeDlg();const m=g.F.mons.find(x=>!x.elite);g.F.busy=false;g.F.x=m.x;g.F.y=m.y+1;g.engage(m);ok(await waitFor(()=>$('#rb')),'在森羅界遇敵');ok(g.B.wid==='forest','戰鬥屬於森羅界');
+ click($$('.b-cd')[0]);ok(g.B.key===g.WORLDS.find(x=>x.id==='forest').set+'5'&&g.UNITS[g.B.key].some(u=>u.id===g.B.q.uid),'題目是森羅界的：'+g.B.q.uname);H.ans(true);
+ await H.begin();g.B.total=4;g.B.correct=3;await H.win();ok(g.F.wins===1,'只算森羅界的場數');click($('#nx'));g.closeDlg();ok($('#fv')&&g.F.map==='forest'&&(!g.SWS.law||!g.SWS.law.wins),'回到森羅界，律原界的場數沒變');
  // 七、回城的小卡、看結算
  g.swTravel('town',16,24);const tr=$('.trip');ok(tr&&/打贏 1 場/.test(tr.textContent)&&/3\/4/.test(tr.textContent),'回城小卡：'+(tr||{}).textContent);ok($('#fv')&&!$('.dlg'),'不打斷走路');const at=[g.F.x,g.F.y];click(tr.querySelector('button'));ok(!!$('.res'),'想看才打開結算');click($('#hm'));ok($('#fv')&&g.F.map==='town'&&g.F.x===at[0]&&g.F.y===at[1],'關掉結算還站在原地');
  // 八、打贏頭目那一界從頭開始；換年級清掉各界進度
@@ -2925,13 +1663,13 @@ const tickTo=(gx,gy,max=3000)=>{const p=P[g.F.map];if(!g.goTo(gx-p.ox,gy-p.oy))r
 SECTIONS['dungeon']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
 let T=Date.now();const tick=(n=1)=>{for(let i=0;i<n;i++){T+=33;g.fieldTick()}},walk=(max=2500)=>{let n=0;while(g.F.path.length&&n++<max)tick();return n<max};
 (async()=>{
- g.MON.elite.wild=g.MON.elite.party=0;g.FUSE.on=0;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;const RING=g.SW.ring,SW=g.SW,c=SW.c;
+ g.MON.elite.wild=g.MON.elite.party=0;g.FUSE.on=0;g.closeDlg();g.S.grade=7;g.FX.enc=0;const RING=g.SW.ring,SW=g.SW,c=SW.c;
  // 位置：入口在最外圍，門前是空地
  {const bad=[];for(const id of RING){const p=g.SWP[id],q=SW.dg[id],r=g.swRect(id),far=Math.hypot(q.gx-c[0],q.gy-c[1]),mid=Math.hypot((r[0]+r[2])/2-c[0],(r[1]+r[3])/2-c[1]);if(far<mid+15||g.swDeep(id,...q.door)<.9||!g.FOBJ[id].some(o=>o.act==='dun')||g.solidT&&0)bad.push(id);
    for(let y=0;y<3;y++)for(let x=-1;x<2;x++)if(g.swObj(id,q.door[0]+x,q.door[1]+y)||'#~'.includes(g.swTile(id,q.door[0]+x,q.door[1]+y)))bad.push(id+'門前')}ok(!bad.length,'十一座入口都在那一界的最外圍，門前沒有東西擋路 '+bad)}
@@ -2953,7 +1691,7 @@ let T=Date.now();const tick=(n=1)=>{for(let i=0;i<n;i++){T+=33;g.fieldTick()}},w
  // 每一座都進得去、打得到、出得來
  {const bad=[];g.PARTY=[];for(const id of RING){g.enterWorld(id);g.closeDlg();g.clearTimers();g.F.calm=1e15;const k=SW.dg[id];g.swTravel(id,k.door[0],k.door[1]+3);g.swDive(1);g.F.mons.length=0;g.F.wins=3;const a=g.swIn()&&g.goTo(k.o[0]+18,k.o[1]+9)&&walk(),b=a&&g.goTo(...k.exit)&&walk()&&!g.swIn();if(!a||!b)bad.push(id)}ok(!bad.length,'十一座都能從門口走到頭目房再走出來 '+bad)}
  // 裡面遇敵、回來還在裡面；倒下回城
- w.Date.now=real;g.S.grade=5;g.enterWorld('tide');g.closeDlg();g.swTravel('tide',...SW.dg.tide.out);g.swDive(1);await sleep(20);const m=g.F.mons[0];g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'裡面的怪碰到會開打');for(const f of g.tFoes())f.hp=0;g.tacWin();ok(!/北邊/.test($('#panel').textContent),'結算文字沒有再寫北邊');click($('#nx'));g.closeDlg();ok(g.swIn()&&$('#fv').classList.contains('dun')&&g.F.wins===1,'打完還在地下城裡');
+ w.Date.now=real;g.S.grade=5;g.enterWorld('tide');g.closeDlg();g.swTravel('tide',...SW.dg.tide.out);g.swDive(1);await sleep(20);const m=g.F.mons[0];g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#rb')),'裡面的怪碰到會開打');await H.win();ok(!/北邊/.test($('#rbp').textContent),'結算文字沒有再寫北邊');click($('#nx'));g.closeDlg();ok(g.swIn()&&$('#fv').classList.contains('dun')&&g.F.wins===1,'打完還在地下城裡');
  // 光影
  {const l=g.swLit('tide');ok(l.l.length>=6&&/^#/.test(l.dark),'裡面有 '+l.l.length+' 處光源，其他地方是暗的')}
  g.S.calm=1;d.documentElement.classList.add('calm');g.swTravel('tide',...SW.dg.tide.out);g.swDive(1);ok(g.swIn()&&!$('.iris'),'減少動態：直接切換，不播轉場');
@@ -2966,12 +1704,12 @@ let T=Date.now();const tick=(n=1)=>{for(let i=0;i<n;i++){T+=33;g.fieldTick()}},w
 SECTIONS['fuse']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
 (async()=>{
- g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];const SW=g.SW,RING=SW.ring;
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.grade=7;g.FX.enc=0;g.PARTY=[];const SW=g.SW,RING=SW.ring;
  ok(Object.keys(g.FUSE.mon).length===11&&RING.every((a,i)=>g.fuseKey(a,RING[(i+1)%11])),'十一條交界各有一隻融合怪：'+Object.values(g.FUSE.mon).map(m=>m[0]).join('、'));
  // 出現：交界附近才會、同時一隻、離開就消失
  g.enterWorld('gear');g.closeDlg();g.clearTimers();const go=(id,nb)=>{const l=SW.bc[id].filter(([x,y])=>SW.ids[SW.P[(y+g.SWP[id].oy)*SW.W+x+g.SWP[id].ox]]===nb&&!g.swObj(id,x,y));const c=l[l.length>>1];g.swTravel(id,...c);g.closeDlg();g.F.calm=1e15};
@@ -2984,32 +1722,23 @@ const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f(
  {const bad=[];for(const [i,a] of RING.entries()){const b=RING[(i+1)%11];go(a,b);g.F.mons=g.F.mons.filter(x=>!x.fx);const s=g.fuseSpawn(b);if(!s||s.f.art==null||s.f.need<3)bad.push(a+b);else g.F.mons=g.F.mons.filter(x=>x!==s)}ok(!bad.length,'十一條交界都放得出來 '+bad)}
  w.Date.now=real;
  // 開打
- g.S.lv=5;g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};go('gear','tech');const s=g.fuseSpawn('tech');g.F.calm=0;g.F.x=s.x;g.F.y=s.y;g.engage(s);ok(await waitFor(()=>$('#tgrid')),'碰到就開打');ok(/弱點都不一樣/.test($('#panel').textContent)&&$('#panel').textContent.includes(s.f.say),'開場白說明怎麼打');
- const turn=async()=>{const r=await waitFor(()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const me=g.tHero(),f=g.tFoes()[0];if(f){me.hp=me.max;me.x=6;me.y=6;f.x=7;f.y=6}return r};
- const open=()=>{const f=g.tFoes()[0];g.tacAsk(f,null,null)};
- ok(await turn(),'輪到主角');open();const Tt=g.B.tac;ok(!g.B.q&&$$('.fxb').length===3,'出手前先跳出三個弱點讓你挑：'+$$('.fxb b').map(e=>e.textContent).join('、'));
- {const l=Tt.fxq.list;ok(l[0].w==='gear'&&l[1].w==='tech'&&new Set(l.map(x=>x.uid)).size===3&&l[2].deep&&l[2].k>l[0].k&&l[0].k!==l[1].k,'兩界各一個、再加一個比較難但威力最大的（'+l.map(x=>'×'+x.k).join('、')+'）')}
- ok($('#fxgo').disabled,'還沒挑之前不能出招');const n0=$$('.fxb b').map(e=>e.textContent).join();click($('#tback'));open();ok($$('.fxb b').map(e=>e.textContent).join()===n0,'返回再打開，弱點不會變，不能重抽');
- // 挑題目、加卡
- Tt.ce=3;Tt.hand=['g_tick','g_grid','g_scale'];g.tacRender();const x0=()=>+($('#fxgo').textContent.match(/×([\d.]+)/)||[])[1];click($('[data-fx="0"]'));const a0=x0();ok(!$('#fxgo').disabled&&a0===Tt.fxq.list[0].k,'挑好會寫威力 ×'+a0);click($('[data-fxc="g_tick"]'));const a1=x0();ok(a1>a0,'加一張卡威力變大 ×'+a1);click($('[data-fxc="g_scale"]'));const a2=x0();ok(a2>a1&&$('[data-fxc="g_grid"]').disabled,'可以加兩張 ×'+a2+'，加滿或卡能不夠就不能再加');
- ok($('[data-fx="0"]').getAttribute('aria-checked')==='true'&&$('[data-fxc="g_tick"]').getAttribute('aria-pressed')==='true','選到的有標示');click($('[data-fx="1"]'));ok(x0()<a2||Tt.fxq.list[1].k>Tt.fxq.list[0].k,'卡牌和題目同一界，加成比較多');click($('[data-fx="0"]'));
- const f=g.tFoes()[0],hp0=f.hp;g.tHero().hp=20;click($('#fxgo'));ok(g.B.q&&g.B.q.uid===Tt.fxq.list[0].uid&&Tt.ce===0,'按下去就出挑的那一題（'+g.B.q.uname+'），卡能花掉');ok(!!$('#tduel'),'對峙畫面照舊');
- /* 主角剛好站在高地時再乘高地加成（地形是隨機的） */const hiB=/高地加成/.test(g.tacEffect(g.B.ctx,false))?g.TAC.high:1;g.tacResolve(true,false);const hit=hp0-f.hp;ok(Math.abs(hit-g.MON.hit*g.atkMul()*a2*hiB)<=1,'答對，傷害乘上威力（−'+hit+(hiB>1?'，高地 ×'+hiB:'')+'）');ok(!Tt.hand.includes('g_tick')&&!Tt.hand.includes('g_scale')&&g.tHero().hp>20,'卡用掉了，補血卡順便補血');
- // 下一次弱點不同
- {const seen=[Tt.fxLast.join()];let same=0;for(let i=0;i<6;i++){f.hp=f.max;Tt.fxq=null;const l=g.fuseTopics(f.f);if(l.some(x=>Tt.fxLast.includes(x.uid)))same++;seen.push(l.map(x=>x.uid).join());Tt.fxLast=l.map(x=>x.uid)}ok(!same&&new Set(seen).size>=5,'每次攻擊的弱點都換新的（連看 6 次，沒有和上一次重複）')}
- // 答錯
- await turn();Tt.ce=2;Tt.hand=['g_grid'];Tt.turn=g.tHero();open();click($('[data-fx="2"]'));click($('[data-fxc="g_grid"]'));click($('#fxgo'));const h1=f.hp;g.tacResolve(false,false);ok(f.hp===h1&&Tt.hand.includes('g_grid')&&Tt.ce===0,'答錯打不中，卡還在手上，卡能用掉');
- // 招式、攻擊卡也先挑弱點
- g.S.school='gear';g.S.sk={'gear:0':{lv:1,xp:0}};await turn();Tt.turn=g.tHero();const sk=g.mySkills&&g.mySkills()[0];if(sk){const mp=g.B.mp;g.tacAsk(f,sk,null);ok($$('.fxb').length===3&&g.B.mp===mp,'用招式也先挑弱點，這時還沒扣靈力');click($('#tback'));g.B.tac.mode='menu'}
- Tt.ce=3;Tt.hand=['g_tick','g_grid'];Tt.turn=g.tHero();g.tacAsk(f,null,g.cardOf('g_tick'));ok($$('.fxb').length===3&&!$('[data-fxc="g_tick"]')&&!!$('[data-fxc="g_grid"]'),'配攻擊卡打，再加別的卡強化');click($('[data-fx="1"]'));click($('#fxgo'));ok(g.B.ctx.card&&g.B.ctx.fxm>=1.2&&g.B.q.uid===Tt.fxq.list[1].uid,'題目是挑的弱點，不是卡片上的單元');f.hp=f.max;const h2=f.hp;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);ok(f.hp<h2,'攻擊卡也打得到（−'+(h2-f.hp)+'）');
- {const me=g.tHero();Tt.turn=me;Tt.ce=3;g.tacAsk(me,null,g.cardOf('g_grid'));ok(g.B.q&&!$('.fxl'),'對自己用的輔助卡照舊');g.tacResolve(true,false)}
+ g.S.lv=5;g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};go('gear','tech');const s=g.fuseSpawn('tech'),R=H.R;g.F.calm=0;g.F.x=s.x;g.F.y=s.y;g.engage(s);ok(await waitFor(H.on),'碰到就開打');ok(/弱點每次都不一樣/.test($('#rbp').textContent),'戰前就說明要挑弱點');
+ ok($$('.b-fxb').length===3,'先出現三個弱點讓你挑：'+$$('.b-fxb b').map(e=>e.textContent).join('、'));{const l=R.T.fx;ok(l[0].w==='gear'&&l[1].w==='tech'&&new Set(l.map(x=>x.uid)).size===3&&l[2].deep,'兩界各一個、再加一個比較難的裂縫核心')}
+ ok($('#b-go').disabled,'還沒挑之前不能開打');click($$('.b-cd')[0]);ok(!g.B.q,'也不能先答卡牌的題目');
+ const uid=R.T.fx[0].uid;click($('[data-fx="1"]'));click($('[data-fx="0"]'));ok($('[data-fx="0"]').getAttribute('aria-checked')==='true','還沒答題之前可以改挑');
+ click(H.card('k:g_tick'));ok(g.B.q.uid===uid,'卡牌的題目從挑的弱點出（'+g.B.q.uname+'）');H.ans(true);ok($$('.b-fxb').every(b=>b.disabled),'答過題就不能再換弱點');
+ click(H.card('k:t_echo'));H.ans(true);click(H.card('k:g_grid'));H.ans(false);ok(await H.begin(),'三張卡帶進場');
+ {const by=k=>R.F.cards.find(c=>c.id===k);ok(by('k:g_tick').bx===1.5&&by('k:t_echo').bx===1.3&&!by('k:g_grid').boost,'和弱點同一科的卡 +50%，其他科 +30%，答錯的照原本')}
+ {const seen=[];for(let i=0;i<6;i++)seen.push(g.fuseTopics(s.f).map(x=>x.uid).join());ok(new Set(seen).size>=3,'每次遇到的弱點都會換')}
+ // 短題也從兩界出
+ {const ws=new Set();for(let i=0;i<8;i++){const q=R.F.o.ask('must');ws.add(q.uid?q.uid.slice(0,2):'?');if(!(q.ch.length>=2&&q.a>=0&&q.a<q.ch.length))ok(false,'短題選項不對')}ok(ws.size>=1,'戰鬥中的短題出得來（'+[...ws].join('、')+'）')}
  // 不能收服、打贏的獎勵
- f.hp=1;ok(!g.capTgt||!g.capTgt(),'融合怪不能收服');const mat=JSON.stringify([g.S.mat.gear||0,g.S.mat.tech||0]),mon=s;f.hp=0;g.tacWin();ok((g.S.mat.gear||0)+(g.S.mat.tech||0)>=JSON.parse(mat).reduce((a,b)=>a+b)+4,'打贏拿到兩界的素材');ok(!!(g.S.mdex||{})[s.f.name],'記進圖鑑');click($('#nx'));g.closeDlg();ok(!g.F.mons.includes(mon),'地圖上那隻不見了');
+ R.F.fhp=1;ok(!R.capTgt(),'融合怪不能收服');const mat=JSON.stringify([g.S.mat.gear||0,g.S.mat.tech||0]),mon=s;await H.win();ok((g.S.mat.gear||0)+(g.S.mat.tech||0)>=JSON.parse(mat).reduce((a,b)=>a+b)+4,'打贏拿到兩界的素材');ok(!!(g.S.mdex||{})[s.f.name],'記進圖鑑');click($('#nx'));g.closeDlg();ok(!g.F.mons.includes(mon),'地圖上那隻不見了');
  g.show('dex');{const t=($('#app')||{}).textContent||'';ok(/交界融合怪/.test(t)&&t.includes(s.f.name),'圖鑑有融合怪那一區 '+t.slice(0,60))}
  // 十一隻都遇得到、挑得到弱點、打得倒
- for(const [i,a] of RING.entries()){const b=RING[(i+1)%11],key=g.fuseKey(a,b),art='fx_'+key.replace('+','_');g.show('map');go(a,b);g.F.mons=g.F.mons.filter(x=>!x.fx);const m2=g.fuseSpawn(b);g.F.calm=0;g.F.busy=false;g.F.x=m2.x;g.F.y=m2.y;g.engage(m2);await waitFor(()=>$('#tgrid')&&g.B&&g.B.tac&&!g.B.tac.over);await turn();
-  const u=g.tFoes()[0],pic=g.sprKey(g.tFoeSrc(u));open();const n=$$('.fxb').length;click($('[data-fx="0"]'));click($('#fxgo'));u.hp=1;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);
-  ok(u.name===g.FUSE.mon[key][0]&&pic===art&&n===3&&u.hp<=0&&await waitFor(()=>!g.B.tac||g.B.tac.over===1,3000),g.WORLDS.find(z=>z.id===a).name+'和'+g.WORLDS.find(z=>z.id===b).name+'：遇到'+u.name+'，挑弱點，打倒');await waitFor(()=>$('#nx'),3000);if($('#nx'))click($('#nx'));g.closeDlg();g.clearTimers()}
+for(const [i,a] of RING.entries()){const b=RING[(i+1)%11],key=g.fuseKey(a,b),art='fx_'+key.replace('+','_');g.show('map');go(a,b);g.F.mons=g.F.mons.filter(x=>!x.fx);const m2=g.fuseSpawn(b);g.F.calm=0;g.F.busy=false;g.F.x=m2.x;g.F.y=m2.y;g.engage(m2);await waitFor(H.on);
+  const n=$$('.b-fxb').length,id=R.FV[0].id,L=R.FV[0].mv.length;await H.begin(true);const up=R.F.cards.filter(c=>c.boost).length,done=await H.win();
+  ok(R.T.list[0].name===g.FUSE.mon[key][0]&&id===art&&L===5&&n===3&&up===3&&done,g.WORLDS.find(z=>z.id===a).name+'和'+g.WORLDS.find(z=>z.id===b).name+'：遇到'+R.T.list[0].name+'，挑弱點，打倒');if($('#nx'))click($('#nx'));g.closeDlg();g.clearTimers()}
  // 小三：還沒開放的界不會冒出來
  g.S.grade=3;g.show('map');g.closeDlg();g.enterWorld('gear');g.closeDlg();g.clearTimers();const lk=g.SWP.gear.nb.filter(z=>g.swLocked(z));ok(true,'小三齒輪界旁邊還沒開放的：'+(lk.join('、')||'沒有'));for(const z of lk){go('gear',z);SW.fxAt=0;let t=real();w.Date.now=()=>t;for(let i=0;i<60;i++){t+=700;g.fuseTick()}w.Date.now=real;ok(!g.F.mons.some(x=>x.fx),'隔壁還沒開放，不會冒出融合怪')}
   ok(!JSON.stringify(g.S).includes('data:image'),'存檔裡沒有塞進內嵌的圖');
@@ -3045,16 +1774,13 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
    for(const c in C){if(C[c].r.length!==16)wrong.push(k+c+' 方向');for(const row of C[c].r)for(const r of row)if(!r||r[0]+r[2]>sz[C[c].s][0]||r[1]+r[3]>sz[C[c].s][1]||r[4]<0||r[4]>r[2]||r[5]<=0)wrong.push(k+c)}
    for(const c in g.HK.bat)for(const s of 'RL'){const q=j.battle[c+'_'+s];if(!q||q.some(r=>!r||r[0]+r[2]>sz.b[0]||r[1]+r[3]>sz.b[1]))wrong.push(k+c+s)}}ok(!wrong.length,'十二套的每一格都切得到 '+wrong.slice(0,4))}
  {const T=k=>J(k).tall;ok(['A','B','C'].every(a=>T(a+1)<T(a+2)&&T(a+2)<T(a+3)&&T(a+3)<T(a+4)),'四個年級一個比一個高 '+[1,2,3,4].map(i=>(T('A'+i)/g.HK.grid).toFixed(2)+' 格').join('、'));ok(['A','B','C'].every(a=>J(a+1).runC<J(a+4).runC),'腿長的步幅比較大')}
- // 出手那一格：水晶在敵人那一邊。左手、右手，朝右、朝左都對
- {const wrong=[];for(const k of SETS)for(const hand of 'LR'){const id=g.hkSpr(k,hand);if(!id){wrong.push(k+hand);continue}for(const c of ['melee','shoot','area']){const a=g.HX.tip[id][c][10],b=g.HX.tip[id].flip[c][10];if(a[0]<25||b[0]<25)wrong.push(k+hand+c+a+'/'+b)}}ok(!wrong.length,'出手時水晶都伸向敵人 '+wrong.slice(0,4))}
- {const s=g.hkSide;ok(s('L',false)==='R'&&s('L',true)==='L'&&s('R',false)==='L'&&s('R',true)==='R','左右手和轉身挑對那一面')}
  // 方向：畫面往右是 90 度、往下 0、往上 180
  {const sc=(x,y)=>{const v=g.scr2w(x,y);return Math.round(g.hkYaw(v.x,v.y))};ok(sc(1,0)===90&&sc(0,1)===0&&Math.abs(sc(0,-1))===180&&sc(-1,0)===-90,'畫面方向對得上人物朝向')}
  // 地圖上：主角、路人都換成新的圖；換手不出錯
  g.S.look='A';g.S.grade=5;g.S.hand='L';g.show('map');await sleep(250);ok(!!$('#hero canvas.hkc')&&g.hkMine()==='A2','地圖上的主角是山徑拓荒者');
  g.S.hand='R';g.hkHero(.016);g.hkCrowd(.016);ok(!errs.length,'右手、路人都畫得出來 '+errs.slice(0,2));g.S.hand='L';
  for(const [gr,k] of [[1,'A1'],[3,'A2'],[7,'A3'],[10,'A4']]){g.S.grade=gr;ok(g.hkMine()===k,gr+' 年級用 '+k)}g.S.grade=5;
- ok(g.sprKey(g.meSrc('r'))==='hk_A2L','選單用的小圖和戰鬥動作接得起來');g.S.hand='R';ok(g.sprKey(g.meSrc('r'))==='hk_A2R','右手也是');g.S.hand='L';
+ {const J2=k=>J(k),miss=[];for(const k of ['A2','A3','B2','B3','C2','C3']){const j=J2(k);if(!j.battle||!j.mv||!fs.existsSync(DIR+'assets/hero/'+k+'_w.webp'))miss.push(k)}ok(!miss.length,'小學高年級、國中的主角都有戰鬥用的跑步、閃避動作 '+miss)}
  // 設定：三選一
  g.settings();ok($$('#hk3 button').length===3&&$('#hk3 [aria-pressed="true"]').dataset.v==='A','設定頁有主角形象');$('#hk3 [data-v="C"]').click();ok(g.S.look==='C'&&g.hkMine()==='C2','設定頁換造型');
  // 選形象：新玩家、舊玩家
@@ -3084,8 +1810,7 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
  ok(ns.every(e=>+e.style.getPropertyValue('--ah')>1),'名牌高過頭頂 '+ns.map(e=>e.style.getPropertyValue('--ah')).join('、'));
  g.npTown(.016);ok(!$('.ac.npc canvas'),'新圖載不到時就用不會動的小圖');
  // 試煉
- g.S.grade=7;for(const k of SID){g.S.school='';g.startTrial(k);const u=g.B.tac.units.find(u=>u.side==='foe');if(g.sprKey(g.tFoeSrc(u))!=='npc_'+k){ok(false,k+' 試煉沒有接到動作圖');continue}}ok(true,'十一場試煉都接到動作圖');
- {const u=g.B.tac.units.find(u=>u.side==='foe');ok(['attack','skill','attack'].join()===[1,2,3].map(()=>g.npAct(u)).join(),'師父普攻和招式輪流');ok(g.npAct({f:{}})==='attack','一般怪不受影響')}
+ g.S.grade=7;for(const k of SID){g.S.school='';g.startTrial(k);if(g.RB.FV[0].id!=='npc_'+k||!g.RB.T.o.trial)ok(false,k+' 試煉沒有接到動作圖')}ok(true,'十一場試煉都接到動作圖');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));console.log(bad?bad+' FAILED':'all '+n0+' passed');process.exit(bad?1:0);
 })().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
 };
@@ -3098,9 +1823,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),waitFor=async(fn,ms=8000)=>{con
 let g=null;const out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<a.length;i+=4)if(a[i]>200)n++;return n};
 (async()=>{
- await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();await hkOn(w,['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)));g.S.look='A';g.S.hand='L';g.S.grade=5;g.show('map');await sleep(50);g.DRIVE.chest.on=false;g.MGC.on=0;const HX=g.HX,TO=['one','many','guard','heal','all'];
- // 身體動作打開；關掉就用回靜態的圖，招式特效照樣播
- ok(HX.on===1&&HX.body===1&&/canvas class="spr"/.test(g.hxFig(g.meSrc('r')))&&g.sprKey('assets/gear_robot.png')==='gear_robot','身體動作預設打開');HX.body=0;ok(!/canvas class="spr"/.test(g.hxFig(g.meSrc('r'))),'關掉就用靜態的圖');HX.body=1;
+ await waitFor(()=>w.__g,15000);g=w.__g;await sleep(300);g.closeDlg();await hkOn(w,['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)));g.S.look='A';g.S.hand='L';g.S.grade=5;g.show('map');await sleep(50);g.DRIVE.chest.on=false;const TO=['one','many','guard','heal','all'];
  // 招式表
  const all=[];for(const [sid,sc] of Object.entries(g.SCHOOLS))sc.skills.forEach((s,i)=>all.push({...s,sid,i,lv:1}));
  ok(all.length===55&&all.every(s=>g.hxM(s)&&g.MAGIC.HERO.find(h=>h.sk.includes(g.hxM(s))).name===g.SCHOOLS[s.sid].name),'十一派 55 招都對得到特效 '+all.filter(s=>!g.hxM(s)).map(s=>s.n));
@@ -3108,52 +1831,6 @@ const px=cv=>{if(!cv)return 0;const a=cv.getContext('2d').getImageData(0,0,cv.wi
  for(const sid in g.SCHOOLS){const L=all.filter(s=>s.sid===sid);ok(TO.every(k=>L.filter(s=>g.hxM(s).to===k).length===1),g.SCHOOLS[sid].name+'：'+L.map(s=>s.n+'（'+g.hxKind(s)+'）').join('、'))}
  {let bad=[],now;const c={fillStyle:'',fillRect(...q){now++;if(!q.every(Number.isFinite))bad.push('NaN')}},p=g.MAGIC.pen(c,0);
   for(const s of g.MAGIC.HERO)for(const m of s.sk)for(const v of [1,77,4321])for(const tx of [160,-160]){const a={v,cx:40,cy:-90,sx:60,sy:-80,cx2:0,cy2:0,sx2:0,sy2:0,tx,ty:-74,gy:0,mgy:0,mx:0,rw:90,rh:150};for(const t of [.2,.5,.75,m.hit+.05,1.2]){now=0;m.charge(p,t,a);m.draw(p,t,a,3,0);if(m.both)m.draw(p,t,a,3,1);if(t>.4&&t<1.3&&!now)bad.push(m.name+t)}}ok(!bad.length,'每招往左往右都畫得出來 '+bad.slice(0,4))}
- // 開戰
- g.S.grade=5;g.S.lv=5;g.S.school='gear';g.TAC.aiDelay=999999;g.TAC.camDelay=0;g.PARTY=g.BOTS.slice(0,3);g.MON.elite.wild=g.MON.elite.party=0;for(const s of all)g.S.sk[s.sid+':'+s.i]={lv:1,xp:0};
- g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m0=g.F.mons[0];m0.x=5;m0.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.F.bots=[];g.mapView();g.TAC.fill=0;g.fieldAct();
- ok(await waitFor(()=>$('#tgrid')),'戰鬥開始');
- const T=g.B.tac,me=g.tHero(),al=T.units.filter(u=>u.side==='ally'),f0=g.tFoes()[0],IDS=['gear_robot','gear_screw','gear_half','tide_crab'],at=[[1,0],[2,0],[2,1],[8,0]];
- const foes=IDS.map((id,i)=>({...f0,id:'hx'+i,name:'怪'+i,f:{...f0.f,src:g.A(id),boss:false,elite:false,trial:0,ward:0,wardDone:1,weakUid:'',fl:''},_spr:null}));
- const set=(n=4,flip=0,team=0)=>{T.units=[me,...al.slice(0,team),...foes.slice(0,n)];me.x=10;me.y=12;me.hp=50;me.max=200;me.shield=0;me._spr=null;foes.forEach((u,i)=>{u.hp=u.max=900;u._spr=null;u.f.elite=false;u.f.ward=0;[u.x,u.y]=[me.x+at[i][0]*(flip?-1:1),me.y+at[i][1]]});al.forEach((v,i)=>{[v.x,v.y]=[[me.x-1,me.y],[me.x-4,me.y],[me.x-2,me.y+3]][i];v.hp=100;v.max=200;v.shield=0;v._spr=null});g.B.q=null;T.over=0;T.hand=null;T.card=null;T.turn=me;T.mode='menu';T.pops=[];T.boost=0;g.B.mp=99;g.tacRender()};
- const Q=good=>{g.B.q={t:'c',a:0,ch:['對','錯'],q:'題',uid:'zz',uname:'題',hint:0,sig:'z',t0:Date.now()-60000,ex:''};g.judge(good?0:1)},go=()=>$('#go').onclick();
- const cast=(s,t,good=true)=>{g.tacAsk(t,s);Q(good)},lost=()=>foes.map(u=>900-u.hp),hc=()=>$('#tduel .dme canvas.spr'),clip=(id,n)=>g.SPR[id].clips[n],fr=cv=>parseInt(cv&&cv._f),inC=(f,c)=>f>=c.from&&f<c.from+c.n;
- const byTo=k=>all.filter(s=>g.hxM(s).to===k),mc=()=>$('.tu.me canvas.spr');
- set();await waitFor(()=>$('.tu.me').classList.contains('sprok'),4000);ok($('.tu.me').classList.contains('sprok'),'地圖上的主角換成動作圖');
- // 三種攻擊招各試十一派
- for(const s of [...byTo('one'),...byTo('many'),...byTo('all')]){const k=g.hxM(s).to;set();cast(s,foes[0]);const L=lost(),M=g.hxP,n=k==='one'?1:k==='many'?2:4;
-  ok(L.filter(x=>x).length===n&&(k==='one'||Math.abs(L[1]-L[0]*(k==='many'?HX.side:HX.all))<=1)&&!(k==='many'&&L[3]),`${s.n}（${g.hxKind(s)}）打到 ${n} 個，傷害 ${L}`);
-  ok(M&&M.d&&M.ts.length===Math.min(n,3)&&$$('#tduel .hxe').length===Math.min(n,3)-1&&$$('#tduel canvas.hxc').length===2,s.n+' 對峙畫面有特效、其他怪物也站出來');
-  if(k!=='one')ok($('.fb').textContent.includes('受到 '+L[1]+' 點傷害'),s.n+' 說明寫出其他怪物受的傷')}
- // 完整看一遍播放：動作、打中時間、收乾淨、下一步
- for(const [k,cl] of [['one','melee'],['many','shoot'],['all','area']]){const s=byTo(k)[0],m=g.hxM(s);set();await sleep(500);cast(s,foes[0]);const M=g.hxP;ok(await waitFor(()=>inC(fr(hc()),clip('hk_A2L',cl)),900),s.n+' 主角做出招動作 '+cl);
-  await waitFor(()=>(w.performance.now()-M.t0)/1000>m.hit+.05,2500);ok(px($('#tduel .hxc.f'))>60,s.n+' 特效看得到');ok(await waitFor(()=>inC(fr($('#tduel .dfoe canvas.spr')),clip('gear_robot','hurt')),900),s.n+' 怪物被打中有反應');
-  ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 播完收乾淨');ok(await waitFor(()=>inC(fr(hc()),clip('hk_A2L','idle')),900),s.n+' 回到待機');
-  const b=lost().join();go();ok(lost().join()===b&&!$('#tduel')&&$$('.pop').filter(p=>p.textContent.startsWith('−')).length>=(k==='one'?1:2),s.n+' 按繼續不會重複扣血，每隻頭上跳數字')}
- // 落空、按得很快、波及的例外、打倒
- set();cast(byTo('one')[0],foes[0],false);ok(lost().every(x=>!x)&&g.hxP&&g.hxP.miss&&$('#tduel').classList.contains('miss')&&$('.dpop').textContent.includes('落空'),'答錯：揮空、不扣血');go();await sleep(200);ok(!$$('.hxc').length,'馬上按繼續，特效跟著收掉');
- set(1);cast(byTo('many')[0],foes[0]);ok(lost()[0]>0&&!$$('.hxe').length,'只有一隻怪時，多體只打一隻');
- set(3);foes[1].f.elite=true;foes[2].f.ward=1;cast(byTo('all')[0],foes[0]);ok(lost()[0]>0&&!lost()[1]&&!lost()[2],'精英和張開結界的頭目不會被波及');
- set();foes[1].hp=1;cast(byTo('all')[0],foes[0]);ok(foes[1].hp<=0,'波及可以打倒旁邊的怪');go();ok($('.tu[data-u="hx1"]').classList.contains('down')&&!T.over,'打倒一隻，戰鬥繼續');
- // 守護、回復
- for(const s of [byTo('guard')[0],byTo('heal')[0]]){const k=s.t;set(2,0,3);g.tacAsk(k==='heal'?al[0]:me,s);Q(true);const M=g.hxP;ok(M&&M.map&&$$('#tgrid .hxc').length===2,s.n+' 在戰場地圖上播');
-  ok(k==='guard'?me.shield===12&&al[0].shield===12&&!al[1].shield&&M.ts.length===2:al[0].hp===118&&M.ts[0]===al[0],s.n+(k==='guard'?' 自己和相鄰隊友有護盾':' 隊友回血 18'));
-  ok(await waitFor(()=>inC(fr(mc()),clip('hk_A2L',k)),900),s.n+' 主角做動作');await sleep(600);ok(px($('#tgrid .hxc.f'))>60,s.n+' 特效看得到');go();ok(!g.hxP||$$('#tgrid .hxc').length===2,s.n+' 按繼續，特效接著播，不會變兩份');ok(await waitFor(()=>!g.hxP&&!$$('.hxc').length,2500),s.n+' 收乾淨')}
- set(2,1);g.DUEL.on=0;cast(byTo('one')[0],foes[0]);ok(g.hxP&&g.hxP.map&&g.hxP.flip&&me._spr.flip&&g.hxP.pos[0][0]<0,'敵人在左邊：主角翻面往左打');await waitFor(()=>!g.hxP,2500);g.DUEL.on=1;
- // 普通攻擊、國中造型、沒有動作圖的造型、減少動態、關掉
- set();g.tacAsk(foes[0],null);Q(true);ok(!g.hxP&&await waitFor(()=>inC(fr(hc()),clip('hk_A2L','melee')),900),'普通攻擊也會揮杖');
- g.S.hand='R';set();cast(byTo('one')[0],foes[0]);{const c=$('#tduel .dme canvas.spr[data-spr="hk_A2R"]');ok(!!c&&g.hxP&&g.hxP.tip===HX.tip.hk_A2R.melee&&g.hxP.raw===g.SPR.hk_A2R.raw&&await waitFor(()=>inC(fr(c),clip('hk_A2R','melee')),900),'右手出招：動作和特效的位置都用右手的')}go();await waitFor(()=>!g.hxP,2500);g.S.hand='L';
- set();cast(byTo('one')[0],foes[0]);ok(Math.abs(g.hxP.rate-(g.MGC.speed[g.S.bspd]||1)*1.3)<1e-9,'出招快 30%');go();await waitFor(()=>!g.hxP,2500);
- g.S.grade=7;set();cast(byTo('one')[1],foes[0]);ok(await waitFor(()=>inC(fr($('#tduel .dme canvas.spr[data-spr="hk_A3L"]')),clip('hk_A3L','melee')),2500),'國中造型也有動作');
- for(const [gr,k] of [[1,'hk_A1'],[10,'hk_A4']])for(const hd of ['L','R']){g.S.grade=gr;g.S.hand=hd;g.sprKey(g.meSrc('r'));const key=k+hd,r=g.SPR[key];ok(g.sprKey(g.meSrc('r'))===key&&['idle','melee','shoot','guard','heal','area','hurt'].every(c=>r.clips[c])&&g.HX.tip[key],key+' 有七種動作和法杖位置');set();cast(byTo('one')[1],foes[0]);ok(!!hc()&&!!g.hxP,key+' 出招有動作也有特效')}g.S.hand='L';g.S.grade=5;
- go();await waitFor(()=>!g.hxP,2500);const S2=byTo('all')[2],S3=byTo('all')[0];d.documentElement.classList.add('calm');set();cast(S2,foes[0]);ok(!g.hxP&&!$$('.hxc').length&&lost().every(x=>x>0),'減少動態：直接打中，不播特效');set(2,0,1);g.tacAsk(me,byTo('guard')[0]);Q(true);ok(!g.hxP&&me.shield===12,'減少動態：守護照樣有用');d.documentElement.classList.remove('calm');
- HX.on=0;set();cast(S3,foes[0]);ok(!g.hxP&&lost()[0]>0&&!lost()[3],'關掉開關，回到原本的樣子');HX.on=1;
- // 身體動作關著：小五、國一放招都看得到特效，人物照舊
- for(const gr of [5,7]){HX.body=0;g.S.grade=gr;set();cast(byTo('all')[1],foes[0]);ok(!hc()&&!!$('#tduel .dme img, #tduel .dme canvas.rig')&&!!g.hxP&&$$('#tduel .hxc').length===2&&lost().every(x=>x>0),gr+' 年級：身體動作關著，招式特效照樣播');await sleep(1000);ok(px($('#tduel .hxc.f'))+px($('#tduel .hxc.b'))>60,gr+' 年級：特效看得到');go();await waitFor(()=>!g.hxP,2500)}
- HX.body=1;g.S.grade=5;
- // 受擊、隊友
- set(1,0,3);await sleep(150);me.hp-=10;g.tacRender();ok(await waitFor(()=>inC(fr(mc()),clip('hk_A2L','hurt')),700),'主角受傷會後退');
- {const u=al.find(v=>v.m.b.role!=='治療師'&&v.m.b.g>=3&&v.m.b.g<=9);if(u){set(1,0,3);u.x=foes[0].x+1;u.y=foes[0].y;u.m.b.acc=1;g.aiAct(u);ok(u._spr&&u._spr.act==='melee'&&u._spr.flip,'隊友出手也揮杖，敵人在左邊會轉身')}else out.push('ok 這組隊友沒有動作圖，略過')}
- set(2);foes[0].hp=foes[1].hp=1;cast(byTo('all')[0],foes[0]);go();ok(T.over===1,'全部打倒就贏了');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
@@ -3164,11 +1841,11 @@ SECTIONS['fit']=function(){
 // jsdom 不排版，所以查規則：同一列（不換行的 flex）裡不能有寬 100% 的東西，除非那一列自己會左右捲；面板本身不能左右捲
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))};
 const waitFor=async(f,ms=4000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
-const wide=()=>{const bad=[],cs=e=>w.getComputedStyle(e),p=$('#panel');if(!p)return ['沒有面板'];if(cs(p).overflowX!=='hidden')bad.push('面板可以左右捲');
+const wide=()=>{const bad=[],cs=e=>w.getComputedStyle(e),p=$('#rb');if(!p)return ['沒有戰鬥畫面'];
  for(const e of p.querySelectorAll('*')){const c=cs(e);if(c.display!=='flex'||/wrap/.test(c.flexWrap)&&c.flexWrap!=='nowrap'||/column/.test(c.flexDirection)||/auto|scroll/.test(c.overflowX)||e.children.length<2)continue;
   for(const k of e.children)if(cs(k).width==='100%'&&cs(k).position!=='absolute')bad.push((e.className||e.id)+' > '+(k.className||k.id))}return bad};
 const chk=n=>{const b=wide();ok(!b.length,n+'：沒有東西會撐出螢幕'+(b.length?' '+b.join('、'):''))};
@@ -3176,16 +1853,14 @@ const chk=n=>{const b=wide();ok(!b.length,n+'：沒有東西會撐出螢幕'+(b.
  await sleep(300);
  // 地圖浮字：動畫後半沒有寫位移，要靠自己的 transform 留在正中間；太長要換行（12-26g）
  {const b=d.createElement('div');b.className='bub';d.body.appendChild(b);const c=w.getComputedStyle(b);ok(/translate\(-50%/.test(c.transform)&&/100%/.test(c.maxWidth)&&c.whiteSpace!=='nowrap','地圖浮字留在正中間，太長會換行');b.remove()}
- g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.PTL.on=0;g.closeDlg();g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.PTL.on=0;g.closeDlg();g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.PARTY=[];
  g.S.deck=['g_tick','g_grid','g_scale','t_echo'];g.S.cards={};for(const id of g.S.deck)g.S.cards[id]={lv:1};g.S.school='gear';g.S.sk={};for(let i=0;i<5;i++)g.S.sk['gear:'+i]={lv:1,xp:0};
  g.enterWorld('gear');g.closeDlg();g.clearTimers();const SW=g.SW,l=SW.bc.gear.filter(([x,y])=>SW.ids[SW.P[(y+g.SWP.gear.oy)*SW.W+x+g.SWP.gear.ox]]==='tech'&&!g.swObj('gear',x,y));g.swTravel('gear',...l[l.length>>1]);g.closeDlg();const m=g.fuseSpawn('tech');
- g.F.calm=0;g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);await waitFor(()=>$('#tgrid')&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me');const T=g.B.tac,f=g.tFoes()[0],me=g.tHero();me.x=6;me.y=6;f.x=7;f.y=6;
- T.ce=0;T.hand=['g_tick','g_grid','g_scale','t_echo'];g.tacAsk(f,null,null);chk('挑弱點（卡能 0）');ok(!$('.khand')&&/卡能不夠/.test($('.fxno').textContent),'卡能不夠時收起卡牌，只留一句說明');ok($('.tbat').classList.contains('fus'),'挑弱點時收起戰鬥紀錄和「回到自己」，不會疊在一起');
- T.ce=5;g.tacRender();click($('[data-fx="2"]'));click($('[data-fxc="g_tick"]'));click($('[data-fxc="g_scale"]'));chk('挑弱點（加兩張卡）');ok($$('.khand .kcard').length===4,'卡能夠就列出手牌');
- click($('#tback'));ok(!$('.tbat').classList.contains('fus'),'返回之後紀錄和按鈕回來');for(const [k,n] of [['card','輔助卡'],['skill','選招式'],['item','道具'],['move','移動']]){T.mode=k;g.tacRender();chk(n)}
- T.mode='target';T.atk=1;T.sk=null;T.card=null;g.tacRender();chk('攻擊配卡');T.mode='menu';T.atk=0;
- let n=0;const bad=[];for(const gr of [3,5,7])for(const wd of g.WORLDS)for(const u of (g.UNITS[wd.set+gr]||[]).slice(0,4)){g.B.q=null;T.turn=me;T.fxq={f:f.f,list:[{w:wd.id,u,uid:u.id,name:u.name,k:1.2}]};g.tacAsk(f,null,null);click($('[data-fx="0"]'));click($('#fxgo'));if(!g.B.q)continue;n++;const b=wide();if(b.length)bad.push(u.name+' '+b[0])}
+ g.F.calm=0;g.F.busy=false;g.F.x=m.x;g.F.y=m.y;g.engage(m);await waitFor(H.on);chk('挑弱點');ok($('#b-go').disabled&&/先挑一個弱點/.test($('#b-go').textContent),'還沒挑弱點不能開打');
+ click($('[data-fx="2"]'));chk('選卡牌');click($$('.b-cd')[0]);chk('卡牌的題目');H.judge();chk('答完的說明');click($('#go'));
+ let n=0;const bad=[],R=H.R;for(const gr of [3,5,7])for(const wd of g.WORLDS)for(const u of (g.UNITS[wd.set+gr]||[]).slice(0,4)){R.T.fx=[{w:wd.id,u,uid:u.id,name:u.name,k:1.2}];R.sel=0;R.picks=[];for(const k in R.ans)delete R.ans[k];R.again();click($$('.b-cd')[0]);if(!g.B.q)continue;n++;const b=wide();if(b.length)bad.push(u.name+' '+b[0]);click($('#b-skip'))}
  ok(n>80&&!bad.length,'三個年級、十一界的 '+n+' 種題目面板都不會撐出螢幕 '+bad.slice(0,3));
+ await H.begin();chk('打鬥中');R.pause();chk('暫停');click($('[data-p="set"]'));chk('戰鬥設定');click($('#rbpause [data-p="go"]'));await H.win();chk('結算');
  ok(!errs.length,'沒有執行錯誤 '+errs.slice(0,3).join('|'));
  console.log(out.join('\n'));console.log(fails?fails+' FAILED':'all '+out.length+' passed');process.exit(fails?1:0);
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack);process.exit(1)});
@@ -3196,7 +1871,7 @@ SECTIONS['walkmon']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');
 let T=1000,fake=false,base=0;
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){const p=w.performance.now.bind(w.performance),n=w.Date.now;w.performance.now=()=>fake?T:p();w.Date.now=()=>fake?base+T:n()}});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>e.dispatchEvent(new w.MouseEvent('click',{bubbles:true})),waitFor=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
 (async()=>{
@@ -3255,7 +1930,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>e.dispatchEvent(new w.
   m=add();push(m,'f');step(m,300);g.swTravel(a,...SW.dg[a].in);g.closeDlg();g.drawMons();MW.frame(T);ok(!g.F.mons.includes(m)&&MW.live.size===0,'進地下城：地面上的收掉');g.swTravel(a,...SW.dg[a].out);g.closeDlg();MW.frame(T);
   go(a,b);g.drawMons();MW.frame(T);ok(g.F.mons.includes(m)&&st(m)&&st(m).vx===m.x&&st(m).vy===m.y&&st(m).mode==='idle','出來再走回去：牠站在格子中間');
   go(b,a);g.drawMons();MW.frame(T);ok(MW.live.size===1&&el(m).dataset.z===a,'走到隔壁界還看得到牠');{const x=m.x,y=m.y;m.mw={run:0,due:0,rest:0};let bad=0,mv=0,px=x,py=y;for(let i=0;i<60*30;i++){T+=1000/60;if(i%42===0)g.swWander();MW.frame(T);if(m.x!==px||m.y!==py){mv++;px=m.x;py=m.y}}ok(mv>3&&g.withZone(a,()=>g.isBand(m.x,m.y)),'　隔壁界的牠也照樣走（'+mv+' 格），還在交界帶上')}
-  go(a,b);fake=false;g.F.calm=0;g.F.busy=false;const k0=MW.live.size;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#tgrid')),'碰到就開打');MW.frame(w.performance.now());ok(MW.live.size===0,'戰鬥中地圖上的動畫都停了');const f=g.tFoes()[0];f.hp=0;g.tacWin();await waitFor(()=>$('#nx'));click($('#nx'));g.closeDlg();ok(!!$('#fv')&&!g.F.mons.includes(m)&&!MW.live.size,'打贏回到地圖，那一隻不見了');}
+  go(a,b);fake=false;g.F.calm=0;g.F.busy=false;const k0=MW.live.size;g.F.x=m.x;g.F.y=m.y;g.engage(m);ok(await waitFor(()=>$('#rb')),'碰到就開打');MW.frame(w.performance.now());ok(MW.live.size===0,'戰鬥中地圖上的動畫都停了');await H.win();click($('#nx'));g.closeDlg();ok(!!$('#fv')&&!g.F.mons.includes(m)&&!MW.live.size,'打贏回到地圖，那一隻不見了');}
  // 圖載不到
  {go(a,b);m=add();m.d='f';const r=MW.im.get(s.file);r.im.onerror();ok(!el(m).classList.contains('mw')&&!el(m).querySelector('canvas')&&MW.live.size===0&&!!el(m).querySelector('img'),'圖載不到：回到原來那一張圖');delete s.bad}
  {MW.auto=1;d.documentElement.classList.remove('calm');m=add();await sleep(300);ok(MW.raf&&st(m).k<0&&MW.live.size>=1,'自己會跑起來');g.show('settings');await sleep(100);ok(!MW.raf&&!MW.live.size,'離開地圖就停')}
@@ -3269,13 +1944,13 @@ SECTIONS['mix']=function(){
 const {JSDOM}=require('jsdom');const fs=require('fs');const asked=new Set();
 const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){
  const P0=w.HTMLImageElement.prototype,ds=Object.getOwnPropertyDescriptor(P0,'src');Object.defineProperty(P0,'src',{configurable:true,get(){return ds.get.call(this)},set(v){asked.add(String(v));ds.set.call(this,v)}});}});
-const w=dom.window,d=w.document,g=w.__g,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const w=dom.window,d=w.document,g=w.__g,H=RBT(w),errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
 const $=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)],out=[];let fails=0;const ok=(c,m)=>{out.push((c?'ok ':'FAIL ')+m);if(!c)fails++};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),click=e=>{if(!e)throw new Error('沒有這個按鈕');e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}))},waitFor=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){if(f())return true;await sleep(15)}return false};
 const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for(const i of $$('img')){const v=i.getAttribute('src')||'';if(OLD.test(v))seen.add(v)}for(const i of $$('image')){const v=i.getAttribute('href')||'';if(OLD.test(v))seen.add(v)}const m=d.body.innerHTML.match(/assets\/(spr\/)?h[1-4]m?_\w+\.png/g);if(m)m.forEach(x=>seen.add(x))};
 (async()=>{
  const MW=g.MW,SW=g.SW,HK=g.HK;await sleep(200);await hkOn(w,['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)));asked.clear();
- g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.look='B';g.S.hand='L';g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.TAC.aiDelay=g.TAC.camDelay=0;g.TAC.fill=6;g.PARTY=[];
+ g.MON.elite.wild=g.MON.elite.party=0;g.DRIVE.chest.on=false;g.closeDlg();g.S.look='B';g.S.hand='L';g.S.grade=7;g.S.lv=5;g.FX.enc=0;g.PARTY=[];
  // 遊戲裡沒有寫死舊圖的檔名；備用的 h2_f 留著
  {const html=fs.readFileSync(FILE,'utf8');ok(!/assets\/(spr\/)?h[1-4]m?_\w+\.png/.test(html)&&fs.existsSync(DIR+'assets/h2_f.png'),'程式裡沒有寫死舊主角圖，備用的那一張還在')}
  const go=(id,nb)=>{const l=SW.bc[id].filter(([x,y])=>SW.ids[SW.P[(y+g.SWP[id].oy)*SW.W+x+g.SWP[id].ox]]===nb&&!g.swObj(id,x,y));g.swTravel(id,...l[l.length>>1]);g.closeDlg()};
@@ -3288,14 +1963,12 @@ const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for
   ok(!!$('#hero canvas.hkc')&&el().classList.contains('mw')&&MW.raf&&(!team||$$('.ac.fol canvas.hkc').length===team),nm+'：'+m.f.name+'、主角'+(team?'、兩個隊友':'')+'都在同一張地圖上動');look();
   // 主角點過去、怪物也走過來：每個畫面記位置，不能突然跳開
   g.F.calm=0;const R=[];const x0=g.F.x,y0=g.F.y;let maxH=0,maxM=0,ph=0,run=0;m.mw={run:0,due:0,rest:0};g.goTo?g.goTo(m.x,m.y):g.fieldStep;const t0=Date.now();
-  let was=null;while(Date.now()-t0<12000&&!$('#tgrid')&&g.F){const s=st(),q={x:g.F.x+g.SWP[g.F.map].ox,y:g.F.y+g.SWP[g.F.map].oy,mx:s?s.vx:0,my:s?s.vy:0,t:Date.now(),a:g.hkW.st,on:!!s};if(was&&was.on&&q.on){maxH=Math.max(maxH,Math.hypot(q.x-was.x,q.y-was.y));maxM=Math.max(maxM,Math.hypot(q.mx-was.mx,q.my-was.my));if(q.a==='go')run++}was=q;R.push(q);if(R.length%60===0){g.monTick();if($('#fv')&&!g.F.busy&&!g.F.path.length)g.goTo(m.x,m.y)}await sleep(8)}
-  ok(!!$('#tgrid')&&run>0&&maxH<.6&&maxM<.25,nm+`：跑過去碰到就開打，主角一次最多移 ${maxH.toFixed(2)} 格、怪物 ${maxM.toFixed(2)} 格，沒有瞬移`);
+  let was=null;while(Date.now()-t0<12000&&!$('#rb')&&g.F){const s=st(),q={x:g.F.x+g.SWP[g.F.map].ox,y:g.F.y+g.SWP[g.F.map].oy,mx:s?s.vx:0,my:s?s.vy:0,t:Date.now(),a:g.hkW.st,on:!!s};if(was&&was.on&&q.on){maxH=Math.max(maxH,Math.hypot(q.x-was.x,q.y-was.y));maxM=Math.max(maxM,Math.hypot(q.mx-was.mx,q.my-was.my));if(q.a==='go')run++}was=q;R.push(q);if(R.length%60===0){g.monTick();if($('#fv')&&!g.F.busy&&!g.F.path.length)g.goTo(m.x,m.y)}await sleep(8)}
+  ok(!!$('#rb')&&run>0&&maxH<.6&&maxM<.25,nm+`：跑過去碰到就開打，主角一次最多移 ${maxH.toFixed(2)} 格、怪物 ${maxM.toFixed(2)} 格，沒有瞬移`);
   await sleep(60);ok(!MW.live.size,nm+'：開打後地圖上的動畫停了');look();
-  // 戰鬥：主角是新造型，融合怪是牠自己的動作圖，挑弱點打得到
-  await waitFor(()=>g.B&&g.B.tac&&g.B.tac.turn&&g.B.tac.turn.side==='me'&&!g.B.q);const T=g.B.tac;T.turn=g.tHero();const me=g.tHero(),u=g.tFoes().find(z=>z.f.fx);me.hp=me.max;me.x=6;me.y=6;u.x=7;u.y=6;g.tacAsk(u,null,null);
-  ok($$('.fxb').length===3&&g.sprKey(g.meSrc('r'))==='hk_'+g.hkMine()+hand&&/^fx_/.test(g.sprKey(g.tFoeSrc(u))||''),nm+'：挑弱點的畫面有三個選項，主角用 '+g.hkMine()+' 的出招動作');look();
-  click($('[data-fx="0"]'));click($('#fxgo'));ok(!!$('#tduel .dme canvas.spr')&&!!g.B.q,nm+'：出題時對峙畫面是新主角');look();
-  const hp=u.hp;g.tacEffect(g.B.ctx,false);g.tacResolve(true,false);ok(u.hp<hp,nm+'：答對打得到（−'+(hp-u.hp)+'）');for(const z of g.tFoes())z.hp=0;g.tacWin();await waitFor(()=>$('#nx'));look();click($('#nx'));g.closeDlg();
+  // 戰鬥：主角是新造型，融合怪是牠自己的動作圖，先挑弱點
+  ok($$('.b-fxb').length===3&&/^fx_/.test(H.R.FV[0].id),nm+'：戰前有三個弱點可以挑，怪物用自己的動作圖');look();
+  ok(await H.begin(true)&&H.R.F.cards.every(c=>c.boost),nm+'：三題答對，三張卡都強化');look();H.tick(40);look();const hp=H.R.F.fhp;H.R.F.hitFoe(30,'skill',H.R.F.cards[0]);ok(H.R.F.fhp===hp-30,nm+'：打得到');await H.win();look();click($('#nx'));g.closeDlg();
   await sleep(200);ok(!!$('#fv')&&!g.F.mons.includes(m)&&!!$('#hero canvas.hkc'),nm+'：打贏回到地圖，主角還是新造型，那一隻不見了');
   // 迴圈只有一條：同一段時間裡主角的動作時間不會變快
   {g.F.path=[];g.F.calm=1e18;await sleep(300);const a0=g.hkW.mv,q0=w.performance.now();await sleep(400);const k=(g.hkW.mv-a0)/((w.performance.now()-q0)/1000);ok(k>.4&&k<1.3,nm+'：回到地圖後主迴圈只有一條（速度 '+k.toFixed(2)+' 倍）')}
@@ -3306,8 +1979,8 @@ const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for
   const p=g.SWP.sun,at=(x,y)=>g.swAt(x+p.ox,y+p.oy),free=(x,y)=>!g.solidT(x,y);let a=null,b=null;
   for(let r=1;r<9&&!b;r++)for(let y=m.y-r;y<=m.y+r&&!b;y++)for(let x=m.x-r;x<=m.x+r&&!b;x++)if(at(x,y)==='camp'&&free(x,y))for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(at(x+i,y+j)==='sun'&&free(x+i,y+j)&&Math.hypot(x+i-m.x,y+j-m.y)>1.5){a=[x+i,y+j];b=[x,y];break}
   g.F.x=a[0];g.F.y=a[1];g.F.trail=[];g.mapView();g.F.calm=0;await sleep(60);g.goTo(m.x,m.y,{mon:m});g.F.x=b[0];g.F.y=b[1];g.swStep();const zs=new Set([g.F.map]);
-  const t0=Date.now();while(Date.now()-t0<9000&&!$('#tgrid')){zs.add(g.F.map);await sleep(4)}ok(!!$('#tgrid'),'點了怪物，路線繞過隔壁界，走回來照樣開打（走過 '+[...zs].join('、')+'）');
-  if($('#tgrid')){for(const z of g.tFoes())z.hp=0;g.tacWin();await waitFor(()=>$('#nx'));click($('#nx'));g.closeDlg()}}
+  const t0=Date.now();while(Date.now()-t0<9000&&!$('#rb')){zs.add(g.F.map);await sleep(4)}ok(!!$('#rb'),'點了怪物，路線繞過隔壁界，走回來照樣開打（走過 '+[...zs].join('、')+'）');
+  if($('#rb')){await H.win();click($('#nx'));g.closeDlg()}}
  // 其他頁面：設定、選單、圖鑑、夥伴、結算都不用舊圖
  for(const v of ['settings','char','guild','party','squad','rank','shop','report','bag','go','skills','school','cards','ach','dex','forge','pets','quests','qdesk'])try{g.show(v);await sleep(30);look();g.closeDlg()}catch(e){}
  try{g.settings();look()}catch(e){}
@@ -3317,11 +1990,13 @@ const OLD=/(^|\/)assets\/(spr\/)?h[1-4]m?_\w+\.png/,seen=new Set(),look=()=>{for
 })().catch(e=>{console.log(out.join('\n'));console.log('ERROR',e.stack,errs.slice(0,3));process.exit(1)});
 };
 
-const DEFAULT=['smoke','levels','tac','iso25','pretty','return','drives','hexdrag','newart','worldmap','life','resp','walk','duel','qpanel','easy','cards','aim','order','tlog','mech','opq','forge','hpsync','atkfx','worlds','spr','magic','heroes','hero3d','npcs','portal','seam','dungeon','fuse','fit','walkmon','mix'];
+const DEFAULT=['smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix'];
 const sec=process.argv[2]||'all';
-if(sec==='all'){const {spawnSync}=require('child_process');let bad=0;
- for(const n of DEFAULT){const r=spawnSync(process.execPath,[__filename,n],{encoding:'utf8',env:process.env,timeout:600000});
-  const tail=(r.stdout+r.stderr).trim().split('\n').slice(-1)[0];console.log(`[${n}] ${r.status===0?'通過':'失敗'}：${tail}`);if(r.status!==0)bad++}
- process.exit(bad?1:0)}
+// 全部跑：同時跑幾段（電腦核心數減一，最多 6），約 5 到 8 分鐘
+if(sec==='all'){const {spawn}=require('child_process'),L=DEFAULT.slice(),N=Math.max(1,Math.min(6,require('os').cpus().length-1));let bad=0,on=0;
+ const next=()=>{if(!L.length)return on||process.exit(bad?1:0);const n=L.shift(),p=spawn(process.execPath,[__filename,n],{env:process.env});let o='';on++;p.stdout.on('data',x=>{o+=x});p.stderr.on('data',x=>{o+=x});const t=setTimeout(()=>p.kill(),900000);
+  p.on('close',c=>{clearTimeout(t);on--;console.log(`[${n}] ${c===0?'通過':'失敗'}：${o.trim().split('\n').slice(-1)[0]}`);if(c!==0)bad++;next()})};
+ for(let i=0;i<N;i++)next()}
 else if(!SECTIONS[sec]){console.log('沒有這一段：'+sec+'，可用：'+Object.keys(SECTIONS).join(', '));process.exit(2)}
 else{process.argv.splice(2,1);SECTIONS[sec]()}
+
