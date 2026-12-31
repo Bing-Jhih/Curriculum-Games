@@ -1,0 +1,505 @@
+{
+  "cell_width": 600,
+  "cell_height": 440,
+  "columns": 12,
+  "rows": 4,
+  "character_height": 300,
+  "baseline_y": 424,
+  "anchor_x": 300,
+  "frames": {
+    "front_idle": {
+      "x": 0,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 0
+    },
+    "front_walk1": {
+      "x": 600,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 1
+    },
+    "front_walk2": {
+      "x": 1200,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 2
+    },
+    "front_walk3": {
+      "x": 1800,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 3
+    },
+    "front_walk4": {
+      "x": 2400,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 4
+    },
+    "front_walk5": {
+      "x": 3000,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 5
+    },
+    "front_walk6": {
+      "x": 3600,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 6
+    },
+    "front_attack1": {
+      "x": 4200,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 7
+    },
+    "front_attack2": {
+      "x": 4800,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 8
+    },
+    "front_attack3": {
+      "x": 5400,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 9
+    },
+    "front_attack4": {
+      "x": 6000,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 10
+    },
+    "front_victory": {
+      "x": 6600,
+      "y": 0,
+      "w": 600,
+      "h": 440,
+      "row": 0,
+      "col": 11
+    },
+    "back_idle": {
+      "x": 0,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 0
+    },
+    "back_walk1": {
+      "x": 600,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 1
+    },
+    "back_walk2": {
+      "x": 1200,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 2
+    },
+    "back_walk3": {
+      "x": 1800,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 3
+    },
+    "back_walk4": {
+      "x": 2400,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 4
+    },
+    "back_walk5": {
+      "x": 3000,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 5
+    },
+    "back_walk6": {
+      "x": 3600,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 6
+    },
+    "back_attack1": {
+      "x": 4200,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 7
+    },
+    "back_attack2": {
+      "x": 4800,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 8
+    },
+    "back_attack3": {
+      "x": 5400,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 9
+    },
+    "back_attack4": {
+      "x": 6000,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 10
+    },
+    "back_cast_hold": {
+      "x": 6600,
+      "y": 440,
+      "w": 600,
+      "h": 440,
+      "row": 1,
+      "col": 11
+    },
+    "left_idle": {
+      "x": 0,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 0
+    },
+    "left_walk1": {
+      "x": 600,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 1
+    },
+    "left_walk2": {
+      "x": 1200,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 2
+    },
+    "left_walk3": {
+      "x": 1800,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 3
+    },
+    "left_walk4": {
+      "x": 2400,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 4
+    },
+    "left_walk5": {
+      "x": 3000,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 5
+    },
+    "left_walk6": {
+      "x": 3600,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 6
+    },
+    "left_attack1": {
+      "x": 4200,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 7
+    },
+    "left_attack2": {
+      "x": 4800,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 8
+    },
+    "left_attack3": {
+      "x": 5400,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 9
+    },
+    "left_attack4": {
+      "x": 6000,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 10
+    },
+    "left_hurt": {
+      "x": 6600,
+      "y": 880,
+      "w": 600,
+      "h": 440,
+      "row": 2,
+      "col": 11
+    },
+    "right_idle": {
+      "x": 0,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 0
+    },
+    "right_walk1": {
+      "x": 600,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 1
+    },
+    "right_walk2": {
+      "x": 1200,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 2
+    },
+    "right_walk3": {
+      "x": 1800,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 3
+    },
+    "right_walk4": {
+      "x": 2400,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 4
+    },
+    "right_walk5": {
+      "x": 3000,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 5
+    },
+    "right_walk6": {
+      "x": 3600,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 6
+    },
+    "right_attack1": {
+      "x": 4200,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 7
+    },
+    "right_attack2": {
+      "x": 4800,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 8
+    },
+    "right_attack3": {
+      "x": 5400,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 9
+    },
+    "right_attack4": {
+      "x": 6000,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 10
+    },
+    "right_victory": {
+      "x": 6600,
+      "y": 1320,
+      "w": 600,
+      "h": 440,
+      "row": 3,
+      "col": 11
+    }
+  },
+  "animations": {
+    "front_walk": {
+      "frames": [
+        "front_walk1",
+        "front_walk2",
+        "front_walk3",
+        "front_walk4",
+        "front_walk5",
+        "front_walk6"
+      ],
+      "loop": true,
+      "suggested_fps": 8
+    },
+    "front_attack": {
+      "frames": [
+        "front_attack1",
+        "front_attack2",
+        "front_attack3",
+        "front_attack4"
+      ],
+      "loop": false,
+      "frame_durations_ms": [
+        120,
+        100,
+        180,
+        120
+      ]
+    },
+    "back_walk": {
+      "frames": [
+        "back_walk1",
+        "back_walk2",
+        "back_walk3",
+        "back_walk4",
+        "back_walk5",
+        "back_walk6"
+      ],
+      "loop": true,
+      "suggested_fps": 8
+    },
+    "back_attack": {
+      "frames": [
+        "back_attack1",
+        "back_attack2",
+        "back_attack3",
+        "back_attack4"
+      ],
+      "loop": false,
+      "frame_durations_ms": [
+        120,
+        100,
+        180,
+        120
+      ]
+    },
+    "left_walk": {
+      "frames": [
+        "left_walk1",
+        "left_walk2",
+        "left_walk3",
+        "left_walk4",
+        "left_walk5",
+        "left_walk6"
+      ],
+      "loop": true,
+      "suggested_fps": 8
+    },
+    "left_attack": {
+      "frames": [
+        "left_attack1",
+        "left_attack2",
+        "left_attack3",
+        "left_attack4"
+      ],
+      "loop": false,
+      "frame_durations_ms": [
+        120,
+        100,
+        180,
+        120
+      ]
+    },
+    "right_walk": {
+      "frames": [
+        "right_walk1",
+        "right_walk2",
+        "right_walk3",
+        "right_walk4",
+        "right_walk5",
+        "right_walk6"
+      ],
+      "loop": true,
+      "suggested_fps": 8
+    },
+    "right_attack": {
+      "frames": [
+        "right_attack1",
+        "right_attack2",
+        "right_attack3",
+        "right_attack4"
+      ],
+      "loop": false,
+      "frame_durations_ms": [
+        120,
+        100,
+        180,
+        120
+      ]
+    }
+  }
+}

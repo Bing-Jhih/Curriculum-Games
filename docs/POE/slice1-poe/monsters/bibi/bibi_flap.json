@@ -1,0 +1,34 @@
+{
+  "name": "bibi",
+  "sheet": "bibi_flap.png",
+  "cell_width": 400,
+  "cell_height": 400,
+  "columns": 4,
+  "rows": 2,
+  "row_order": [
+    "front",
+    "side"
+  ],
+  "column_order": [
+    "flap1",
+    "flap2",
+    "flap3",
+    "flap4"
+  ],
+  "anchor": {
+    "x": 200,
+    "y": 200
+  },
+  "note": "hovering companion, simplified: front+side flap cycle only, side faces right",
+  "fps_recommended": 8,
+  "frames": [
+    "front_flap1",
+    "front_flap2",
+    "front_flap3",
+    "front_flap4",
+    "side_flap1",
+    "side_flap2",
+    "side_flap3",
+    "side_flap4"
+  ]
+}

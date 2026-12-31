@@ -1,0 +1,44 @@
+{
+  "name": "duanxian_shu",
+  "sheet": "duanxian_shu_walk.png",
+  "cell_width": 400,
+  "cell_height": 400,
+  "columns": 4,
+  "rows": 4,
+  "row_order": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "column_order": [
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4"
+  ],
+  "anchor": {
+    "x": 200,
+    "foot_y": 384
+  },
+  "target_height": 189,
+  "fps_recommended": 8,
+  "frames": [
+    "down_walk1",
+    "down_walk2",
+    "down_walk3",
+    "down_walk4",
+    "left_walk1",
+    "left_walk2",
+    "left_walk3",
+    "left_walk4",
+    "right_walk1",
+    "right_walk2",
+    "right_walk3",
+    "right_walk4",
+    "up_walk1",
+    "up_walk2",
+    "up_walk3",
+    "up_walk4"
+  ]
+}
