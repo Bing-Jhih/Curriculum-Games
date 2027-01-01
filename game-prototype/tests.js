@@ -1366,7 +1366,7 @@ g.DRIVE.chest.on=false;
  g.S.lv=5;g.S.school='gear';g.S.sk['gear:0']={lv:1,xp:0};g.PARTY=[];g.MON.elite.wild=g.MON.elite.party=0;g.S.petOn='';g.S.bag.seal=5;
  const fight=async()=>{g.enterWorld('gear');await sleep(50);g.closeDlg();g.F.mons.forEach(x=>x.x=-9);const m=g.F.mons[0];m.x=5;m.y=14;g.F.x=5;g.F.y=15;g.F.dir='b';g.mapView();g.fieldAct();await H.wait(H.on);await H.begin();while(!R.F.free||R.F.ph==='intro')R.tick(.05);return R.F},R=H.R;
  let F1=await fight();const nm0=R.T.list[0].name;R.tick(.05);ok(!R.capTgt()&&$('#rbcap').hidden,'收服 is off while the foe is healthy');
- F1.fhp=Math.floor(F1.fmax*.08);R.tick(.05);ok(!!R.capTgt()&&!$('#rbcap').hidden&&/收服/.test($('#rbcap').textContent),'the 收服 button shows up when the foe is at 25% or less');
+ F1.fhp=Math.floor(F1.fmax*.08);R.tick(.05);ok(!!R.capTgt()&&!$('#rbcap').hidden&&/收服/.test($('#rbcap').textContent),'the 收服 button shows up when the foe is at 25% or less');ok(!!$('#rbcap img')&&$('#rbcap b').textContent===String(g.S.bag.seal)&&$('#rbcap').textContent.length<=5&&/還有 \d+ 顆/.test($('#rbcap').getAttribute('aria-label')),'收服 is a small icon with the number of 契印石 left');
  const seal0=g.S.bag.seal;click($('#rbcap'));q=g.B.q;ok(q&&(q.t==='l'||q.t==='s')&&g.S.bag.seal===seal0-1&&R.paused,'收服 spends one 契印石, stops the fight and asks an operation question');
  H.judge();ok(/收服了/.test($('.fb').textContent),'full answer at 8% hp: always succeeds');click($('#go'));ok(!R.paused&&await H.over(),'and the fight ends');
  ok(g.S.pets.length===1&&g.S.pets[0].name===nm0&&g.S.petOn===g.S.pets[0].id,'monster becomes a 契靈 and is set to fight');
@@ -1764,6 +1764,7 @@ async function hkOn(w,keys){
  const n=J('npc'),done={j:Promise.resolve(1),m:Promise.resolve(1),t:Promise.resolve(1),b:Promise.resolve(1)};
  g.hkNpc={j:n,s:fake(Object.values(n).flatMap(v=>v.i)),q:fake(Object.values(n).flatMap(v=>v.q.flat()))};
  for(const k of keys){const j=g.hkMake(J(k[0]),+k[1]),by={};for(const c of Object.values(j.clips))(by[c.s]=by[c.s]||[]).push(...c.r.flat());by.b=Object.values(j.battle).flat();const im={};for(const s in by)im[s]=fake(by[s]);g.HKD[k]={j,im,p:{...done,j:Promise.resolve(j)}}}
+ {const r=g.HG.R;g.HG.im=fake(r.map(t=>[t[0],t[1],t[2],t[3]]));g.HG.p=Promise.resolve()}
  g.HK.keep=1;g.HK.live=1;return k=>g.HKD[k].j;   // 測試時十二套都留著
 }
 SECTIONS['hero3d']=function(){
@@ -1797,7 +1798,7 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
   const n=g.hkNpc.j;ok(SETS.every(k=>n[k].q.length===8&&n[k].q.every(a=>a.length===8))&&n.A2.q[2][1].join()!==n.A2.r[2][1].join(),'隊友和選形象用新的跑步，路人還是走路')}
  g.S.hand='R';g.hkHero(.016);g.hkCrowd(.016);ok(!errs.length,'右手、路人都畫得出來 '+errs.slice(0,2));g.S.hand='L';
  for(const [gr,k] of [[1,'A1'],[3,'A2'],[7,'A3'],[10,'A4']]){g.S.grade=gr;ok(g.hkMine()===k,gr+' 年級用 '+k)}g.S.grade=5;
- {const J2=k=>J(k),miss=[];for(const k of ['A2','A3','B2','B3','C2','C3']){const j=J2(k);if(!j.battle||!j.battle.walk_R||j.battle.walk_R.length!==12||!j.tip.melee_R)miss.push(k)}ok(!miss.length,'小學高年級、國中的主角都有戰鬥用的跑步、閃避動作 '+miss)}
+ {const J2=k=>J(k),miss=[];for(const k of ['A2','A3','B2','B3','C2','C3']){const j=J2(k);if(!j.battle||!j.battle.walk_R||j.battle.walk_R.length!==12||!j.battle.melee_R)miss.push(k)}ok(!miss.length,'小學高年級、國中的主角都有戰鬥用的跑步、閃避動作 '+miss)}
  // 設定：三選一
  g.settings();ok($$('#hk3 button').length===3&&$('#hk3 [aria-pressed="true"]').dataset.v==='A','設定頁有主角形象');$('#hk3 [data-v="C"]').click();ok(g.S.look==='C'&&g.hkMine()==='C2','設定頁換造型');
  // 選形象：新玩家、舊玩家
@@ -2093,7 +2094,7 @@ const open=old=>{const d=new JSDOM(HTML,{runScripts:'dangerously',pretendToBeVis
  click($('[data-off="c"]'));ok(!S.eq.c&&/空著/.test($('#eqv').textContent),'脫下來寫「空著」');click($('#gofg'));ok(!!$('[data-fg="w"]')&&/墨玉劍/.test($('#view').textContent),'去鍛造台');click($('#gogear'));ok(!!$('#eqv'),'從鍛造台回裝備頁');
  click($('#tomap'));g.closeDlg();ok(!$('#gbtn .gdot')&&!$('#gbtn').classList.contains('hot'),'看過以後按鈕就不亮了');
  // 四、33 張圖都不一樣，格子和圖檔對得上
- {const P=new Set();for(const id of g.SW.ring)for(const s of ['w','a','c']){S.eqs=[{id:'q',s,w:id,lv:1,q:0}];g.gearView();P.add($('.gp .gpic').getAttribute('style'))}ok(P.size===33,'33 件各有自己的圖');const a=WSZ(DIR+'assets/gear.webp'),b=WSZ(DIR+'assets/hero/portrait.webp');ok(a[0]/11===a[1]/3&&b[0]===900&&b[1]===372,`圖檔大小對得上（${a}、${b}）`);for(const id of g.SW.ring)if(!GEAR.ws.includes(id))errs.push('少一欄 '+id)}
+ {const P=new Set();for(const id of g.SW.ring)for(const s of ['w','a','c']){S.eqs=[{id:'q',s,w:id,lv:1,q:0}];g.gearView();P.add($('.gp .gpic').getAttribute('style'))}ok(P.size===33,'33 件各有自己的圖');const a=WSZ(DIR+'assets/gear.webp');ok(a[0]/11===a[1]/3,`圖檔大小對得上（${a}）`);for(const id of g.SW.ring)if(!GEAR.ws.includes(id))errs.push('少一欄 '+id)}
  // 五、地圖上打完的小卡
  S.eqs=[];g.enterWorld('gear');g.closeDlg();{const k=DROP.mob;DROP.mob={item:1,gear:1};g.FB.card('S',{xp:9,pot:3,gem:2,left:1,drops:g.dropRoll({lv:20},['gear'],1)},'按左下角的「招式」答題，下一場打得更痛');DROP.mob=k}
  const c=$('.trip.fbr');ok(c.classList.contains('hasg')&&c.querySelector('.drop').classList.contains('gdrop')&&c.querySelector('.gpic')&&!/按左下角/.test(c.textContent),'小卡第一行就是裝備，每次都一樣的提示收起來');
@@ -2421,11 +2422,66 @@ await H.win();ok(!!$('#nx')&&!$('.b-fan'),'打完的結算不受影響');raw($('
 // 牌多
 for(const c of g.CARDDEF){if(S.deck.length>=8)break;S.cards[c.id]=S.cards[c.id]||{lv:1};if(!S.deck.includes(c.id))S.deck.push(c.id)}
 g.startTac([mob()],{});await H.wait(H.on);{const L=$$('.b-cd');ok(L.length===8&&$('.b-fan').classList.contains('more')&&$('.b-fan').classList.contains('mr'),'八張放不下，右邊有箭頭 '+L.length);raw(L[3]);const a=ang(L[7]);raw(L[4]);raw(L[5]);ok(ang(L[7])<a&&$('.b-fan').classList.contains('ml'),'往右選，整副牌跟著移過來')}H.flee();g.closeDlg();
+// 點空白處：打怪前只把抽出的那張放回去；整備招式就收起，強化好的留著；滑動和答題中不算
+{const tap=async(e,dx=0)=>{await H.sleep(330);e.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true,cancelable:true,clientX:100,clientY:100}));e.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,clientX:100+dx,clientY:100}))},kit=async()=>{await H.sleep(20);g.clearTimers();R.kit();return !!$('.b-fan')};
+ g.startTac([mob()],{});await H.wait(H.on);ok(!!foc(),'打怪前：有一張抽出來');await tap($('.b-hand .b-h'));ok(H.on()&&R.scr==='prep'&&!foc()&&!R.picks.length&&/點一張卡/.test(say()),'打怪前點空白：只把抽出的那張放回去，沒有逃跑也沒有開打');await tap($('#rbs'));ok(H.on()&&R.scr==='prep','再點畫面上方也不會離開');raw($$('.b-cd')[1]);ok(foc()===$$('.b-cd')[1],'放回去之後還能再選');H.flee();g.closeDlg();
+ const FB=g.FB;FB.off=0;R.opt().where='map';R.opt().use=null;g.enterWorld('gear');g.closeDlg();const P=()=>[g.F.x,g.F.y].join(),at=P();
+ ok(await kit(),'打開整備招式');await tap($('.b-hand .b-h'),60);ok(!!$('#rb'),'滑動不算點空白');raw(foc());await tap($('#rbsheet'));await tap($('#rbsheet #panel'));ok(!!$('#rb')&&!!g.B.q,'答題中點空白不會關掉');H.judge(true);raw($('#go'));ok(R.picks.length===1&&!!$('#rb'),'答完回到手牌');const a=R.picks[0];
+ await tap($('#rb'));let u=R.opt().use;ok(!$('#rb')&&!g.F.busy&&u&&u.left===3&&u.ids.length===5&&u.ids.filter(x=>x.up).map(x=>x.id).join()===a,'點空白一次就收起，強化好的留著');ok(P()===at,'收起的那一下主角沒有走動');
+ // 用過一場再強化別張：新的 3 場，舊的照剩下的場數
+ u.left=2;ok(await kit(),'再打開');const c=$$('.b-cd').find(b=>b.dataset.c!==a),b=c.dataset.c;if(foc()!==c)raw(c);raw(c);H.judge(true);raw($('#go'));raw($('#b-flee'));u=R.opt().use;ok(!$('#rb')&&u.left===3&&u.ids.filter(x=>x.up).length===2&&u.ids.find(x=>x.id===a).n===2&&!u.ids.find(x=>x.id===b).n,'收起按鈕也一樣：舊的還剩 2 場，新的 3 場');
+ ok(await kit(),'第三次打開');const s0=JSON.stringify(R.opt().use);await tap($('.b-info'));ok(!$('#rb')&&JSON.stringify(R.opt().use)===s0,'沒有答題就收起：原本帶的不變');
+ for(let i=0;i<2;i++){g.clearTimers();g.F.calm=0;g.startTac([mob()],{});await H.wait(()=>R.F);if(!i)ok(R.F.cards.filter(c=>c.boost).length===2,'兩張都強化著上場');R.F.L.forEach(e=>{e.hp=0});R.F.finish('win');for(let k=0;k<200&&R.F&&R.F.over!=='done';k++)R.tick(.05);await H.wait(()=>$('#nx')||!$('#rb'));if($('#nx')){raw($('#nx'));g.closeDlg()}}
+ u=R.opt().use;ok(u&&u.left===1&&u.ids.filter(x=>x.up).map(x=>x.id).join()===b,'打完兩場：舊的用完了，新的還剩 1 場');g.clearTimers();FB.off=1;R.opt().where='scene';R.opt().use=null;g.enterWorld('gear');g.closeDlg()}
 // 融合怪：先挑弱點才有手牌
 {const nb=g.SWP.gear.nb.find(z=>g.FUSE.mon[g.fuseKey('gear',z)]&&!g.swLocked(z));g.startTac([g.mkFuse('gear',nb,{x:17,y:20})],{});await H.wait(H.on);ok($('.b-hand').classList.contains('pre')&&$('#b-go').disabled,'先挑弱點，手牌先收著');raw($('[data-fx="0"]'));ok(!$('.b-hand').classList.contains('pre')&&/靈力 \d/.test(say()),'挑好弱點，手牌拿出來')}
 ok(!errs.length,'沒有錯誤 '+errs.slice(0,2));console.log(fails?fails+' FAILED / '+n:'all '+n+' passed');process.exit(fails?1:0)};
 
-const DEFAULT=['daily','poe','smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot','gearui','react','field','cardfx','review','fan'];
+// ===== herogear =====（hg）主角身上看得到穿的裝備：圖和位置表對得上、換上脫下馬上變、武器不會超出畫布、跑步拿劍不會跳、立繪和隊友。需要 canvas 套件
+SECTIONS['herogear']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/?world=gear&grade=5'});
+const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));const d=w.document,$=s=>d.querySelector(s);
+let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad++};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const use=[];{const P=w.HTMLCanvasElement.prototype,G=P.getContext;P.getContext=function(...q){const c=G.apply(this,q);if(c&&!c._sp){c._sp=1;const o=c.drawImage;c.drawImage=function(im,...a){if(w.__g&&im===w.__g.HG.im)use.push(w.__g.HG.R.findIndex(r=>r[0]===a[0]&&r[1]===a[1]&&r[2]===a[2]));return o.call(c,im,...a)}}return c}}
+ await sleep(300);const g=w.__g,S=g.S,HG=g.HG,H=DIR+'assets/hero/';g.closeDlg();const L=['A','B','C'],J=await hkOn(w,L.flatMap(a=>[1,2,3,4].map(b=>a+b)));
+ // 一、圖和位置表
+ ok(HG.R.length===414&&RCIN(HG.R,WSZ(H+'gear.webp')),'裝備貼圖 414 塊都切得到（12 套護甲 16 個方向兩層、15 把武器、15 個墜飾）');
+ ok(g.GEAR.ws.every(x=>HG.S.includes(x))&&HG.S.length===12,'十一界加基本裝備都有');
+ ok(!fs.existsSync(H+'portrait.webp')&&!/portrait\.webp/.test(fs.readFileSync(FILE,'utf8')),'舊的立繪拿掉了，改成現畫');
+ {const wrong=[];for(const k of L){const j=JSON.parse(fs.readFileSync(H+k+'.json','utf8')),h=j.hg;if(h.m.length!==384||h.r.length!==640||h.b.length!==55)wrong.push(k+' 張數');for(const t of 'mrb')h[t].forEach((p,i)=>{if(p.length!==17||!(p[0]>=0&&p[0]<16)||p.slice(1,11).some(v=>!Number.isFinite(v)))wrong.push(k+t+i)})}ok(!wrong.length,'三位的每一格都有裝備的位置 '+wrong.slice(0,4))}
+ // 二、畫的是身上那一件；換上、脫下下一格就變
+ const look=()=>{use.length=0;g.hkHero(1/60);return [...new Set(use)]},has=(l,s,k,lo)=>{const i=HG.S.indexOf(s);return k==='w'?l.includes(384+(s?i:12+lo)):k==='c'?l.includes(399+(s?i:12+lo)):l.some(v=>v>=0&&v<384&&Math.floor(v/32)===i)};
+ S.hand='L';g.show('map');g.closeDlg();g.F.mons=[];g.F.calm=1e18;
+ for(const [n,k] of L.entries()){S.look=k;const miss=[];for(const s of HG.S){S.eq={w:{id:'1',s:'w',w:s,lv:1,q:0},a:{id:'2',s:'a',w:s,lv:1,q:0},c:{id:'3',s:'c',w:s,lv:1,q:0}};const l=look();for(const p of 'wac')if(!has(l,s,p))miss.push(s+p)}
+  S.eqs=[];for(const p of 'wac')g.gearTake(p);const l=look();ok(!miss.length&&has(l,'','w',n)&&!l.some(v=>v>=0&&v<384),k+'：十二套換上馬上看得到，全部脫下就是原本的武器和衣服 '+miss)}
+ S.look='A';S.eqs=[{id:'q1',s:'w',w:'tide',lv:3,q:1}];S.eq={};g.gearWear('q1');ok(has(look(),'tide','w'),'按「換上」之後下一格就拿著新的');
+ // 三、劍尖不會被切到：貼圖在格子裡是完整的；三位 × 十二套和原本的武器 × 每一格，地圖的畫布、殘影的暫存圖、立繪的框都裝得下
+ {const src=JSON.parse(JSON.stringify(HG.R.slice(384,399)));ok(src.every(r=>r[2]>8&&r[3]>100),'十五把武器的貼圖都有整把');
+  const cut=[],R=136;let n=0,near=[1e9,1e9,1e9,1e9];const fits=(b,l,tag)=>{n++;const m=[b[0]-l[0],b[1]-l[1],l[2]-b[2],l[3]-b[3]];if(m.some(v=>v<1))cut.push(tag);return m};
+  for(const k of L){for(const gr of [1,2,3,4]){const j=J(k+gr);for(const c in j.clips)j.clips[c].r.forEach((row,y)=>row.forEach((r,f)=>{for(let i=0;i<15;i++){const m=fits(g.hgWb(r,{w:i}).map(v=>v*j.k),[-R*1.45,-R*2.3*.82,R*1.45,R*2.3*.18],k+gr+c+y+'-'+f+'-'+i);near=near.map((v,q)=>Math.min(v,m[q]))}}))}
+   const j=J(k+'2');for(const r of [...new Set([...Object.values(j.clips).flatMap(c=>c.r.flat()),...Object.values(j.battle).flat()])]){const P=Math.round(170*r.q);for(let i=0;i<15;i++)fits(g.hgWb(r,{w:i}),[-r[4]-P,-r[5]-P,r[2]-r[4]+P,r[3]-r[5]+P*.4],k+'殘影'+i)}
+   for(const [W,H2] of [[110,270],[150,270],[230,270],[230,390]])for(let i=0;i<15;i++){const t=g.hgDollAt(W,H2,j.battle.idle_R[0],{w:i}),b=g.hgWb(t.r,{w:i});fits([b[0]*t.s+t.x,b[1]*t.s+t.y,b[2]*t.s+t.x,b[3]*t.s+t.y],[0,0,W,H2],k+'立繪'+W+'-'+i)}}
+  ok(!cut.length,'武器離邊框都有空（看了 '+n+' 個，地圖最近的離邊 '+near.map(Math.round)+'）'+cut.slice(0,4));
+  const h=L.map(k=>{return Math.min(...[...Array(15).keys()].map(w=>g.hgDollAt(150,270,J(k+'2').battle.idle_R[0],{w}).s*342/300))});ok(h.every(v=>v>.72&&v<=.81),'裝備頁三位差不多大，十二套裡最小的佔框高 '+h.map(v=>Math.round(v*100)+'%'))}
+ // 四、跑步：劍收在身側，一格一格接得上，左右一樣
+ {const ang=(a,b)=>Math.abs((b-a+540)%360-180),bad1=[];let big=0;for(const k of L){const j=J(k+'2');for(let y=0;y<16;y++){const R=j.clips.run.r[y];R.forEach((r,i)=>{const q=R[(i+1)%16];big=Math.max(big,ang(r.p[2],q.p[2]));if(r.p[1]!==q.p[1])bad1.push(k+y)});if([2,3,4,5,6,10,11,12,13,14].includes(y)&&!R[0].p[1])bad1.push(k+y+'後')}
+   for(const y of [2,3,4,5,6]){const a=j.clips.run.r[y][0].p[2],b=j.clips.run.r[16-y][0].p[2];if(ang(180-a,b)>20)bad1.push(k+y+'左右')}}ok(big<16&&!bad1.length,'跑步的劍每格最多轉 '+Math.round(big)+' 度，往左往右拿法一樣 '+bad1.slice(0,4))}
+ // 五、戰鬥：殘影先疊好再淡、招式的光從武器尖端出去、隊友拿自己的
+ {const c=d.createElement('canvas').getContext('2d'),j=J('A2'),im=g.HKD.A2.im.b;use.length=0;c.globalAlpha=.3;for(const r of j.battle.melee_R)g.hgPut(c,im,r,g.hgMine());ok(HG.C.length<=4&&use.length>0,'殘影只留 4 張暫存');
+  const t=j.battle.melee_R.map(r=>g.hgTip(r,j.bk));ok(t.every(p=>p.every(Number.isFinite))&&Math.max(...t.map(p=>p[0]))>40,'出手時尖端在前面');const o=g.hgOn('B');ok(o.w===13&&o.a===-1&&o.c===13,'隊友沒有裝備，用自己原本的武器和墜飾')}
+ // 六、裝備頁的立繪、選單的小圖
+ S.eq={w:{id:'1',s:'w',w:'sun',lv:1,q:0},a:{id:'2',s:'a',w:'rune',lv:1,q:0}};use.length=0;g.show('gear');ok(!!$('.gxh canvas.gxc')&&has(use,'sun','w')&&has(use,'rune','a')&&use.includes(399+12),'裝備頁的立繪穿著同一套');
+ use.length=0;S.eqs=[{id:'z',s:'a',w:'law',lv:9,q:3}];g.gearView();$('[data-wear="z"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok(has(use,'law','a'),'在裝備頁按「換上」，立繪馬上變');
+ {const a=g.hgStill('f');delete S.eq.w;const b=g.hgStill('f');ok(/^data:image/.test(a)&&/^data:image/.test(b)&&a!==b,'選單的小圖也跟著換')}
+ {const h=fs.readFileSync(FILE,'utf8');ok(/\.gxh canvas\{[^}]*top:30px/.test(h)&&/\.gxh b\{[^}]*height:30px/.test(h),'稱號在立繪上面自己一行，武器碰不到字')}
+ S.hand='R';g.show('map');g.closeDlg();ok(look().length>1,'慣用右手也畫得出來');
+ ok(!errs.length,'沒有錯誤 '+errs.slice(0,2));console.log(bad?bad+' FAILED / '+n0:'all '+n0+' passed');process.exit(bad?1:0);
+})().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['herogear','daily','poe','smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot','gearui','react','field','cardfx','review','fan'];
 const sec=process.argv[2]||'all';
 // 全部跑：同時跑幾段（電腦核心數減一，最多 6），約 5 到 8 分鐘
 if(sec==='all'){const {spawn}=require('child_process'),L=DEFAULT.slice(),N=Math.max(1,Math.min(6,require('os').cpus().length-1));let bad=0,on=0;
