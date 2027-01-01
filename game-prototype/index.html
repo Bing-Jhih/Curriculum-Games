@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裂界聯軍 原型</title>
-<meta name="claude:search" content="《裂界聯軍》可玩原型：依台灣 108 課綱分級的原創 MMO 答題 RPG，十二張斜角 2.5D 地圖連成一片大世界，走過去就是下一界，遠的用傳送陣，野外的怪看得到，走近就在地圖上原地開打，走遠就離開（也可以在設定切回原來的戰場）。戰鬥看節奏：隨時可以選三張卡牌，一張一題，答對那一招變強；開打後跟著音樂走位、抓時機出手和格擋，每一界有自己的曲子和節奏，必中招和爆擊時刻答一題短題。卡牌可以組牌組、三選一收集、答題強化；另有拜師流派招式、委託、組隊、世界頭目、交易所和排行榜。">
+<meta name="claude:search" content="《裂界聯軍》可玩原型：依台灣 108 課綱分級的原創 MMO 答題 RPG，十二張斜角 2.5D 地圖連成一片大世界，走過去就是下一界，遠的用傳送陣，野外的怪看得到，走近就在地圖上原地開打，走遠就離開（也可以在設定切回原來的戰場）。戰鬥看節奏：隨時可以選五張卡牌，一張一題，答對那一招變強；開打後跟著音樂走位、抓時機出手和格擋，每一界有自己的曲子和節奏，必中招和爆擊時刻答一題短題。卡牌可以組牌組、三選一收集、答題強化；另有拜師流派招式、委託、組隊、世界頭目、交易所和排行榜。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <style>
@@ -1043,8 +1043,111 @@ input,select,textarea{color-scheme:dark}
 .trip.fbr{bottom:calc(104px + env(safe-area-inset-bottom));max-width:min(420px,calc(100% - 24px))}.trip.fbr .b-rk{margin-left:6px;padding:0 9px;border:2px solid #0f0b08;border-radius:7px;background:linear-gradient(#efc874,#a9782d);color:#1b1208;font-size:15px}.trip.fbr .drops{width:100%;margin:4px 0}.trip.fbr .btn2{min-height:40px;border:0}
 @media(orientation:landscape) and (max-height:559px){#rb.fld.fight #rbh{max-width:380px}#rb.fld .b-hc{min-height:50px}#rb.fld.prep #rbp,#rb.fld.result #rbp{max-height:82%;padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}#rb.fld #rbpad{margin:var(--pm)}#rb.fld #rbpt b{font-size:18px}#rb.fld #rbq{height:62vh}.kbtn{min-height:52px}.trip.fbr{bottom:16px}}
 @media(min-width:700px) and (min-height:560px){#rb.fld.prep #rbp,#rb.fld.result #rbp{padding-inline:calc(50% - 320px)}}
+/* 裝備頁、地圖上的入口、撿到裝備（01-01j）：33 件的圖在 assets/gear.webp（11 欄＝十一界、3 列＝武器護甲墜飾），立繪在 assets/hero/portrait.webp（三位） */
+.gpic{display:block;width:100%;height:100%;background:url(assets/gear.webp) calc(var(--gx)*10%) calc(var(--gy)*50%)/1100% 300% no-repeat}
+.gic>.gpic{flex:0 0 100%}.gic.lg{flex-basis:62px;width:62px;height:62px}.gic.lg img{width:52px;height:52px}
+.gic.q1{border-style:double;border-width:4px}.gic.q2{border-style:ridge;border-width:4px}.gic.q3{border-style:ridge;border-width:5px}
+.gd{display:block;font-style:normal;font-weight:700;font-size:14px;line-height:1.35;color:#cfc3a8}.gd.up{color:#9ddc7e}.gd.down{color:#e6a08c}
+.gv{display:block;font-size:14px;line-height:1.35;color:#ece2cc}.gv b{color:#fff0c8}
+.gtag{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:16px;line-height:1.3;color:#f6ead0}
+/* 地圖上的入口：在「選單」下面，戰鬥時跟小地圖一起收起來 */
+.gbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;padding:0 8px 0 3px;background:linear-gradient(#453a30,#28211b);color:#f3e7cb}.gbtn .gmi{width:30px;height:30px;flex:0 0 30px}.gbtn .gmi img{width:100%;height:100%;object-fit:contain}
+.gbtn .gdot{position:absolute;right:-5px;top:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;border:2px solid #0f0b08;background:#b3321f;color:#fff;font-size:13px;line-height:18px;text-align:center}.gbtn.hot{box-shadow:inset 0 0 0 1px #0f0b08,inset 0 0 0 3px #f3c65a,0 3px 0 #1c1209}
+.gbtn.got{animation:gbump .45s .75s}@keyframes gbump{40%{transform:scale(1.18)}}
+.gfly{position:absolute;z-index:5200;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;animation:gfly .85s cubic-bezier(.5,0,.7,1) forwards}@keyframes gfly{0%{transform:scale(.3);opacity:0}25%{transform:translateY(-26px) scale(1.15);opacity:1}45%{transform:translateY(-26px) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.45);opacity:.9}}
+.calm .gbtn.got{animation:none}
+/* 選單上的小紅點 */
+.mgrid .gdot{margin-left:auto;min-width:24px;padding:0 6px;border-radius:12px;background:#b3321f;color:#fff;font-size:14px;line-height:24px;text-align:center}
+/* 裝備頁 */
+.gxw{display:flex;gap:10px;align-items:stretch}.gxh{flex:0 0 34%;max-width:190px;min-height:236px;border:2px solid #4b3d2e;border-radius:10px;background:linear-gradient(#5b5044,#37302a 72%,#211c18);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.gxh{position:relative}.gxh b{position:absolute;left:0;right:0;top:0;padding:6px 4px;font-size:14px;line-height:1.3;text-align:center;color:#f6ead0;overflow-wrap:anywhere;text-shadow:0 1px 2px #120d09}
+.gxh i{display:block;flex:0 0 100%;aspect-ratio:300/372;background:url(assets/hero/portrait.webp) calc(var(--gx)*50%) 100%/300% 100% no-repeat;transform:scale(1.5);transform-origin:50% 100%}
+.gxs{flex:1;min-width:0;display:grid;gap:8px}.gxr{display:flex;align-items:center;gap:8px;min-width:0;padding:6px;border:1px solid #4b3d2e;border-radius:10px;background:rgba(12,9,7,.5)}.gxr .grow{flex:1;min-width:0}.gxr small{display:block;font-size:13px;line-height:1.35;color:#cfc3a8}.gxr .gtag{font-size:15px}.gxr .btn2{flex:0 0 auto;min-height:44px;min-width:48px;padding:0 6px;font-size:13px}
+.gxr.hit{animation:gxhit .9s}@keyframes gxhit{20%{background:#5a3f1c}}.calm .gxr.hit{animation:none;background:#4a351a}
+.gxt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.gxt div{padding:6px 2px;border:1px solid #4b3d2e;border-radius:8px;background:rgba(12,9,7,.5);text-align:center}.gxt b{display:block;font-size:19px;line-height:1.25;color:#f6e3b4}.gxt span{font-size:13px;color:#cfc3a8}
+.gxf{display:flex;align-items:center;gap:10px;margin-top:10px}.gxf p{flex:1;margin:0}
+.gxl .seg{margin:0 0 4px}.gxl .seg button{min-height:44px;padding:4px 10px}.gxl .gp{align-items:center}.gxl .gbt{flex-basis:72px}.gxl .gbt .btn2{min-height:44px;padding:0 6px}
+.gxm{display:flex;align-items:center;gap:8px}.gxm .gic{flex:0 0 44px}.gxm .btn2{margin-left:auto}
+@media(max-width:374px){.gxh{flex-basis:30%}.gxr{gap:6px;padding:5px}.gxr .gic{flex-basis:38px;width:38px;height:38px}.gxw{gap:7px}}
+@media(min-width:1000px){.gxh i{transform:scale(1.02)}}
+@media(min-width:640px){.gxg{display:grid;grid-template-columns:minmax(330px,5fr) minmax(0,6fr);gap:10px;align-items:start}}
+/* 撿到裝備：結算最上面、地圖小卡的第一行 */
+.drops .gdrop{align-items:center}.drops .gdrop .btn2{min-height:48px;min-width:72px}.drops .gfirst{margin:2px 0 4px;font-size:14px;line-height:1.45;color:#ffe3a0}
+.b-res>.drops{margin:10px 0 0}
+.trip.fbr .x{position:absolute;right:4px;top:4px;width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:#e9dcbf;font-size:22px;line-height:1}.trip.fbr.hasg{width:min(420px,calc(100% - 24px));gap:3px}.trip.fbr.hasg{padding:8px 12px;justify-items:stretch}.trip.fbr.hasg>b{padding-right:36px;text-align:left}.trip.fbr.hasg>b span{font-weight:700;font-size:13px}.trip.fbr.hasg .drops{padding:2px 8px;margin:2px 0}.trip.fbr.hasg .gdrop{padding:5px 0}.trip.fbr.hasg .drop:not(.gdrop){padding:2px 0}.trip.fbr.hasg .drop:not(.gdrop) .gic{flex-basis:24px;width:24px;height:24px;border-width:2px}.trip.fbr.hasg .drop:not(.gdrop) .gic img{width:20px;height:20px}.trip.fbr.hasg .drop:not(.gdrop) b{font-size:14px}.trip.fbr.hasg .drop:not(.gdrop) small{display:none}
+@media(orientation:landscape) and (max-height:559px){.trip.fbr.hasg{bottom:10px;max-width:400px;max-height:calc(100% - 20px);overflow:auto}.mm .mmap{height:64px}}
 @media(max-width:340px){#rb.fld .b-qx{gap:6px;padding:8px 10px}#rb.fld .b-qx.long p{font-size:15px;line-height:1.3}}
 /* ===== fb 結束 ===== */
+/* ===== 帶五張卡：放招按鈕一排五顆（手機直式：圖在上、名字在下；寬的畫面：圖在左） ===== */
+#rbh{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
+.b-hc{padding:4px 2px}.b-hc img{width:30px;height:30px}.b-hc b{font-size:14px;line-height:1.15;text-wrap:balance}.b-hc small{font-size:12.5px;line-height:1.25;white-space:nowrap}
+#rb.fld.fight #rbh{max-width:640px}#rb.fld .b-hc b{white-space:normal;line-height:1.15}#rb.fld .b-hc small{font-size:12.5px}
+@media(max-width:559px){#rb.fld .b-hc{min-height:80px;padding:4px 2px 3px}#rb.fld .b-hc img{position:relative;left:auto;top:auto;margin:0;width:26px;height:26px}#rb.fld .b-hc b{font-size:min(14px,3.9vw);font-size:min(14px,3.75cqi)}#rb.fight #rbp{padding-inline:8px}}
+@media(max-width:379px){#rbh{gap:5px}.b-hc small,#rb.fld .b-hc small{font-size:12px}}
+@media(orientation:landscape) and (max-height:559px){#rb.fld.fight #rbh{max-width:600px}#rb:not(.fld) .b-hc{min-height:78px}}
+.b-big small{display:block;font-size:13px;font-weight:700;line-height:1.3;opacity:.92}
+/* ===== 扇形手牌 ===== */
+#rb.prep #rbp{display:flex;flex-direction:column;overflow:hidden;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+#rb.prep:not(.fld){grid-template-rows:27% minmax(0,1fr)}
+#rb.prep #rbp>*{width:100%;max-width:none;margin:0}
+.b-info{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 14px 4px;touch-action:pan-y}.b-info>*{max-width:640px;margin-inline:auto}
+.b-hand{flex:none;isolation:isolate;margin-top:auto!important;display:flex;flex-direction:column}
+#rb .b-hand .b-h{margin:4px 14px 0;text-align:center;font-size:15px;color:#f3dfb0;text-shadow:0 1px 2px #000,0 0 5px #000}#rb .b-hand .b-h small{color:#d9ccae}
+.b-hand .b-acts{position:relative;bottom:auto;margin:0 auto;padding:6px 14px;width:100%;max-width:668px;background:none;z-index:61}
+/* 浮在畫面上的說明：沒有底，靠粗字和深色描邊，亮的、暗的地圖上都看得清楚 */
+.b-hand.pre>:not(.b-acts){display:none}
+.b-say{--o:#120b06;pointer-events:none;text-align:center;line-height:1.22;padding:2px 12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:128px;color:#fff6df;font-weight:900;text-shadow:2px 0 var(--o),-2px 0 var(--o),0 2px var(--o),0 -2px var(--o),1.5px 1.5px var(--o),-1.5px 1.5px var(--o),1.5px -1.5px var(--o),-1.5px -1.5px var(--o),0 3px 7px #000,0 0 14px rgba(0,0,0,.9)}
+.b-say b{font-size:29px;letter-spacing:1px;color:#fff6df}.b-say em{font-style:normal;font-size:21px;color:#ffd665}.b-say i{font-style:normal;font-size:17px;color:#b9f08c}.b-say i.up{color:#ffb56b}
+.b-say small{font-size:14.5px;font-weight:700;color:#f3ead4}.b-say small.do{color:#a9dcff}
+.b-say.in>*{animation:b-say .24s cubic-bezier(.2,1.3,.4,1) backwards}.b-say.in>:nth-child(2){animation-delay:.04s}.b-say.in>:nth-child(n+3){animation-delay:.08s}@keyframes b-say{from{opacity:0;transform:translateY(16px) scale(.9)}}
+/* 手牌：每張繞著下面很遠的一點轉 */
+.b-cards.b-fan{--w:98px;--h:146px;--up:30px;display:block;position:relative;height:calc(var(--h) + var(--up) + 24px);margin:0;touch-action:none;outline:0}
+.b-fan .b-cd{position:absolute;left:calc(50% - var(--w)/2);top:calc(var(--up) + 8px);width:var(--w);height:var(--h);padding:6px 5px 6px;justify-content:flex-start;border-width:2px;border-radius:11px;box-shadow:0 0 0 1px #0f0b08,-3px 3px 9px rgba(0,0,0,.65);transform-origin:50% calc(var(--r,620px) + var(--h)/2);transform:rotate(var(--a,0deg));transition:transform .2s cubic-bezier(.2,1.2,.4,1),box-shadow .2s;touch-action:none}
+.b-fan.now .b-cd{transition:none}
+.b-fan .b-cd b{font-size:15px;line-height:1.15;text-wrap:balance}.b-fan .b-cd small{font-size:12px}.b-fan .b-cd em{font-size:12.5px;line-height:1.25;margin-top:3px;text-wrap:balance}.b-fan .b-un{display:none}.b-fan .b-cd small{white-space:nowrap}
+.b-fan .b-cd:not(.foc){filter:brightness(.8)}
+.b-fan .b-cd.foc{border-color:#ffe2a0;box-shadow:0 0 0 2px #0f0b08,0 0 0 4px #d9a94c,0 12px 20px rgba(0,0,0,.75);transform:rotate(var(--a,0deg)) translateY(calc(var(--r,620px)*.1 - var(--up))) scale(1.1)}
+.b-fan .b-cd u{top:auto;bottom:-7px;right:50%;transform:translateX(50%);white-space:nowrap;font-size:12.5px;padding:4px 8px}
+.b-fan .b-cd.lf u{right:auto;left:4px;transform:none}.b-fan .b-cd.rt u{right:4px;transform:none}
+.b-fan.ml::before,.b-fan.mr::after{content:'‹';position:absolute;z-index:62;left:4px;top:calc(var(--up) + var(--h)*.3);font-size:38px;line-height:1;font-weight:900;color:#ffe2a0;text-shadow:0 0 4px #000,0 2px 3px #000;pointer-events:none}.b-fan.mr::after{content:'›';left:auto;right:4px}
+.b-cd.b-fly{position:absolute;z-index:30;margin:0;padding:6px 5px;border-width:2px;pointer-events:none;animation:b-fly .44s cubic-bezier(.3,.1,.3,1) forwards}.b-fly b{font-size:15px}.b-fly em{font-size:12.5px}.b-fly .b-un,.b-fly u{display:none}
+@keyframes b-fly{30%{opacity:1}to{opacity:0;transform:translateY(-46vh) scale(1.5)}}
+/* 在地圖上選：不要底板，直接浮在地圖上 */
+#rb.fld.prep #rbp{max-height:78%;border:0;border-radius:0;box-shadow:none;background:linear-gradient(rgba(8,6,4,0),rgba(8,6,4,.62) 60px,rgba(8,6,4,.78));padding-top:22px;padding-inline:0}
+#rb.fld.prep .b-ph h2,#rb.fld.prep .b-ph p{text-shadow:0 1px 2px #000,0 0 6px #000}
+#rb.calm .b-fan .b-cd,#rb.calm .b-say.in>*{transition:none;animation:none}
+@media(max-width:379px){.b-cards.b-fan{--w:91px;--h:140px}}
+@media(max-height:700px) and (orientation:portrait){.b-cards.b-fan{--w:82px;--h:116px;--up:22px;height:calc(var(--h) + var(--up) + 21px)}.b-fan .b-ci{height:28px}.b-fan .b-ci img{max-height:28px}.b-fan .b-cd{padding:4px 3px}.b-fan .b-cd b{font-size:14px}.b-fan .b-cd small{letter-spacing:-.3px}.b-fan .b-cd em{margin-top:1px}.b-say{min-height:104px}.b-say b{font-size:24px}.b-say em{font-size:18px}.b-say i{font-size:15px}.b-say small{font-size:13px}#rb.prep .b-big{min-height:48px}#rb.fld.prep #rbp{max-height:90%}}
+@media(min-width:700px) and (min-height:560px){.b-cards.b-fan{--w:118px;--h:170px;--up:38px}.b-fan .b-cd b{font-size:17px}.b-fan .b-cd small,.b-fan .b-cd em{font-size:14px}.b-say{min-height:146px}.b-say b{font-size:36px}.b-say em{font-size:25px}.b-say i{font-size:20px}.b-say small{font-size:16px}#rb.prep #rbp,#rb.fld.prep #rbp{padding-inline:0}}
+@media(orientation:landscape) and (max-height:559px){#rb.prep:not(.fld){grid-template-rows:minmax(0,1fr);grid-template-columns:30% 70%}#rb.prep #rbp,#rb.fld.prep #rbp{flex-direction:row;align-items:flex-end;padding:6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);max-height:100%}#rb.fld.prep #rbp{background:linear-gradient(rgba(8,6,4,.2),rgba(8,6,4,.7))}#rb.prep #rbp>.b-info{flex:0 0 36%;width:36%;max-height:100%}#rb.fld.prep #rbp>.b-info{max-height:calc(100% - 52px)}#rb.prep #rbp>.b-hand{flex:1;width:auto;min-width:0}.b-cards.b-fan{--w:84px;--h:116px;--up:20px;height:calc(var(--h) + var(--up) + 20px)}.b-fan .b-ci{height:28px}.b-fan .b-ci img{max-height:28px}.b-fan .b-cd b{font-size:14px}.b-say{min-height:98px}.b-say b{font-size:23px}.b-say em{font-size:18px}.b-say i{font-size:15px}.b-say small{font-size:13px}#rb.prep .b-big{min-height:46px;font-size:18px}#rb .b-hand .b-h{font-size:14px;margin-top:0}}
+/* 戰鬥中的五顆：淺淺的扇形，按下的那張抬起來。歪的角度小，按得到的範圍不變 */
+#rb.fight .b-hc{--f:0;rotate:calc(var(--f)*2.2deg);translate:0 var(--y,0px);transform-origin:50% 160%;transition:translate .14s,rotate .14s,scale .14s}
+#rb.fight #rbh,#rb.fld.fight #rbh{overflow:visible;padding:13px 3px 7px;gap:4px}
+#rb.fight .b-hc.q{z-index:3;rotate:0deg;translate:0 -7px;scale:1.05;box-shadow:0 0 0 3px #d9a94c,0 8px 16px rgba(0,0,0,.7)}
+#rb.calm .b-hc{transition:none}
+#rbsay{position:absolute;left:0;right:0;top:calc(84px + env(safe-area-inset-top));min-height:0;z-index:6;opacity:0}
+#rbsay.in{animation:b-cast 2s ease-out forwards}#rbsay.in>*{animation:none}@keyframes b-cast{0%{opacity:0;transform:translateY(18px) scale(.86)}9%{opacity:1;transform:none}78%{opacity:1}to{opacity:0}}
+#rb.calm #rbsay.in{animation-name:b-castc}@keyframes b-castc{0%,80%{opacity:1}to{opacity:0}}
+#rb:not(.fight) #rbsay,#rb:has(#rbq:not([hidden])) #rbsay{display:none}
+@media(orientation:landscape) and (max-height:559px){#rbsay{left:auto;right:calc(12px + env(safe-area-inset-right));top:52px;padding:0;align-items:flex-end;text-align:right}}
+/* ===== rv：戰後復盤 ===== */
+.rvs{flex:none;display:flex;gap:12px;align-items:flex-end;padding:10px 14px 0;background:#211b16 var(--sk-hide);background-size:256px;border-bottom:3px solid #94743f;color:#ece2cc}
+.rvs>img{flex:none;height:112px;width:auto;max-width:96px;object-fit:contain;object-position:50% 100%;align-self:flex-end}.rvs>div{flex:1;min-width:0;padding-bottom:12px}
+.rvs p{margin:0;font-size:16px;line-height:1.5}.rvs.sm{padding-top:6px}.rvs.sm>img{height:84px;max-width:70px}.rvs.sm>div{padding-bottom:6px}.rvs.sm p{font-size:14.5px;line-height:1.4}.rvs b{color:#ffdf9a}
+.rvs p .fr i{color:inherit}.rvb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.rvb small{font-size:13px;color:#cdbfa3}.rvb button{min-height:44px;padding:0 12px;border:2px solid #7d6545;border-radius:10px;background:linear-gradient(#453a30,#28211b);color:#f3e7cb;font-size:14px;font-weight:700}
+.rvq .fb.no{background:#f1e0b4;border-color:#a2702c}.rvq .fb.no h3{color:#6b3f0a}
+#app:has(.panel.rvq.done) #rvk{visibility:hidden}
+.rvd{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:130px}.rvd i,.rvi summary i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#7b6e5b}.rvd .ok,.rvi .ok{background:#3f7a34}.rvd .no,.rvi .no{background:#a2540c}.rvi .fx{background:#2c5f98}
+.rvd .ok::before,.rvi .ok::before,.rvi .fx::before{content:'✓'}.rvd .no::before,.rvi .no::before{content:'△'}.rvd .sk::before,.rvi .sk::before{content:'–'}
+.rvc{flex:none;font-style:normal;font-weight:800;font-size:13px;line-height:1;padding:6px 9px;border-radius:8px;color:#fff}.rvc.c2{background:#3f7a34}.rvc.c1{background:#2c5f98}.rvc.c0{background:#a2540c}
+.rvv h3 small{font-size:13px;font-weight:500;margin-left:8px;opacity:.8}.rvv .big{margin:4px 0 12px}
+.rvi{border-top:1px solid rgba(148,116,63,.4)}.rvi:first-of-type{border-top:0}.rvi summary{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;font-size:14.5px;line-height:1.4;list-style:none}.rvi summary::-webkit-details-marker{display:none}.rvi summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvi[open] summary span{white-space:normal;visibility:hidden;height:1.4em}
+.rvi>div{padding:0 0 12px 27px;font-size:15px;line-height:1.55}.rvi>div p{margin:6px 0 0}.rvt{font-weight:700}
+.rvg{margin:0}
+.ac.npc.rvn::after{content:'復盤';position:absolute;left:0;bottom:calc(var(--t)*(var(--ah,1) + .34));transform:translateX(-50%);padding:1px 8px;border-radius:7px;border:2px solid #0f0b08;background:#b8321e;color:#fff6df;font-size:13px;font-weight:900;line-height:1.5;white-space:nowrap;z-index:3}
+@media(orientation:landscape) and (max-height:559px){.rvs>img,.rvs.sm>img{height:64px}.rvs p{font-size:14px}}
+@media(min-width:700px){.rvs{padding-inline:calc(50% - 320px)}}
+/* ===== rv 結束 ===== */
 
 /* 寫實圖不要用像素放大 */
 img,.ob,.wblk,.wblk image,.tl i,.mgrid img,.cface,.kcard img,.hk3 img,.dexg figure img,.b-ci img,.b-hc img,.b-qb img,.to img,.ac img,.ac.mw .mwc,.pzart svg,.pzart img,.pzart .pzbox img,.pts,.ptlc{image-rendering:auto!important}
@@ -1316,7 +1419,7 @@ const FORGE={on:1,lvMax:10,atk:.04,hp:5,mp:2,floor:.1,perfect:.01,
  slots:{w:{n:'越界者之劍',k:'熔煉配比',op:'mix',mat:'gear',ic:'g_w',fx:'攻擊'},a:{n:'裂界護甲',k:'淬火溫度',op:'temp',mat:'gear',ic:'g_a',fx:'血量上限'},c:{n:'界紋墜飾',k:'刻印符文',op:'rune',mat:'tide',ic:'g_c',fx:'靈力上限'}}};
 // 打倒怪物的掉落（12-29b）：item、gear 是掉道具和掉裝備的機率；四種怪分開。收服的怪不掉東西
 // use 道具各佔多少；q 裝備品質（普通、良好、精良、極品）各佔多少，看這一場答對的比例：全對、一半以上、不到一半；min 是最低品質
-const DROP={on:1,mob:{item:.4,gear:.25},fuse:{item:.7,gear:.5},elite:{item:1,gear:1,min:1},boss:{item:1,gear:1,min:1},
+const DROP={on:1,mob:{item:.4,gear:.45},fuse:{item:.7,gear:.7},elite:{item:1,gear:1,min:1},boss:{item:1,gear:1,min:1},
  use:{potion:50,ether:35,seal:15},q:{all:[40,35,18,7],half:[60,28,10,2],low:[80,18,2,0]}};
 // 裝備：三個部位各穿一件，等級跟著打倒的怪。base＋每級 k，再乘品質加成；鍛造的強化屬於部位，換裝備不會不見
 // 背包最多放 max 件，滿了新撿到的會直接拆成素材；拆一件拿到（品質＋1）個那一界的素材
@@ -1343,14 +1446,20 @@ const DRIVE={
  help:{pts:5}                                           // 同伴求援：答對一題幫到同伴，得到 5 點援助點
 };
 // 裂紋卡（12-20b）：每張卡綁一個課綱單元，開打前答對那個單元的題目就會變強；每張卡標一項八大驅動力
-// 戰鬥：開打前和流派招式一起選三張帶進場（換成戰鬥用的數字在 RB 的 kCard）
-// 取得：起始 start 四張；每升一級、每天第一場勝利各一次「三選一」；打贏 drop 機率掉一張；重複的卡變卡塵 dupDust
+// 戰鬥：和流派招式一起選 take 張帶進場（換成戰鬥用的數字在 RB 的 kCard）
+// 取得：起始 start 五張；每升一級、每天第一場勝利各一次「三選一」；打贏 drop 機率掉一張；重複的卡變卡塵 dupDust
 //       稀有卡只從固定地方來：src boss 守關頭目、surge 裂隙潮的精英（機率 rift）、chest 謎匣。沒有付費抽卡
 // 強化：卡塵 up.dust[目前等級] ＋ 答對 up.q 題那張卡的單元（答錯不扣卡塵、進度留著）；每級效果 +lvStep
 // 牌組：最多 deck 張、最少 deckMin 張；同一界的卡放滿 reso 張，開場靈力 +1（共鳴）
 // 褪色：卡綁的單元出現裂痕（太久沒練）就褪色，效果不變；用它答對一題就恢復，多拿 fadeDust 卡塵
-const CARD={deck:8,deckMin:4,lvMax:5,lvStep:.2,up:{dust:[0,10,20,35,55],q:2},dupDust:8,winDust:2,eliteDust:10,fadeDust:3,drop:.25,rift:.5,reso:4,
- start:['g_tick','g_grid','t_echo','t_tea']};
+const CARD={take:5,base:3,deck:8,deckMin:5,lvMax:5,lvStep:.2,up:{dust:[0,10,20,35,55],q:2},dupDust:8,winDust:2,eliteDust:10,fadeDust:3,drop:.25,rift:.5,reso:4,
+ start:['g_tick','g_grid','t_echo','t_tea','g_orbit']};
+// 帶幾張卡上場：take；答對比例（掉落品質、精英的裂晶）拿 base 題當底，多答的只加分、不會拉低
+// 戰後復盤：打過的題目存起來，回交界城找公會接待（或自己的師父）復盤，復盤完才給謝禮。答錯不扣東西
+// keep、size 最多存幾題、幾個字；bats 最多記幾場；full 打滿幾場謝禮最完整、max 最多算到幾場；again 一次最多再試幾題
+// give（每一場）：xp 經驗＝固定＋每級、gem 界晶＝固定＋每場、dust 卡塵、mat 那一界的素材；fix 每補回一題多的經驗
+// 滿 full 場多一次三選一、一件良好以上的裝備；滿 max 場裝備兩件。沒滿 full 場照融合怪的機率掉
+const REVIEW={keep:36,size:60000,bats:12,full:3,max:6,again:8,give:{xp:[18,2],fix:5,gem:[2,2],dust:4,mat:1}};
 const DRIVES=['','使命','成就','創造','所有權','社群','稀缺','好奇','損失'];
 // t：hit 傷害（v 倍率、combo 連段加成、hits 連打、bonus 多打一下的機率、splash 打到兩隻、brk 對區域精英更痛）
 //    shield 護盾、heal 回血（team 隊友也回、refund 退靈力）、boost 下一招倍率、tempo 讓怪物停一下、rally 隊友支援、core 全體傷害＋修界核、ward 護盾＋擋下一次、mystery 隨機。c 是強度，換成靈力 3／5／7
@@ -1973,26 +2082,68 @@ const hpMax=()=>60+(S.lv-1)*8+(((S.attr||{}).con||10)-10)*6+gearLv('a')*FORGE.hp
 // 掉落的裝備：S.eq 身上三個部位、S.eqs 背包裡的；一件是 {id,s 部位,w 哪一界,lv,q 品質}
 const gearOn=k=>S.eq&&S.eq[k]||null;
 const gearVal=g=>{const o=g&&GEAR.slots[g.s];return o?Math.round((o.base+g.lv*o.k)*(1+GEAR.q[g.q][1])):0};
-const gearName=g=>GEAR.names[g.w][g.s],gearTxt=g=>`${GEAR.slots[g.s].f} +${gearVal(g)}${GEAR.slots[g.s].u}`,gearDiff=g=>gearVal(g)-gearVal(gearOn(g.s));
+const gearName=g=>(GEAR.names[g.w]||GEAR.start)[g.s],gearTxt=g=>`${GEAR.slots[g.s].f} +${gearVal(g)}${GEAR.slots[g.s].u}`,gearDiff=g=>gearVal(g)-gearVal(gearOn(g.s));
 const gearCmp=g=>{const d=gearDiff(g),u=GEAR.slots[g.s].u;return !gearOn(g.s)?'這個部位還空著':d>0?`比身上的多 ${d}${u}`:d<0?`比身上的少 ${-d}${u}`:'和身上的一樣'};
-const gearIc=g=>`<span class="gic q${g.q}">${img(GEAR.slots[g.s].ic)}</span>`;
+const gearIc=(g,big)=>`<span class="gic q${g.q}${big?' lg':''}">${gearPic(g)}</span>`;
 function gearFit(){if(B&&B.php!=null){B.php=Math.min(B.php,hpMax());B.mp=Math.min(B.mp,mpMax())}}
 function gearWear(id){const l=S.eqs||[],g=l.find(x=>x.id===id);if(!g)return false;S.eq=S.eq||{};const old=S.eq[g.s];S.eqs=l.filter(x=>x!==g);if(old)S.eqs.push(old);S.eq[g.s]=g;delete g.n;gearFit();save();return true}
 function gearTake(k){const g=gearOn(k);if(!g||(S.eqs||[]).length>=GEAR.max)return false;delete S.eq[k];(S.eqs=S.eqs||[]).push(g);gearFit();save();return true}
-function gearBreak(ids){let t={};for(const id of [].concat(ids)){const g=(S.eqs||[]).find(x=>x.id===id);if(!g)continue;S.eqs=S.eqs.filter(x=>x!==g);t[g.w]=(t[g.w]||0)+g.q+1;S.mat[g.w]=(S.mat[g.w]||0)+g.q+1}save();return Object.entries(t).map(([w,n])=>`${W(w).mat} ${n}`).join('、')}
+function gearBreak(ids){let t={};for(const id of [].concat(ids)){const g=(S.eqs||[]).find(x=>x.id===id);if(!g)continue;S.eqs=S.eqs.filter(x=>x!==g);const w=GEAR.names[g.w]?g.w:'gear';t[w]=(t[w]||0)+g.q+1;S.mat[w]=(S.mat[w]||0)+g.q+1}save();return Object.entries(t).map(([w,n])=>`${W(w).mat} ${n}`).join('、')}
 // 一隻怪掉什麼：f 打倒的怪、ws 可能是哪幾界的裝備、r 這一場答對的比例。回傳結算畫面的那幾行
 const pickW=o=>{const l=Object.entries(o),t=l.reduce((a,x)=>a+x[1],0);let r=Math.random()*t;for(const [k,v] of l)if((r-=v)<0)return k;return l[0][0]};
 function dropRoll(f,ws,r){
  if(!DROP.on)return '';const k=f.elite?'elite':f.boss?'boss':f.fx?'fuse':'mob',D=DROP[k];let h='';
  if(Math.random()<D.item){const u=pickW(CAP.on?DROP.use:{...DROP.use,seal:0}),it=SHOP.find(x=>x.bag===u);S.bag[u]=(S.bag[u]||0)+1;h+=`<div class="drop"><span class="gic">${img(it.icon||'i_potion')}</span><span class="grow"><b>${esc(it.name)} × 1</b><small>${u==='seal'?'可以收服怪物':u==='ether'?'回復靈力':'回復血量'}，現在有 ${S.bag[u]} 個</small></span></div>`}
- if(Math.random()<D.gear){
-  const g={id:'g'+Date.now().toString(36)+R(1000,9999),s:P(['w','a','c']),w:P(ws),lv:Math.max(1,f.lv||1),q:Math.max(D.min||0,+pickW(Object.assign({},r>=1?DROP.q.all:r>=.5?DROP.q.half:DROP.q.low))),n:1};
-  S.eqs=S.eqs||[];S.eqs.push(g);let tail=gearCmp(g),btn=`<button type="button" class="btn2" data-wear="${g.id}">換上</button>`;
-  if(S.eqs.length>GEAR.max){tail=`背包滿了，已拆成${gearBreak(g.id)}`;btn=''}
-  h+=`<div class="drop">${gearIc(g)}<span class="grow"><b><i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}</b><small>Lv ${g.lv}・${gearTxt(g)}・${tail}</small></span>${btn}</div>`}
+ const up=!S.gup&&(S.eqs||[]).length<GEAR.max;
+ if(up||Math.random()<D.gear){
+  S.gup=1;const it=h,g={id:'g'+Date.now().toString(36)+R(1000,9999),s:P(['w','a','c']),w:P(ws),lv:Math.max(1,f.lv||1),q:Math.max(D.min||0,+pickW(Object.assign({},r>=1?DROP.q.all:r>=.5?DROP.q.half:DROP.q.low))),n:1};if(up)Object.assign(g,gearUp(f,ws,D.min));
+  S.eqs=S.eqs||[];S.eqs.push(g);let tail=gearCmpH(g),btn=`<button type="button" class="btn2" data-wear="${g.id}">換上</button>`;
+  if(S.eqs.length>GEAR.max){tail=`<em class="gd">背包滿了，已拆成${gearBreak(g.id)}</em>`;btn=''}
+  h=`${up?'<p class="gfirst">第一件比較好的裝備！按「換上」馬上變強，之後到地圖右上的「裝備」也能換。</p>':''}<div class="drop gdrop">${gearIc(g,1)}<span class="grow"><b class="gtag">${gearTag(g)}${gearName(g)}</b><small>撿到${GEAR.slots[g.s].n}・Lv ${g.lv}</small>${tail}</span>${btn}</div>`+it}
  return h;
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wear]');if(!b||b.disabled)return;if(gearWear(b.dataset.wear)){b.disabled=true;b.textContent='已換上';const v=$('#eqv')&&$('#view');if(v){const y=v.scrollTop;bag();$('#view').scrollTop=y}}});
+// ----- 裝備看得到（01-01j）-----
+// 基本裝備：新玩家一開始就穿著；舊存檔身上空的部位補一次。w:'start' 不屬於任何一界，圖用原本三張，拆掉算齒輪界的素材
+GEAR.start={w:'越界者之劍',a:'裂界護甲',c:'界紋墜飾'};
+GEAR.ws=['gear','tech','ancient','ridge','tide','art','sun','camp','forest','law','rune'];   // assets/gear.webp 的欄位順序
+function gearStart(){new Image().src=A('gear');if(S.gst)return;S.gst=1;S.eq=S.eq||{};S.eqs=S.eqs||[];for(const k of ['w','a','c'])if(!S.eq[k])S.eq[k]={id:'s'+k,s:k,w:'start',lv:1,q:0};save()}
+const gearPic=g=>g.w==='start'?img(GEAR.slots[g.s].ic):`<i class="gpic" style="--gx:${GEAR.ws.indexOf(g.w)};--gy:${'wac'.indexOf(g.s)}" aria-hidden="true"></i>`;
+const gearTag=g=>`<i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>`;
+const gearSum=(s,v)=>`${GEAR.slots[s].f} +${v}${GEAR.slots[s].u}`;
+// 跟身上的比：現在多少 → 換上多少，差多少（不只靠顏色，前面有箭頭和字）
+function gearCmpH(g){const d=gearDiff(g),o=gearOn(g.s);return `<span class="gv">${GEAR.slots[g.s].f} ${o?`+${gearVal(o)}${GEAR.slots[g.s].u} → `:''}<b>+${gearVal(g)}${GEAR.slots[g.s].u}</b></span><em class="gd ${!o||d>0?'up':d<0?'down':''}">${!o||d>0?'▲ ':d<0?'▼ ':'＝ '}${gearCmp(g)}</em>`}
+// 第一場打贏一定掉、而且一定比身上好的那一件：挑身上最弱的部位，武器優先
+function gearUp(f,ws,min){const s=['w','a','c'].sort((a,b)=>((gearOn(a)||{}).lv||0)-((gearOn(b)||{}).lv||0))[0],o=gearOn(s),g={s,w:P(ws),lv:Math.max(1,f.lv||1,((o||{}).lv||0)+3),q:Math.max(1,min||0)};while(gearDiff(g)<=0&&g.q<3)g.q++;while(gearDiff(g)<=0)g.lv++;return g}
+const gearNew=()=>(S.eqs||[]).filter(g=>g.n).length;
+// 地圖上的「裝備」按鈕：沒看過的新裝備有幾件；從來沒打開過也會亮
+function gearBtn(){const b=$('#gbtn');if(!b)return;const n=gearNew(),full=(S.eqs||[]).length>=GEAR.max,w=gearOn('w')||gearOn('a')||gearOn('c')||{s:'w',w:'start'},k=[n,full,S.gseen,w.w,w.s].join();if(b.dataset.k===k)return;b.dataset.k=k;b.classList.toggle('hot',!!n||!S.gseen);b.setAttribute('aria-label',`裝備${n?`，有 ${n} 件新的`:''}${full?'，背包滿了':''}`);b.innerHTML=`<span class="gmi">${gearPic(w)}</span>裝備${n?`<b class="gdot">${n}</b>`:full?'<b class="gdot">滿</b>':S.gseen?'':'<b class="gdot">看</b>'}`}
+// 撿到的那一刻：圖示從打倒的地方飛到「裝備」按鈕
+function gearFly(){const fv=$('#fv'),b=$('#gbtn'),g=(S.eqs||[]).filter(x=>x.n).pop();if(!fv||!b||!g||calmOn())return;const r=fv.getBoundingClientRect(),q=b.getBoundingClientRect(),z=UZ||1,w=r.width/z,h=r.height/z,x=w/2,y=h*.42;const e=document.createElement('i');e.className='gfly';e.setAttribute('aria-hidden','true');e.style.cssText=`left:${x}px;top:${y}px;--dx:${((q.left+q.width/2-r.left)/z-x).toFixed(0)}px;--dy:${((q.top+q.height/2-r.top)/z-y).toFixed(0)}px`;e.innerHTML=gearPic(g);fv.appendChild(e);b.classList.add('got');setTimeout(()=>{e.remove();b.classList.remove('got')},1300)}
+// 裝備頁：立繪和身上三件、全部加成、撿到的（可以只看一個部位）
+let GTAB='all',GHIT='';
+function gearView(){
+ const E=GEAR.slots,all=(S.eqs||[]).slice().sort((a,b)=>(gearDiff(b)>0)-(gearDiff(a)>0)||'wac'.indexOf(a.s)-'wac'.indexOf(b.s)||gearDiff(b)-gearDiff(a)||b.lv-a.lv),l=all.filter(g=>GTAB==='all'||g.s===GTAB),low=l.filter(g=>gearDiff(g)<=0&&gearOn(g.s)),full=all.length>=GEAR.max;
+ const fw=gearLv('w')*FORGE.atk+(FORGE.on&&S.gear&&S.gear.w&&S.gear.w.pf||0)*FORGE.perfect,T=[['攻擊',gearVal(gearOn('w'))+Math.round(fw*100),'%'],['血量上限',gearVal(gearOn('a'))+gearLv('a')*FORGE.hp,''],['靈力上限',gearVal(gearOn('c'))+gearLv('c')*FORGE.mp,'']];
+ const row=([k,o])=>{const g=gearOn(k),fl=gearLv(k);return `<div class="gxr${GHIT===k?' hit':''}">${g?gearIc(g):`<span class="gic no">${img(o.ic)}</span>`}<span class="grow"><small>${o.n}${g?`・Lv ${g.lv}`:''}${fl?`・鍛造 +${fl}`:''}</small><b class="gtag">${g?gearTag(g)+gearName(g):'空著'}</b><small>${g?gearTxt(g):'換上撿到的就有加成'}</small></span>${g?`<button class="btn2 alt" data-off="${k}" aria-label="脫下${gearName(g)}" ${full?'disabled':''}>脫下</button>`:''}</div>`};
+ shell(`<div class="sec gxg"><div class="card2" id="eqv"><h3>身上的裝備</h3><div class="gxw"><div class="gxh" role="img" aria-label="主角立繪"><i style="--gx:${Math.max(0,'ABC'.indexOf(hkLook()))}"></i><b id="gxn"></b></div><div class="gxs">${Object.entries(E).map(row).join('')}</div></div>
+ <div class="gxt" aria-label="目前加成">${T.map(([n,v,u])=>`<div><span>${n}</span><b>+${v}${u}</b></div>`).join('')}</div>
+ ${FORGE.on?'<div class="gxf"><p class="note">鍛造的強化跟著部位，換裝備不會不見。</p><button class="btn2" id="gofg">鍛造台</button></div>':''}</div>
+ <div class="card2 gxl"><h3>撿到的裝備 ${all.length}/${GEAR.max}</h3>${all.length?`<div class="seg" id="gtab">${[['all','全部'],...Object.entries(E).map(([k,o])=>[k,o.n])].map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===GTAB}">${n} ${k==='all'?all.length:all.filter(g=>g.s===k).length}</button>`).join('')}</div>`:''}${l.length?`<div class="plist">${l.map(g=>`<div class="p gp">${gearIc(g,1)}<span class="grow"><b class="gtag">${gearTag(g)}${gearName(g)}${g.n?'<em class="gn">新</em>':''}</b><small>${E[g.s].n}・Lv ${g.lv}</small>${gearCmpH(g)}</span><span class="gbt"><button class="btn2" data-wear="${g.id}">換上</button><button class="btn2 alt" data-brk="${g.id}">拆掉</button></span></div>`).join('')}</div>${low.length>1?`<button class="btn2 alt" id="brkall" style="width:100%;margin-top:8px">拆掉 ${low.length} 件沒有比較強的</button>`:''}`:`<p class="note" style="margin:6px 0 0">${all.length?'這個部位還沒有撿到。':`還沒有。打倒野外的怪物大約兩隻就有一隻會掉，精英和頭目一定掉；答對越多，品質越好。`}</p>`}<p class="note" style="margin:8px 0 0">拆掉會變成那一界的素材。背包滿了，新撿到的會直接拆掉。</p></div></div>`,'gear');
+ $('#gxn').textContent=S.name;GHIT='';const again=()=>{const y=$('#view').scrollTop;gearView();$('#view').scrollTop=y},sure=(b,fn)=>b.onclick=()=>{if(b.dataset.ok)return fn();b.dataset.ok=1;b.textContent='再按一次拆掉'},say=t=>toast('拆掉了','拿到 '+t);
+ app.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{gearTake(b.dataset.off);again()});
+ app.querySelectorAll('#gtab button').forEach(b=>b.onclick=()=>{GTAB=b.dataset.v;again()});
+ app.querySelectorAll('[data-brk]').forEach(b=>sure(b,()=>{say(gearBreak(b.dataset.brk));again()}));
+ const a=$('#brkall');if(a)sure(a,()=>{say(gearBreak(low.map(g=>g.id)));again()});if($('#gofg'))$('#gofg').onclick=()=>show('forge');
+ if(!S.gseen||gearNew()){S.gseen=1;for(const g of S.eqs||[])delete g.n;save()}
+}
+// 背包頁只留一行，點進去是裝備頁
+const gearMini=()=>`<div class="card2"><h3>身上的裝備</h3><div class="gxm">${['w','a','c'].map(k=>{const g=gearOn(k);return g?gearIc(g):`<span class="gic no">${img(GEAR.slots[k].ic)}</span>`}).join('')}<button class="btn2" id="gogear">打開裝備頁</button></div><p class="note" style="margin:6px 0 0">撿到的裝備有 ${(S.eqs||[]).length} 件，在裝備頁換上、脫下和拆掉。</p></div>`;
+// 「換上」：裝備頁、地圖小卡、結算畫面都用這一個
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wear]');if(!b||b.disabled)return;const g=(S.eqs||[]).find(x=>x.id===b.dataset.wear);if(!g||!gearWear(g.id))return;
+ if($('#eqv')&&$('#view')){const y=$('#view').scrollTop;GHIT=g.s;gearView();$('#view').scrollTop=y;return toast('換上了',`${gearName(g)}，${gearTxt(g)}`)}
+ b.disabled=true;b.textContent='已換上';const c=b.closest('.drop'),d=c&&c.querySelector('.gd');if(d){d.className='gd up';d.textContent=`換好了，現在${gearTxt(g)}`}if(F&&$('#hud'))hud()});
+// 看畫面：&gear=1 身上和背包放幾件、&gear=all 33 件都放進來、&gear=new 新玩家的樣子（都不會存檔）
+function gearPeek(k){const L=[],ad=(w,s,lv,q,n)=>L.push({id:'p'+L.length,w,s,lv,q,...(n?{n:1}:{})});S.eqs=[];if(k==='all'){for(const s of ['w','a','c'])GEAR.ws.forEach((w,i)=>ad(w,s,i+1,i%4))}else if(k!=='new'){ad('tide','w',9,2,1);ad('rune','a',8,3,1);ad('camp','c',7,1);ad('gear','w',3,0);ad('art','w',6,1);ad('sun','a',5,0);ad('ancient','c',9,2);S.eq={w:{id:'pw',w:'ridge',s:'w',lv:6,q:1},a:{id:'pa',w:'forest',s:'a',lv:6,q:1},c:{id:'sc',w:'start',s:'c',lv:1,q:0}}}S.eqs=L;show('gear')}
 const gearLv=k=>FORGE.on&&S.gear&&S.gear[k]?S.gear[k].lv:0;
 function gainExp(n){S.exp+=n;let up=0;while(S.exp>=need(S.lv)){S.exp-=need(S.lv);S.lv++;up++}if(up){S.pts=(S.pts||0)+3*up;S.cpick=(S.cpick||0)+up}save();return up}
 const fmtN=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
@@ -2034,7 +2185,7 @@ let tab='map',timers=[];
 const every=(fn,ms)=>timers.push(setInterval(fn,ms));
 function clearTimers(){timers.forEach(clearInterval);timers=[];hkTk++}
 // 畫面標題：集會所的分頁、系統選單的分頁
-const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],dun:['秘境','發條迴廊'],forge:['工坊','鍛造台'],pets:['系統','契靈'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
+const VIEWS={guild:['集會所','大廳'],party:['集會所','組隊'],squad:['集會所','分隊'],shop:['集會所','交易所'],rank:['集會所','排行榜'],char:['系統','角色'],bag:['系統','背包'],gear:['系統','裝備'],report:['系統','學習報告'],settings:['系統','設定'],go:[GAME.city+'城門','選擇要去的世界'],res:['結算',''],skills:['系統','招式'],cards:['系統','卡牌'],quests:['系統','任務'],qdesk:['冒險公會','委託'],dun:['秘境','發條迴廊'],forge:['工坊','鍛造台'],pets:['系統','契靈'],school:['流派','學招式'],ach:['系統','成就牆'],dex:['系統','圖鑑與收藏']};
 const GTABS=['guild','party','squad','shop','rank'];
 function shell(html,key){
  app.classList.remove('asking');
@@ -2046,7 +2197,7 @@ function shell(html,key){
 function show(t){
  clearTimers();if(B&&B.q)clearInterval(B.q.tick);if(t==='hub')t='map';tab=t;ensureWeek();if(F)stopMove();
  if(t==='map'){if(!F)F=newF('town',...SPOT.town.start,'f');B=F.map!=='town'?F.run:null;return mapView()}
- B=null;({guild,party,squad,rank,shop,report,char,bag,settings,go:goTab,skills,school,cards:cardsView,ach:achView,dex:dexView,forge:forgeView,pets:petView,quests:()=>{QBOARD=false;quests()},qdesk:()=>{QBOARD=true;quests()}})[t]();
+ B=null;({guild,party,squad,rank,shop,report,char,bag,gear:gearView,settings,go:goTab,skills,school,cards:cardsView,ach:achView,dex:dexView,forge:forgeView,pets:petView,quests:()=>{QBOARD=false;quests()},qdesk:()=>{QBOARD=true;quests()}})[t]();
 }
 const fullName=()=>(S.title?`「${titleOf(S.title)}」`:'')+S.name;
 
@@ -2548,10 +2699,11 @@ function forgeQ(op,g){
 }
 function forgeView(){
  const g=S.gear;
- shell(`<div class="sec"><div class="card2"><h3>鍛造台</h3><p class="note" style="margin:0">每次鍛造先付素材，再做一題鍛造的操作題。全部答對是完美鍛造，直接升一級；部分答對照比例加進度，全錯也有 ${Math.round(FORGE.floor*100)}% 保底。強化不會失敗，也不會掉級。</p></div>
+ shell(`<div class="sec"><div class="card2"><h3>鍛造台</h3><p class="note" style="margin:0">每次鍛造先付素材，再做一題鍛造的操作題。全部答對是完美鍛造，直接升一級；部分答對照比例加進度，全錯也有 ${Math.round(FORGE.floor*100)}% 保底。強化不會失敗，也不會掉級。</p><button class="btn2 alt" id="gogear" style="margin-top:8px">看身上的裝備</button></div>
  ${Object.entries(FORGE.slots).map(([k,o])=>{const x=g[k]||{lv:0,p:0},max=x.lv>=FORGE.lvMax,c=forgeCost(k,x.lv);const eff=k==='w'?`攻擊 +${Math.round(x.lv*FORGE.atk*100+(x.pf||0)*FORGE.perfect*100)}%`:k==='a'?`血量上限 +${x.lv*FORGE.hp}`:`靈力上限 +${x.lv*FORGE.mp}`;
-  return `<div class="card2 fg"><div class="row">${img(o.ic,'bico')}<div class="grow"><b>${gearOn(k)?gearName(gearOn(k)):o.n} +${x.lv}</b><small style="display:block;color:var(--soft)">${GEAR.slots[k].n}・${eff}・鍛造步驟：${o.k}${x.pf?`・完美鍛造 ${x.pf} 次`:''}</small></div></div><div class="mbar" title="鍛造進度"><i style="width:${Math.round((x.p||0)*100)}%"></i></div><p class="note" style="margin:4px 0 8px">${max?'已經強化到最高。':`進度 ${Math.round((x.p||0)*100)}%・這次要 ${costTxt(c)}`}</p><button class="btn2" data-fg="${k}" ${max||!canPay(c)?'disabled':''}>${max?'已到最高':canPay(c)?'鍛造':'素材不夠'}</button></div>`}).join('')}
+  return `<div class="card2 fg"><div class="row">${gearOn(k)?gearIc(gearOn(k),1):img(o.ic,'bico')}<div class="grow"><b>${gearOn(k)?gearName(gearOn(k)):o.n} +${x.lv}</b><small style="display:block;color:var(--soft)">${GEAR.slots[k].n}・${eff}・鍛造步驟：${o.k}${x.pf?`・完美鍛造 ${x.pf} 次`:''}</small></div></div><div class="mbar" title="鍛造進度"><i style="width:${Math.round((x.p||0)*100)}%"></i></div><p class="note" style="margin:4px 0 8px">${max?'已經強化到最高。':`進度 ${Math.round((x.p||0)*100)}%・這次要 ${costTxt(c)}`}</p><button class="btn2" data-fg="${k}" ${max||!canPay(c)?'disabled':''}>${max?'已到最高':canPay(c)?'鍛造':'素材不夠'}</button></div>`}).join('')}
  <div class="card2"><h3>素材</h3>${walletHtml()}<p class="note">素材靠打怪、謎匣和秘境拿，不能用現實金錢買。</p></div></div>`,'forge');
+ $('#gogear').onclick=()=>show('gear');
  app.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>pzStart('forge',{slot:b.dataset.fg,wid:'gear'}));
 }
 function forgeDone(q){
@@ -2589,7 +2741,7 @@ function makeParties(){
 function worldScr(id){
  const w=W(id),key=ukey(w,S.grade);
  shell(`<div class="hero" style="height:clamp(170px,30vh,230px)">${sceneSVG(id)}<div class="txt"><h1 class="ttl">${esc(w.name)}</h1><p>${esc(w.subj)}・${LAYER[S.grade]}・${esc(w.look)}<br>宿敵：${esc(w.foe)}｜導師：${esc(w.npc)}</p></div></div>
- <div class="sec"><div class="card2"><h3>走進${esc(w.name)}的野外</h3><p style="margin:0 0 10px;font-size:14px;color:var(--soft)">野外的怪都看得到（${lvRange(w)}），走過去碰到牠就開打。離${GAME.city}越遠、走得越深，怪物等級越高（地下城入口在每一界最外圍）。打贏 ${FIELD.wins} 場，地下城裡的封印門就會打開，最裡面是守關頭目。戰鬥看節奏：開打前選三張卡牌，一張卡一題，答對那一招變強；開打後拖著走位，光圈縮到剛好時出手。</p>
+ <div class="sec"><div class="card2"><h3>走進${esc(w.name)}的野外</h3><p style="margin:0 0 10px;font-size:14px;color:var(--soft)">野外的怪都看得到（${lvRange(w)}），走過去碰到牠就開打。離${GAME.city}越遠、走得越深，怪物等級越高（地下城入口在每一界最外圍）。打贏 ${FIELD.wins} 場，地下城裡的封印門就會打開，最裡面是守關頭目。戰鬥看節奏：帶五張卡牌，一張卡一題，答對那一招變強；開打後拖著走位，光圈縮到剛好時出手。</p>
  ${PARTY.length?`<div class="plist" style="margin-bottom:8px">${PARTY.map(b=>`<div class="p">${av(b.name,b.col)}<span class="grow">${botLabel(b)}<small>${GSHORT[b.g]}・Lv ${b.lv}・${b.role}</small></span></div>`).join('')}</div>`:''}
  <p class="note" style="margin:0 0 10px">${PARTY.length?`隊伍 ${PARTY.length+1} 人，隊友會跟在你後面走，一起上陣。`:'現在是單人。'}要換隊伍，到集會所的「組隊」。</p>
  ${PTL.on?`<div id="ptlw">${ptlBox(id)}</div>`:`${TELE.on?teleBox(id):''}
@@ -2625,11 +2777,11 @@ function hpBar(cur,max){return `<div class="bar"><i style="width:${Math.max(0,Ma
 function ask(q,ctx){
  B.q=q;B.ctx=ctx;q.hint=0;app.classList.add('asking');q.t0=Date.now();q.inp='';q.pick=[];
  renderQ();
- if(S.timed){q.lim=30;q.tick=setInterval(()=>{const left=q.lim-(Date.now()-q.t0)/1000;const el=$('#tmr');if(el)el.style.width=Math.max(0,left/q.lim*100)+'%';if(left<=0){clearInterval(q.tick);if(B&&B.q===q)judge(null,true)}},200)}
+ if(S.timed&&!ctx.rv){q.lim=30;q.tick=setInterval(()=>{const left=q.lim-(Date.now()-q.t0)/1000;const el=$('#tmr');if(el)el.style.width=Math.max(0,left/q.lim*100)+'%';if(left<=0){clearInterval(q.tick);if(B&&B.q===q)judge(null,true)}},200)}
 }
 function renderQ(){
  const q=B.q,ctx=B.ctx,p=$('#panel');if(!p)return;
- const seal=!!(ctx.pz&&B.kind==='chest');const head=`<div class="qh"><span>${seal?`${LOCKSVG}謎匣封印・${q.uname}`:ctx.pz?`${ctx.pzn}・${q.uname}`:ctx.ward?'開戰前的情報・素養題':ctx.wb?`世界頭目・${q.uname}`:`${ctx.cname}・${q.uname}`}</span>${q.code?`<span class="code">課綱 ${q.code}</span>`:''}</div>${S.timed?'<div class="timer"><i id="tmr"></i></div>':''}`;
+ const seal=!!(ctx.pz&&B.kind==='chest');const head=`<div class="qh"><span>${seal?`${LOCKSVG}謎匣封印・${q.uname}`:ctx.pz?`${ctx.pzn}・${q.uname}`:ctx.ward?'開戰前的情報・素養題':ctx.wb?`世界頭目・${q.uname}`:`${ctx.cname}・${q.uname}`}</span>${q.code?`<span class="code">課綱 ${q.code}</span>`:''}</div>${S.timed&&!ctx.rv?'<div class="timer"><i id="tmr"></i></div>':''}`;
  const qtxt=`<div class="q">${q.q}</div>`;let body='';
  if(q.t==='c'){const one=q.ch.some(c=>plain(c).length>12);body+=`<div class="chs ${one?'one':''}">${q.ch.map((c,i)=>`<button class="ch ${q.gone&&q.gone.includes(i)?'gone':''}" data-i="${i}" ${q.gone&&q.gone.includes(i)?'disabled':''}>${c}</button>`).join('')}</div>`}
  if(q.t==='n')body+=`<div class="ans" aria-live="polite"><span id="iv">${esc(q.inp)||'&nbsp;'}</span><small>${q.unit||''}</small></div><div class="pad">${['7','8','9','⌫','4','5','6','−','1','2','3','/','0','.','清除','確定'].map(k=>`<button data-k="${k}" class="${k==='確定'?'go':''}" aria-label="${k==='⌫'?'刪除一格':k==='/'?'分數線':k}">${k}</button>`).join('')}</div>`;
@@ -2638,8 +2790,8 @@ function renderQ(){
  if(q.t==='s')body+=`<div class="ops"><div class="slots">${[...q.a].map((_,j)=>{const w=q.pick[j];return `<button class="slot${w?' on':''}" data-p="${j}" ${w?'':'disabled'} aria-label="第 ${j+1} 格${w?'：'+esc(w.x):'，空的'}">${w?esc(w.x):''}</button>`}).join('')}</div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w en" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div></div>`;
  if(q.t==='o')body+=`<div class="line"><div class="words" id="ln">${q.pick.map((w,j)=>`<button class="w" data-p="${j}">${esc(w.x)}</button>`).join('')}</div></div><div class="words">${q.w.filter(w=>!q.pick.includes(w)).map(w=>`<button class="w" data-w="${w.i}">${esc(w.x)}</button>`).join('')}</div>`;
  const X=QT[q.t];if(X)body+=`<div class="qt qt-${q.t}">${X.body(q)}</div>`;
- const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'||q.t==='l'||q.t==='s'||X?`<button id="ok" class="go">${q.t==='o'||ctx.rb?'確定':'出招'}</button>`:''}</div>`;
- const hints=q.hint?`<div class="hint">${[q.h1,q.h2,q.h3||(q.t==='c'?GAME.pet+'幫你刪掉了兩個錯的選項。':q.t==='o'?`開頭是：${esc(q.a.slice(0,2).join(' '))} …`:'')].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','例題','步驟'][i]}：</b>${h}</p>`).join('')}<p style="color:#5c4510;font-size:13px">用了提示照樣算答對，只是這題不算進精熟度。</p></div>`:'';
+ const tools=`<div class="tools"><button id="hb">${petArt('hint',26)}${GAME.pet}提示 ${q.hint}/3</button>${canSpeak?`<button id="sp">${petArt('read',26)}${q.say?'聽英文':'念題目'}</button>`:''}${q.t==='o'||q.t==='l'||q.t==='s'||X?`<button id="ok" class="go">${q.t==='o'||ctx.rb||ctx.rv?'確定':'出招'}</button>`:''}</div>`;
+ const hints=q.hint?`<div class="hint">${[q.h1,q.h2,q.h3||(q.t==='c'?GAME.pet+'幫你刪掉了兩個錯的選項。':q.t==='o'?`開頭是：${esc(q.a.slice(0,2).join(' '))} …`:'')].slice(0,q.hint).map((h,i)=>`<p><b>${['重點','例題','步驟'][i]}：</b>${h}</p>`).join('')}${ctx.rv?'':'<p style="color:#5c4510;font-size:13px">用了提示照樣算答對，只是這題不算進精熟度。</p>'}</div>`:'';
  const qs0=$('#qs'),sy=qs0?qs0.scrollTop:0,hUp=q._hs!=null&&q.hint>q._hs;q._hs=q.hint;
  p.innerHTML=head+`<div class="qs" id="qs">${qtxt}${hints}</div><div class="qa"><i class="qmore" aria-hidden="true">▼ 往下看完題目</i>${body}${tools}</div>`;p.classList.add('qp');p.classList.remove('done');
  {const qs=$('#qs');qs.scrollTop=hUp?qs.scrollHeight:sy;qs.onscroll=qsMore;setTimeout(qsMore,0)}
@@ -2667,7 +2819,7 @@ function key(k){const q=B&&B.q;if(!q||q.t!=='n')return;if(k==='確定'){if(q.inp
 document.addEventListener('keydown',e=>{if(!B||!B.q||B.q.done)return;const q=B.q;if(q.t==='n'){const m={'-':'−','Backspace':'⌫','Enter':'確定'};const k=m[e.key]||e.key;if(/^[0-9.\/]$/.test(k)||['−','⌫','確定'].includes(k)){e.preventDefault();key(k)}}if(q.t==='c'&&/^[1-4]$/.test(e.key)){const i=+e.key-1;if(!(q.gone&&q.gone.includes(i)))judge(i)}});
 function parseNum(s){s=String(s).replace(/−/g,'-').trim();if(/^-?\d+\/\d+$/.test(s)){const[a,b]=s.split('/').map(Number);return b?a/b:NaN}if(/^-?\d*\.?\d+$/.test(s))return Number(s);return NaN}
 function judge(v,timeout){
- const q=B.q;if(!q||q.done)return;q.done=1;clearInterval(q.tick);
+ const q=B.q;if(!q||q.done)return;q.done=1;q.v=v;q.late=!!timeout;clearInterval(q.tick);
  let ok=false;
  if(timeout)ok=false;
  else if(q.t==='c')ok=v===q.a;
@@ -2680,7 +2832,7 @@ function judge(v,timeout){
  const full=q.r==null?ok:q.r===1;
  const secs=(Date.now()-q.t0)/1000,fast=full&&secs<=(QT[q.t]?20:q.t==='o'||q.t==='s'?15:10);
  const ctx=B.ctx;
- if(!ctx.ward){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(full)st.c++;if(full&&!q.hint)st.clean++;
+ if(!ctx.ward&&!ctx.rv){const st=B.stats[q.uid]||(B.stats[q.uid]={name:q.uname,c:0,t:0,clean:0});st.t++;if(full)st.c++;if(full&&!q.hint)st.clean++;
   const m=S.mast[q.uid]||(S.mast[q.uid]={streak:0,c:0,t:0});m.t++;if(full){if(crackOf(m))setTimeout(()=>toast('裂痕修好了',`「${q.uname}」的星星亮回來了`),700);m.last=Date.now();m.c++;if(!q.hint)m.streak++}else m.streak=0;
   if(full){const k2=q.uid.slice(0,2);S.week.c[k2]=(S.week.c[k2]||0)+1;S.day.c++;driveOk(q)}save();
   if(full&&B.tac)petAff(q);
@@ -2693,16 +2845,17 @@ function judge(v,timeout){
  const ansTxt=QT[q.t]?QT[q.t].ans(q):q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`;
  const eff=ok?effectText(ctx,fast):'';
  if(ok&&ctx.wb){wbHit(ctx);const fo=$('#foe');if(fo){fo.style.position=fo.style.position||'relative';atkFx(fo,'50%','45%',Math.max(90,Math.min(200,(fo.offsetWidth||240)*.6)),ctx,0)}}
- const miss=ctx.cap?'契印石沒有發光。':ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':B.kind==='forge'?`這次鍛造還是有 ${Math.round(FORGE.floor*100)}% 保底進度。`:'這題沒解出來。'):ctx.rb?RB.missTxt(ctx):'這一擊沒打中，其他越界者還在持續攻擊。';
+ const miss=ctx.cap?'契印石沒有發光。':ctx.pz?(B.kind==='chest'?'謎匣沒有打開，但還在原地。':B.kind==='forge'?`這次鍛造還是有 ${Math.round(FORGE.floor*100)}% 保底進度。`:'這題沒解出來。'):ctx.rv?'沒關係，看過解說就又近一步了。':ctx.rb?RB.missTxt(ctx):'這一擊沒打中，其他越界者還在持續攻擊。';
  if(ctx.pz&&B.kind==='chest'){const pa=$('.pzart.chest');if(pa){pa.classList.remove('shake','glint');void pa.offsetWidth;pa.classList.add(ok?'glint':'shake')}}
  const div=document.createElement('div');div.className='fb '+(ok?'ok':'no');
- div.innerHTML=`<h3>${q.r!=null&&!timeout?(ctx.rb&&!ctx.cap?(q.r===1?'全部答對！':q.r>0?'只對了一部分':'差一點！'):q.r===1?(ctx.forge?'全部答對！完美鍛造':ctx.cap?'全部答對！契印全力':fast?'全部答對！暴擊，快答加成':'全部答對！暴擊'):q.r>0?`差一點！${ctx.forge?'鍛造品質':ctx.cap?'契印力':'威力'} ${Math.round(q.r*100)}%`:'差一點！'):ok?(fast&&!ctx.rb?'答對了！快答加成':'答對了！'):timeout?'時間到了':'差一點！'}</h3>${full?'':`<p>正確答案：<b>${ansTxt}</b>${q.t==='l'?'（綠色的位置）':''}</p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward?'下次遇到會換一組數字。':''}</p>`}`;
+ div.innerHTML=`<h3>${q.r!=null&&!timeout?(ctx.rb&&!ctx.cap||ctx.rv?(q.r===1?'全部答對！':q.r>0?'只對了一部分':'差一點！'):q.r===1?(ctx.forge?'全部答對！完美鍛造':ctx.cap?'全部答對！契印全力':fast?'全部答對！暴擊，快答加成':'全部答對！暴擊'):q.r>0?`差一點！${ctx.forge?'鍛造品質':ctx.cap?'契印力':'威力'} ${Math.round(q.r*100)}%`:'差一點！'):ok?(fast&&!ctx.rb&&!ctx.rv?'答對了！快答加成':'答對了！'):timeout?(ctx.rv?'一起看解說':'時間到了'):'差一點！'}</h3>${full?'':`<p>正確答案：<b>${ansTxt}</b>${q.t==='l'?'（綠色的位置）':''}</p>`}<p>${q.ex||''}</p>${ok?`<p><b>${eff}</b></p>`:`<p>${miss}${q.t==='n'&&!ctx.ward&&!ctx.rv?'下次遇到會換一組數字。':''}</p>`}`;
  const qs=$('#qs'),qa=p.querySelector('.qa');(qs||p).appendChild(div);p.classList.add('done');
  const gw=document.createElement('div');gw.className='qgo';gw.innerHTML='<button class="big" id="go">繼續</button>';if(qa)qa.insertBefore(gw,qa.querySelector('.qmore').nextSibling);else div.appendChild(gw);
  $('#go').focus({preventScroll:true});if(qs){const y=qs.scrollTop+(div.getBoundingClientRect().top-qs.getBoundingClientRect().top)/UZ-4;qs.scrollTo?qs.scrollTo({top:y,behavior:S.calm?'auto':'smooth'}):qs.scrollTop=y;setTimeout(qsMore,400)}
- $('#go').onclick=()=>ctx.rb?RB.answered(ok):B.mode==='wb'?wbResolve(ok,fast):pzResolve(ok);
+ $('#go').onclick=()=>ctx.rv?RV.done(ok):ctx.rb?RB.answered(ok):B.mode==='wb'?wbResolve(ok,fast):pzResolve(ok);
 }
 function effectText(ctx,fast){
+ if(ctx.rv)return RV.e&&B.q&&B.q.r!=null&&B.q.r<1?'比上次更接近了。':'想通了，這題補回來了。';
  if(ctx.pz&&B.kind==='forge')return '';
  if(ctx.pz)return B.kind==='chest'?'謎匣喀的一聲打開了。':B.kind==='cup'?'強化的光注入卡牌。':'你的解法傳給了同伴。';
  if(ctx.cap)return capEffect(ctx);
@@ -2732,7 +2885,7 @@ function unitRows(key,stats){
 }
 function result(win,left,keep){
  const key=B.key,w=W(B.wid);if(win){S.cleared[key]=1;save()}
- if(!keep)F=newF('town',...SPOT.town.back,'b');if(win)delete SWS[B.wid];   // 打完守關頭目，那一界從頭開始
+ if(!keep){F=newF('town',...SPOT.town.back,'b');F.msg=RV.greet()}if(win)delete SWS[B.wid];   // 打完守關頭目，那一界從頭開始
  const acc=B.total?Math.round(B.correct/B.total*100):0;
  const units=UNITS[key].map(u=>({u,st:B.stats[u.id]||{c:0,t:0}}));
  const weak=units.filter(x=>x.st.t).sort((a,b)=>a.st.c/a.st.t-b.st.c/b.st.t)[0];
@@ -3126,7 +3279,7 @@ function drawActors(){
 // 名牌：只顯示主角附近的，越近越優先，和已顯示的重疊就先藏起來
 let TAGT=0;
 function tags(force){
- const now=Date.now();if(!force&&now-TAGT<250)return;TAGT=now;
+ const now=Date.now();if(!force&&now-TAGT<250)return;TAGT=now;RV.mark();
  const els=[...app.querySelectorAll('.ac:not(.fol) .nt')].map(t=>{const a=t.parentElement,p=isoInv(parseFloat(a.style.left)||0,parseFloat(a.style.top)||0);return {t,d:Math.hypot(p.x-F.x,p.y-F.y)}}).sort((u,v)=>u.d-v.d);
  const shown=[];
  for(const e of els){
@@ -3166,8 +3319,8 @@ function mmDot(force){
 function hud(){
  const h=$('#hud');if(!h)return;const inT=F.map==='town',w=inT?null:W(F.map),hp=inT?hpMax():Math.max(0,B?B.php:hpMax()),mpv=inT?mpMax():(B?B.mp:mpMax());
  const em=F.mons&&F.mons.find(m=>m.elite);
- h.innerHTML=`<div class="row" style="gap:6px"><b class="grow" id="hudn"></b><span class="lvt">Lv ${S.lv}</span></div><div class="hpl">HP ${hp}/${hpMax()}・靈力 ${mpv}/${mpMax()}</div>${hpBar(hp,hpMax())}<small>${inT?esc(GAME.city)+'・安全區':esc(w.name)+'・'+(barrierOpen()?'封印門已打開':`打贏 ${F.wins}/${FIELD.wins} 場`)+(swIn()?'<br>地下城裡，往深處走':'')}${PARTY.length?`・隊伍 ${PARTY.length+1} 人`:''}${em?'<br>附近有區域精英！':''}${surgeOn()?'<br>裂隙潮進行中：精英變多':''}${F.chest&&!inT?'<br>附近有一個謎匣':''}${S.pts?`<br>有 ${S.pts} 點屬性點可以分配`:''}</small>`;
- $('#hudn').textContent=S.name;FB.kbtn();
+ h.innerHTML=`<div class="row" style="gap:6px"><b class="grow" id="hudn"></b><span class="lvt">Lv ${S.lv}</span></div><div class="hpl">HP ${hp}/${hpMax()}・靈力 ${mpv}/${mpMax()}</div>${hpBar(hp,hpMax())}<small>${inT?esc(GAME.city)+'・安全區':esc(w.name)+'・'+(barrierOpen()?'封印門已打開':`打贏 ${F.wins}/${FIELD.wins} 場`)+(swIn()?'<br>地下城裡，往深處走':'')}${PARTY.length?`・隊伍 ${PARTY.length+1} 人`:''}${em?'<br>附近有區域精英！':''}${surgeOn()?'<br>裂隙潮進行中：精英變多':''}${F.chest&&!inT?'<br>附近有一個謎匣':''}${S.pts?`<br>有 ${S.pts} 點屬性點可以分配`:''}${RV.hudLine()}</small>`;
+ $('#hudn').textContent=S.name;FB.kbtn();gearBtn();
  const he=$('#hero');if(he)he.classList.toggle('lamp',lampS().last===dayNow());
 }
 function bubble(t){const fv=$('#fv');if(!fv)return;const o=$('.bub');if(o)o.remove();const d=document.createElement('div');d.className='bub';d.textContent=t;fv.appendChild(d);setTimeout(()=>d.remove(),1700)}
@@ -4021,7 +4174,7 @@ function swItems(id){
  return c;
 }
 const swList=id=>(FOBJ[id]||[]).filter(o=>o.n||o.boss||o.farm);
-const swNpc=k=>k==='quest'?['npc_guild','none','冒險公會接待<em>委託</em>']:[SCHOOLS[k].npc,'none',`${SCHOOLS[k].master}<em>${SCHOOLS[k].name}</em>`];
+const swNpc=k=>k==='quest'?['npc_guild','none','冒險公會接待<em>委託・復盤</em>']:[SCHOOLS[k].npc,'none',`${SCHOOLS[k].master}<em>${SCHOOLS[k].name}</em>`];
 // 一塊牆：每個面用 <image> 貼上可連續的磚牆貼圖，稍微放大一點點，相鄰牆塊重疊，不會出現細縫。有重畫過的界用自己的牆面
 function swWall(id,x,y){
  const dk='d_'+id,k=swBit(id,x,y)&8&&SEA_WORLD[dk]&&SEA_WORLD[dk].wall?dk:id,own=1,dir='sea/'+k.replace('d_','')+'/',side=A(dir+'side'),top=A(dir+'top'),h=ISO.wallH*TS*1.2,g=1.04;
@@ -4239,7 +4392,7 @@ function mapView(){
   <div class="wd" id="wd" ${PEEK?'aria-hidden="true" ':''}>${acts}</div>
   <canvas id="dm" aria-hidden="true"></canvas>
   <div class="hud" id="hud"></div>
-  <div class="mm">${minimap()}<button class="mbtn" id="menu">選單</button></div>
+  <div class="mm">${minimap()}<button class="mbtn" id="menu">選單</button><button type="button" class="mbtn gbtn" id="gbtn">裝備</button></div>
   <div class="banner" aria-hidden="true">${esc(swIn()?dunName(id):swName(id))}</div>
   <div class="joy" id="joy" aria-hidden="true"><i></i></div>
   <button class="abtn" id="abtn">調查</button>
@@ -4248,6 +4401,7 @@ function mapView(){
  SW.el.clear();SW.cx=null;swTexLoad();
  hud();swSync(1);drawActors();swWork(SW.first);cam();tags(1);ptlMount();labUnder(1);
  $('#menu').onclick=e=>{e.stopPropagation();openMenu()};
+ $('#gbtn').onclick=e=>{e.stopPropagation();if(FB.act)return;closeDlg();show('gear')};$('#gbtn').onpointerdown=e=>e.stopPropagation();
  $('#abtn').onclick=e=>{e.stopPropagation();fieldAct()};
  $('#kbtn').onclick=e=>{e.stopPropagation();if(!F.busy)RB.kit()};$('#kbtn').onpointerdown=e=>e.stopPropagation();
  $('#abtn').onpointerdown=e=>e.stopPropagation();$('#menu').onpointerdown=e=>e.stopPropagation();
@@ -4361,7 +4515,7 @@ function actTip(o){
  if(k==='wb')return ['要看世界頭目佈告欄嗎？','查看'];
  if(k==='village')return [`要往${NOVICE.name}的路口看看嗎？`,'查看'];
  if(k==='master'){const sc=SCHOOLS[o.sid];return [`要和${esc(sc?sc.master:'師父')}說話嗎？`,'說話']}
- if(k==='quest')return ['要和冒險公會接待說話嗎？','說話'];
+ if(k==='quest')return RV.ready()?['要找冒險公會接待復盤嗎？','說話']:['要和冒險公會接待說話嗎？','說話'];
  if(k==='sign')return ['要看告示牌嗎？','查看'];
  if(k==='boss')return ['要上前面對守關頭目嗎？','上前'];
  if(k==='pads')return ['要看石碑上的提示嗎？','查看'];
@@ -4414,7 +4568,8 @@ function doAct(o){
  if(o.act==='talk'){if(o.id)qProg('visit',o.id);return dlg(o.say)}
  if(o.act==='forge'){if(!FORGE.on)return dlg(o.say);return dlg(o.say+'<br>工坊門口有一座鍛造台，可以用素材強化裝備。',[['使用鍛造台',()=>{F.back=1;show('forge')}],['離開']])}
  if(o.act==='master')return masterTalk(o.sid);
- if(o.act==='quest')return dlg(`<b>冒險公會接待</b>：「歡迎！這裡可以接委託，做完會自動領獎。一次最多接 3 個。」`,[['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
+ if(o.act==='quest'&&RV.ready())return dlg(`<b>冒險公會接待</b>：${RV.talk()}`,[['開始復盤',()=>{F.back=1;RV.start()}],['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
+ if(o.act==='quest')return dlg(`<b>冒險公會接待</b>：「歡迎！這裡可以接委託，做完會自動領獎。一次最多接 3 個。打完幾場回來，也可以找我復盤，一起回想答過的題目，還有謝禮。」`,[['看委託',()=>{F.back=1;show('qdesk')}],['離開']]);
  if(o.act==='sign')return dlg(`告示牌：「草叢裡的${esc(w.foe)}看得到也躲得開，${FB.on()?'走近才會開打':'碰到才會開打'}。打贏 ${FIELD.wins} 場，地下城裡的封印門就會打開，守關頭目在最裡面。${swWays(F.map)}，一直走就到了。」`);
  if(o.act==='pads'){const m=F.pads;if(!m)return;return dlg(m.open?`石碑上的字亮著：<b>${m.st.it.map(esc).join(m.st.sep||' → ')}</b><br>${m.st.ex||''}`:`石碑上刻著：「${esc(m.st.q)}」<br>照順序停在石板上，石板就會亮（目前 ${m.at}/${m.st.it.length}）。順序錯了會全部暗掉，可以一直重試。`)}
  if(o.act==='relic'){S.relic=S.relic||{};if(S.relic[F.map]===dayNow())return dlg('界痕石今天已經亮過了，明天再來看看。');S.relic[F.map]=dayNow();S.gem+=MECHA.relic.gem;const up=gainExp(MECHA.relic.exp);save();hud();return dlg(`界痕石亮了起來：獲得 ${MECHA.relic.gem} ${GAME.gem}、${MECHA.relic.exp} 經驗值。${up?'你升級了！':''}<br>每個界的界痕石每天可以拿一次。`)}
@@ -4688,7 +4843,7 @@ function startTac(list,o){
 }
 
 // BUILD：這一版的代號，設定頁看得到，方便確認手機拿到的是不是最新版
-const BUILD='01-01i';
+const BUILD='01-01l';
 
 // 出征大地圖的六角地磚圖有多大：[寬, 一般高, 高地高]
 const TCAM={img:[148,184,203]};
@@ -5734,7 +5889,7 @@ function skillUsed(sk,msgs){
 function tacWin(){
  const T=B.tac;T.over=1;clearTimers();
  const foes=RB.T.list.filter(f=>!f.fled),w=W(B.wid),team=B.team.length,lines=[];
- const qs=RB.T.qs.concat(RB.T.kitq||[]),qr=qs.length?qs.filter(q=>q.ok).length/qs.length:0;let drops='';
+ const qr=RB.qr();let drops='';
  let xp=0,gem=0,mt=0,pot=0,up=0;
  if(T.o.trial){
   const sid=T.o.trial;S.school=sid;const k=skKey(sid,0);if(!S.sk[k])S.sk[k]={lv:1,xp:0};S.contrib=S.contrib||{};S.contrib[sid]=S.contrib[sid]||0;save();
@@ -5764,7 +5919,7 @@ function tacWin(){
  const left=F?FIELD.wins-F.wins:0;
  const cp=RB.T.capMsg||'';
  return {up,sum:{xp:xp+RB.T.qxp,pot,gem,drops,left},pick:cardPickHTML(1),btn:boss?'守住這一層，看結算':'回到地圖',
-  html:`<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}${cp}</p><p>獲得 ${xp+RB.T.qxp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。</p>${drops?`<div class="drops"><h3>掉落</h3>${drops}</div>`:''}<p>${lines.join('')}</p>${up?`<p><b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b></p>`:''}${boss||elite?'':left===0?'<p><b>地下城裡的封印門打開了！</b></p>':left>0?`<p>再打贏 ${left} 場，地下城裡的封印門就會打開。</p>`:''}`,
+  html:`<p>${foes.length?foes.map(f=>'「'+esc(f.name)+(f.caught?'」（收服）':'」')).join('和')+(foes.every(f=>f.caught)?'成為你的契靈了！':'被打回裂縫了！'):'怪物逃走了。'}${cp}</p><p>獲得 ${xp+RB.T.qxp} 經驗值、${pot} 潛能、${gem} ${GAME.gem}${mt?`、${mt} 個${w.mat}`:''}。</p><p>${lines.join('')}</p>${up?`<p><b>升級到 Lv ${S.lv}！拿到 ${3*up} 點屬性點，到「角色」分配，還能選一張卡。</b></p>`:''}${boss||elite?'':left===0?'<p><b>地下城裡的封印門打開了！</b></p>':left>0?`<p>再打贏 ${left} 場，地下城裡的封印門就會打開。</p>`:''}`,
   go(){B.mode='run';B.tac=null;boss?result(true):backToField(left===0&&!elite?`地下城裡的封印門打開了，守關頭目「${esc(bossOf(W(B.wid))[0])}」在最裡面。`:'')}};
 }
 function tacLose(){
@@ -5783,7 +5938,9 @@ function tacFlee(){
 const cDef=id=>CARDDEF.find(c=>c.id===id);
 function cardS(){
  if(!S.cards||typeof S.cards!=='object'||Array.isArray(S.cards)){S.cards={};for(const id of CARD.start)S.cards[id]={lv:1};S.deck=CARD.start.slice()}
+ if(!S.c5){S.c5=1;for(const id of CARD.start)S.cards[id]=S.cards[id]||{lv:1}}   // 以前起始是四張，補上第五張
  if(!Array.isArray(S.deck))S.deck=[];S.deck=S.deck.filter((id,i,a)=>S.cards[id]&&cDef(id)&&a.indexOf(id)===i);
+ for(const id in S.cards)if(S.deck.length<CARD.deckMin&&cDef(id)&&!S.deck.includes(id))S.deck.push(id);
  S.dust=S.dust||0;S.cpick=S.cpick||0;return S.cards;
 }
 const cardLv=id=>(cardS()[id]||{}).lv||0;
@@ -5823,7 +5980,7 @@ function cardWin(foes){cardS();const out=[],boss=foes.some(f=>f.boss),el=foes.so
 /* ----- 系統選單：卡牌（牌組、收藏、強化）----- */
 function cardsView(){
  cardS();const own=Object.keys(S.cards).filter(cDef),deck=S.deck,reso=deckReso();
- shell(`<div class="sec"><div class="card2"><h3>裂紋卡</h3><p style="margin:0 0 6px;font-size:14px">開打前從牌組和流派招式裡選三張帶進場，一張卡一題，答對這一場就變強。戰鬥中靈力夠了就能放，左上角的數字是要用的靈力。</p><div class="kbar"><span>卡塵 <b id="kdust">${S.dust}</b></span><span>收集 ${own.length}/${CARDDEF.length}</span><span>牌組 ${deck.length}/${CARD.deck}</span>${reso?`<span class="lvt">${esc(W(reso).name)}共鳴：開場靈力 +1</span>`:''}</div></div>
+ shell(`<div class="sec"><div class="card2"><h3>裂紋卡</h3><p style="margin:0 0 6px;font-size:14px">從牌組和流派招式裡選五張帶進場，一張卡一題，想答幾題都可以，答對的那張會變強。戰鬥中靈力夠了就能放，左上角的數字是要用的靈力。</p><div class="kbar"><span>卡塵 <b id="kdust">${S.dust}</b></span><span>收集 ${own.length}/${CARDDEF.length}</span><span>牌組 ${deck.length}/${CARD.deck}</span>${reso?`<span class="lvt">${esc(W(reso).name)}共鳴：開場靈力 +1</span>`:''}</div></div>
  ${cardPickHTML()}
  <h2 style="margin:12px 0 8px">牌組（${deck.length}/${CARD.deck}）</h2><p class="note" style="margin:0 0 8px">同一界的卡放滿 ${CARD.reso} 張會共鳴，開場靈力 +1。牌組最少 ${CARD.deckMin} 張。</p>
  <div class="kgrid" id="kdeck">${deck.map(id=>`<div class="kslot">${cardHTML(id)}<button class="btn2" data-out="${id}" ${deck.length<=CARD.deckMin?'disabled':''}>移出牌組</button></div>`).join('')}</div>
@@ -5845,7 +6002,7 @@ function startTrial(sid){
 }
 
 /* ===== fx：交界融合怪（12-25i）=====
- 十一條界和界的交界，各有一隻融合怪，會在你走近交界時隨機冒出來。打牠之前先挑一個弱點，三張卡的題目都從那個弱點出；答對的卡會變強，和弱點同一科的變得更強。
+ 十一條界和界的交界，各有一隻融合怪，會在你走近交界時隨機冒出來。打牠之前先挑一個弱點，五張卡的題目都從那個弱點出；答對的卡會變強，和弱點同一科的變得更強。
  設定都在 FUSE；圖名是 fx_<A>_<B>，招式在 MAGIC 裡同名的那一行。 */
 const FUSE={on:1,near:14,rate:.3,first:6,cool:26,life:42,chase:4,   // 離交界幾格內才會冒出來、每次檢查的機率、進到這附近至少幾秒、打完或上一隻之後隔幾秒、離多遠就消失、多近會靠過來
  need:[[4,3],[8,4],[12,5]],hp:1.55,atk:1.15,      // 大約要答對幾題、血量和攻擊力是一般怪的幾倍
@@ -6206,7 +6363,7 @@ function quests(){
 function masterTalk(sid){
  const sc=SCHOOLS[sid];
  if(!openAt(sid))return dlg(`<b>${esc(sc.master)}</b>：「${esc(W(sid).name)}要到${GNAME[W(sid).from]||W(sid).from+' 年級'}才開放，等你升上去，我們再好好聊。」`);
- if(S.school===sid)return dlg(`<b>${esc(sc.master)}</b>：「${myRank(sid)}來啦。今天想學什麼？」`,[['學招式',()=>show('school')],[S.sq?'流派任務進行中':'接流派任務',()=>{if(!S.sq){S.sq={sid,p:0};save();dlg(`<b>${esc(sc.master)}</b>：「去用本門招式命中敵人 ${TACS.sq.n} 次，回來我記你一功。」`)}else dlg(`流派任務進度 ${S.sq.p}/${TACS.sq.n}。`)}],['離開']]);
+ if(S.school===sid)return dlg(`<b>${esc(sc.master)}</b>：「${myRank(sid)}來啦。今天想學什麼？」`,[['學招式',()=>show('school')],[S.sq?'流派任務進行中':'接流派任務',()=>{if(!S.sq){S.sq={sid,p:0};save();dlg(`<b>${esc(sc.master)}</b>：「去用本門招式命中敵人 ${TACS.sq.n} 次，回來我記你一功。」`)}else dlg(`流派任務進度 ${S.sq.p}/${TACS.sq.n}。`)}],...(RV.ready()?[['和師父復盤',()=>RV.start(sid)]]:[]),['離開']]);
  if(S.school)return dlg(`<b>${esc(sc.master)}</b>：「你已經是${esc(SCHOOLS[S.school].name)}的弟子了，一個人只能拜一個師父。」${sc.intro}`);
  if(S.lv<TACS.join)return dlg(`<b>${esc(sc.master)}</b>：「${sc.intro}等你到冒險等級 ${TACS.join} 再來拜師吧。」先到野外打幾隻怪升級。`);
  sprLoad('npc_'+sid);dlg(`<b>${esc(sc.master)}</b>：「${sc.intro}想入門的話，先跟我打一場，打贏就收你。」`,[['接受試煉',()=>startTrial(sid)],['再想想']]);
@@ -6226,7 +6383,7 @@ function school(){
 /* ----- 招式一覽（系統選單） ----- */
 function skills(){
  const ss=mySkills(),sc=S.school&&SCHOOLS[S.school];
- shell(`<div class="sec"><div class="card2"><h3>戰鬥怎麼打</h3><p style="margin:0;font-size:14px">準備：選三張卡牌，一張卡一題，不限時，可以看提示。答對那一招變強，沒答對照原本的威力帶進場。<br>走位：手指拖著走，電腦用方向鍵。離怪物夠近是近攻，遠一點是遠攻。<br>出手：光圈縮到剛好時放開或點一下，連段接滿會更痛。<br>格擋：怪物打過來時走出紅圈，或在藍盾重合時點一下。<br>放招：靈力夠了，點下面亮起來的卡牌。<br>必中招和爆擊時刻：答一題短題，答對就擋下來或傷害加倍。</p></div>
+ shell(`<div class="sec"><div class="card2"><h3>戰鬥怎麼打</h3><p style="margin:0;font-size:14px">準備：選五張卡牌，一張卡一題，不限時，可以看提示。答對那一招變強，沒答或沒答對就照原本的威力上場，沒選滿會自動補。<br>走位：手指拖著走，電腦用方向鍵。離怪物夠近是近攻，遠一點是遠攻。<br>出手：光圈縮到剛好時放開或點一下，連段接滿會更痛。<br>格擋：怪物打過來時走出紅圈，或在藍盾重合時點一下。<br>放招：靈力夠了，點下面亮起來的卡牌。<br>必中招和爆擊時刻：答一題短題，答對就擋下來或傷害加倍。<br>復盤：打完回${GAME.city}，找廣場南邊的冒險公會接待（或你的師父）一起回想這趟的題目，復盤完有謝禮。打滿 ${REVIEW.full} 場再去，謝禮最完整。</p></div>
  <div class="card2"><h3>${sc?esc(sc.name)+'・'+myRank(S.school):'流派招式'}</h3>${ss.length?`<div class="plist">${ss.map(s=>{const k=skKey(s.sid,s.i),cur=(S.slot||{})[k]||'',opts=Object.keys(RUNES).filter(id=>runeFree(id,k)>0||cur===id);return `<div class="p" style="flex-wrap:wrap"><span class="grow"><b>${s.n}</b> <span class="lvt">${s.lv} 級</span><small>${hxKind(s)}・靈力 ${RB.skCard(s).mp}・${RB.desc(RB.skCard(s))}・出「${esc(skUnit(s.sid,s.i).name)}」的題目${cur?`・${RUNES[cur][0]}`:''}</small></span><label class="rsel">符紋<select data-rs="${k}" aria-label="${s.n}的符紋"><option value="">不裝</option>${opts.map(id=>`<option value="${id}" ${cur===id?'selected':''}>${RUNES[id][0]}（${RUNES[id][1]}）</option>`).join('')}</select></label></div>`}).join('')}</div>`:`<p class="note" style="margin:0">${sc?'還沒學會招式。':`還沒有拜師。${masterList()}冒險等級 ${TACS.join} 就能去接入門試煉。`}</p>`}</div>
  <div class="card2"><h3>符紋袋</h3>${Object.keys(RUNES).map(id=>`<div class="row" style="font-size:14px">${rIco(id)}<span class="grow"><b>${RUNES[id][0]}</b> <small style="color:var(--soft)">${RUNES[id][1]}</small></span><span>× ${(S.runes||{})[id]||0}</span></div>`).join('')}<p class="note" style="margin:6px 0 0">一個招式裝一枚符紋，隨時可以換，不會消耗。符紋從謎匣和裂隙潮的精英身上拿到。</p></div>
  <p class="note">招式都綁著一個課綱單元：開打前答對那個單元的題目，這一場的招式就會變強。</p></div>`,'skills');
@@ -6238,7 +6395,7 @@ function openMenu(){
  const fv=$('#fv');if(!F||!fv||$('.menu'))return;stopMove();closeDlg();
  const inT=F.map==='town';
  const m=document.createElement('div');m.className='menu';m.setAttribute('role','dialog');m.setAttribute('aria-label','系統選單');
- m.innerHTML=`<div class="sheet"><h2>系統</h2><div class="mgrid">${[['char','角色',meSrc('f')],['skills','招式',A('i_staff')],['cards','卡牌',A('c_atk')],['bag','背包',A('i_bag')],['quests','任務',A('i_scroll')],['report','學習報告',A('i_gem_ink')],['ach','成就牆',A('i_gem_brass')],['dex','圖鑑',A('i_gem_sea')],['settings','設定',A('i_ring')]].map(([k,n,src])=>`<button data-t="${k}"><img src="${src}" alt="" aria-hidden="true">${n}</button>`).join('')}</div>
+ m.innerHTML=`<div class="sheet"><h2>系統</h2><div class="mgrid">${[['char','角色',meSrc('f')],['skills','招式',A('i_staff')],['cards','卡牌',A('c_atk')],['gear','裝備',A('g_w')],['bag','背包',A('i_bag')],['quests','任務',A('i_scroll')],['report','學習報告',A('i_gem_ink')],['ach','成就牆',A('i_gem_brass')],['dex','圖鑑',A('i_gem_sea')],['settings','設定',A('i_ring')]].map(([k,n,src])=>`<button data-t="${k}"><img src="${src}" alt="" aria-hidden="true">${n}${k==='gear'&&gearNew()?`<b class="gdot">新 ${gearNew()}</b>`:''}</button>`).join('')}</div>
   ${inT?'':`<button class="ghost" id="mtown">回${GAME.city}</button>`}<button class="ghost" id="mclose">關閉</button></div>`;
  fv.appendChild(m);F.busy=true;
  m.onpointerdown=e=>{e.stopPropagation();if(e.target===m)closeMenu()};
@@ -6260,27 +6417,13 @@ function char(){
  const nm=$('#nm');nm.value=S.name;nm.oninput=()=>{S.name=nm.value.trim()||'見習越界者';save();$('#hn').textContent=fullName()};
  app.querySelectorAll('.gr[data-g]').forEach(b=>{if(b.dataset.g&&!b.disabled)b.onclick=()=>{S.grade=+b.dataset.g;save();if(HK.live)hkWarm();if(F&&F.map==='town')F.bots=[];const y=$('#view').scrollTop;char();$('#view').scrollTop=y}});
 }
-// 身上的裝備和撿到的裝備。弱的排後面；拆掉要按兩次
-function gearBag(){
- const on=GEAR.slots,l=(S.eqs||[]).slice().sort((a,b)=>gearDiff(b)-gearDiff(a)||b.lv-a.lv),low=l.filter(g=>gearDiff(g)<=0&&gearOn(g.s));
- const full=l.length>=GEAR.max;
- return `<div class="card2" id="eqv"><h3>身上的裝備</h3><div class="plist">${Object.entries(on).map(([k,o])=>{const g=gearOn(k),fl=gearLv(k);return `<div class="p">${g?gearIc(g):`<span class="gic no">${img(o.ic)}</span>`}<span class="grow"><b>${g?`<i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}`:FORGE.slots[k].n}${fl?` +${fl}`:''}</b><small>${o.n}・${g?`Lv ${g.lv}・${gearTxt(g)}`:'一開始就有的，沒有加成'}</small></span>${g?`<button class="btn2 alt" data-off="${k}" ${full?'disabled':''}>脫下</button>`:''}</div>`}).join('')}</div><p class="note" style="margin:6px 0 0">鍛造的強化跟著部位，換裝備不會不見。</p></div>
- <div class="card2"><h3>撿到的裝備 ${l.length}/${GEAR.max}</h3>${l.length?`<div class="plist">${l.map(g=>`<div class="p gp">${gearIc(g)}<span class="grow"><b><i class="gq q${g.q}">${GEAR.q[g.q][0]}</i>${gearName(g)}${g.n?'<em class="gn">新</em>':''}</b><small>${GEAR.slots[g.s].n}・Lv ${g.lv}・${gearTxt(g)}<br>${gearCmp(g)}</small></span><span class="gbt"><button class="btn2" data-wear="${g.id}">換上</button><button class="btn2 alt" data-brk="${g.id}">拆掉</button></span></div>`).join('')}</div>${low.length>1?`<button class="btn2 alt" id="brkall" style="width:100%;margin-top:8px">拆掉 ${low.length} 件沒有比較強的</button>`:''}`:`<p class="note" style="margin:0">還沒有。打倒野外和地下城的怪物，有機會掉裝備，答對越多品質越好。</p>`}<p class="note" style="margin:6px 0 0">拆掉會變成那一界的素材。背包滿了，新撿到的會直接拆掉。</p></div>`;
-}
-function gearBagOn(){
- const again=()=>{const y=$('#view').scrollTop;bag();$('#view').scrollTop=y},sure=(b,fn)=>b.onclick=()=>{if(b.dataset.ok)return fn();b.dataset.ok=1;b.textContent='再按一次拆掉'};
- app.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{gearTake(b.dataset.off);again()});
- app.querySelectorAll('[data-brk]').forEach(b=>sure(b,()=>{toast('拆掉了','拿到 '+gearBreak(b.dataset.brk));again()}));
- const a=$('#brkall');if(a)sure(a,()=>{toast('拆掉了','拿到 '+gearBreak((S.eqs||[]).filter(g=>gearDiff(g)<=0&&gearOn(g.s)).map(g=>g.id)));again()});
- let n=0;for(const g of S.eqs||[])if(g.n){delete g.n;n=1}if(n)save();
-}
 function bag(){
  const owned=SHOP.filter(it=>S.own.includes(it.id)&&it.type!=='use');
-shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化與契靈</h3><div class="row">${FORGE.on?'<button class="btn2" id="gofg">鍛造台</button>':''}${CAP.on?`<button class="btn2" id="gopt">契靈 ${S.pets.length}/${CAP.max}</button>`:''}</div><p class="note" style="margin:6px 0 0">鍛造台也在交界城工坊主那裡。</p></div>`:''}${gearBag()}${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
+shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化與契靈</h3><div class="row">${FORGE.on?'<button class="btn2" id="gofg">鍛造台</button>':''}${CAP.on?`<button class="btn2" id="gopt">契靈 ${S.pets.length}/${CAP.max}</button>`:''}</div><p class="note" style="margin:6px 0 0">鍛造台也在交界城工坊主那裡。</p></div>`:''}${gearMini()}${SHOP.filter(it=>it.type==='use').map(it=>`<div class="card2"><div class="row">${img(it.icon||'i_potion','bico')}<div class="grow"><b>${esc(it.name)} × ${S.bag[it.bag]||0}</b><small style="display:block;color:var(--soft)">${esc(it.desc)}。可以在交易所用 ${costTxt(it.cost)} 換。</small></div></div></div>`).join('')}
  <div class="card2"><h3>素材</h3>${walletHtml()}</div>
  <div class="card2"><h3>裝備與收藏</h3>${owned.length?`<div class="plist">${owned.map(it=>{const eq=equipped(it);return `<div class="p"><span class="ib2">${img(it.id==='t_elite'?'i_rift':ART.shop[it.type])}</span><span class="grow"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small></span>${it.type==='card'?'<span class="bot">已合成</span>':`<button class="btn2 ${eq?'alt':''}" data-e="${it.id}">${eq?'卸下':'裝備'}</button>`}</div>`}).join('')}</div>`:`<p class="note" style="margin:0">還沒有東西。可以到${GAME.city}的交易所用${GAME.gem}交換披風、稱號和嗶嗶外觀。</p>`}</div></div>`,'bag');
  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const it=SHOP.find(x=>x.id===b.dataset.e);equip(it,!equipped(it));save();bag()});
- gearBagOn();if($('#gofg'))$('#gofg').onclick=()=>show('forge');if($('#gopt'))$('#gopt').onclick=()=>show('pets');
+ $('#gogear').onclick=()=>show('gear');if($('#gofg'))$('#gofg').onclick=()=>show('forge');if($('#gopt'))$('#gopt').onclick=()=>show('pets');
 }
 function settings(){
  const seg2=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
@@ -9591,9 +9734,9 @@ const FB={U:136,          // 主角一格高＝136 個戰鬥單位（和 HK.grid
  rest(msg){FB.back=0;B.mode='run';B.tac=null;F.run=B;F.busy=false;F.calm=Math.max(F.calm||0,Date.now()+FB.calm);clearTimers();mapRun();hud();drawMons();drawActors();swStep();mmDot(1);if(msg)bubble(msg);
   const go=()=>{if(!SW.eo||!$('#fv')||FB.act)return;cam();requestAnimationFrame(go)};go()},
  // 打贏一般怪的小卡：不擋路，可以邊走邊看、直接換上裝備
- card(rk,s,use){const fv=$('#fv');if(!fv)return;const o=$('.trip');if(o)o.remove();const d=document.createElement('div');d.className='trip fbr';d.setAttribute('role','status');
-  d.innerHTML=`<b>打贏了${rk?` <i class="b-rk" aria-label="評等 ${rk}">${rk}</i>`:''}</b><span>經驗 +${s.xp}・潛能 +${s.pot}・${GAME.gem} +${s.gem}</span>${s.drops?`<div class="drops">${s.drops}</div>`:''}${s.left>0?`<span>再打贏 ${s.left} 場，地下城的封印門就會打開</span>`:''}${use?`<span>${use}</span>`:''}`;
-  d.onpointerdown=e=>e.stopPropagation();d.onpointerup=e=>e.stopPropagation();fv.appendChild(d);setTimeout(()=>d.remove(),s.drops?9000:5000)},
+ card(rk,s,use){const fv=$('#fv');if(!fv)return;const o=$('.trip');if(o)o.remove();const d=document.createElement('div'),G=/gdrop/.test(s.drops||'');d.className='trip fbr'+(G?' hasg':'');d.setAttribute('role','status');
+  d.innerHTML=`<b>打贏了${rk?` <i class="b-rk" aria-label="評等 ${rk}">${rk}</i>`:''}${G?`<span>　經驗 +${s.xp}・${GAME.gem} +${s.gem}</span>`:''}</b>${G?'':`<span>經驗 +${s.xp}・潛能 +${s.pot}・${GAME.gem} +${s.gem}</span>`}${s.drops?`<div class="drops">${s.drops}</div>`:''}${s.left>0?`<span>再打贏 ${s.left} 場，地下城的封印門就會打開</span>`:''}${use&&!(G&&/^(按左下角|強化的招式還能打 \d+ 場$)/.test(use))?`<span>${use}</span>`:''}`;
+  d.onpointerdown=e=>e.stopPropagation();d.onpointerup=e=>e.stopPropagation();fv.appendChild(d);if(G){const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','關掉');x.textContent='×';x.onclick=e=>{e.stopPropagation();d.remove()};d.appendChild(x);gearFly()}setTimeout(()=>d.remove(),G?20000:s.drops?9000:5000)},
  // 地圖左下角的「招式」：開打前隨時可以答題強化
  kbtn(){const b=$('#kbtn');if(!b)return;const on=FB.on()&&!!B;b.hidden=!on;if(!on)return;const u=RB.used(),n=u?u.ids.filter(x=>x.up).length:0,k=u?n+'|'+u.left:'0';b.classList.toggle('hot',!u);if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=`招式<small>${u?`強化 ${n} 張<br>還有 ${u.left} 場`:'答題強化'}</small>`}}};
 // 地圖的計時：主迴圈、路人、怪物走動
@@ -9925,7 +10068,7 @@ class Fight{
  /* ---- 短題 ---- */
  ask(ph,limit){this.sx=this.sy=0;this.qn++;const a=this.o.ask(ph==='mustQ'?'must':'crit');this.q={...a,limit:limit+(a.more||0),ph};this.go(ph,1e9);this.emit('ask',{q:this.q})}
  answer(i){
-  const q=this.q;if(!q||this.ph!==q.ph)return false;const ok=i===q.a,must=q.ph==='mustQ';this.q=null;this.st.qs.push({k:must?'must':'crit',ok,late:i<0,sec:+this.pt.toFixed(2)});if(this.o.answered)this.o.answered(q,ok);if(!must&&ok)this.st.crit++;
+  const q=this.q;if(!q||this.ph!==q.ph)return false;const ok=i===q.a,must=q.ph==='mustQ';this.q=null;this.st.qs.push({k:must?'must':'crit',ok,late:i<0,sec:+this.pt.toFixed(2)});if(this.o.answered)this.o.answered(q,ok,i);if(!must&&ok)this.st.crit++;
   this.emit('answer',{q,i,ok,must});if(must){const at=this.o.hit?this.o.hit('must'):.4,x=this.o.mustInfo?this.o.mustInfo():{};this.go('mustHit',ok?at+1.35:at+1.5,{ok,at,...x})}else this.go('critHit',1.0,{ok});return true;
  }
  /* ---- 玩家點一下。at 是點下去的那一刻（遊戲秒），比畫面更新準 ---- */
@@ -10021,7 +10164,7 @@ const seen={};
 function shortPool(wid,g){
  const k=wid+g;if(SHORT[k])return SHORT[k];const L=new Map();
  for(const u of unitsOf(wid,g)){const keep=typeof used==='object'&&used[u.id]?[...used[u.id]]:null;
-  for(let i=0;i<48;i++){const q=u.gen();if(q.t!=='c')continue;const t=plain(q.q),c=q.ch.map(plain);if(t.length>34||Math.max(...c.map(x=>x.length))>9||new Set(c).size<c.length||/<(img|svg|canvas)/.test(q.q))continue;if(!L.has(t))L.set(t,[t,c[q.a],...c.filter((_,j)=>j!==q.a)])}
+  for(let i=0;i<48;i++){const q=u.gen();if(q.t!=='c')continue;const t=plain(q.q),c=q.ch.map(plain);if(t.length>34||Math.max(...c.map(x=>x.length))>9||new Set(c).size<c.length||/<(img|svg|canvas)/.test(q.q))continue;if(!L.has(t))L.set(t,Object.assign([t,c[q.a],...c.filter((_,j)=>j!==q.a)],{uid:u.id,un:u.name,ex:q.ex||''}))}
   if(keep)used[u.id]=keep}
  return SHORT[k]=[...L.values()].sort((a,b)=>a[0].length-b[0].length)}
 const skey=(wid,g)=>wid==='gear'?'m'+(g<=3?3:g<=5?5:7):wid==='tide'?'e'+(g<=3?3:g<=5?5:7):'';
@@ -10029,7 +10172,7 @@ const skey=(wid,g)=>wid==='gear'?'m'+(g<=3?3:g<=5?5:7):wid==='tide'?'e'+(g<=3?3:
 function shortQ(wid,g){
  const key=skey(wid,g)||wid+g,L=skey(wid,g)?SHORT[key]:shortPool(wid,g),u=seen[key]||(seen[key]=[]);if(!L.length)return shortQ('gear',g);if(u.length>=L.length)u.length=0;
  let i;do{i=R(0,L.length-1)}while(u.includes(i));u.push(i);
- const [q,ok,...w]=typeof L[i]==='function'?L[i]():L[i],ch=SH([ok,...SH(w).slice(0,2)]);return {q,ch,a:ch.indexOf(ok),sig:key+i,wid,uid:ukey(W(wid),g).slice(0,2),more:Math.min(5,Math.max(0,q.length-16)*.22)};
+ const [q,ok,...w]=typeof L[i]==='function'?L[i]():L[i],ch=SH([ok,...SH(w).slice(0,2)]);return {q,ch,a:ch.indexOf(ok),sig:key+i,wid,uid:ukey(W(wid),g).slice(0,2),more:Math.min(5,Math.max(0,q.length-16)*.22),...RV.sx(key,i,q,ok,L[i])};
 }
 /* ---------- 音效：全部用程式合成 ---------- */
 const SND=(()=>{let A=null,out,nb;
@@ -10576,7 +10719,8 @@ function kCard(id){
  if(k==='heal')return {...o,v:hlV((c.c===1?.65:c.team?.85:1.05)*c.m),team:c.team,refund:c.refund};
  if(k==='buff')return {...o,v:+(1+.5*c.m).toFixed(2)};if(k==='rally')return {...o,v:Math.round(a*3.8)};if(k==='stall')return {...o,v:1};
  return {...o,k:'rand',v:0,vs:{atk:Math.round(a*2.6),heal:hlV(.8*c.m),def:shV(.9*c.m),mp:4}}}
-const pool=()=>[...mySkills().map(skCard),...cardS()&&S.deck.map(cDef).filter(cardOpen).map(c=>kCard(c.id))];
+// 牌組裡現在能用的不夠五張，就從收藏裡補
+const pool=()=>{cardS();const L=[...mySkills().map(skCard),...S.deck.map(cDef).filter(cardOpen).map(c=>kCard(c.id))];for(const id in S.cards)if(L.length<CARD.take&&cardOpen(cDef(id))&&!S.deck.includes(id))L.push(kCard(id));return L};
 // 卡面上的說明：全部照現在的數字算，不用另外寫
 function desc(id){const c=typeof id==='string'?kCard(id):id;if(!c)return '';const x=[cardText(c)];
  if(c.combo)x.push('連段越長越痛');if(c.hits)x.push(`分 ${c.hits} 下打${c.bonus?'，有機會多打一下':''}`);if(c.leech)x.push('命中會回血');if(c.team)x.push('隊友也回血');if(c.refund)x.push(`退 ${c.refund} 點靈力`);if(c.core)x.push(`界核多補 ${c.core} 塊`);if(c.k==='rand')x[0]='傷害、補血、護盾、靈力，翻開才知道';return x.join('，')}
@@ -10585,7 +10729,7 @@ const mpOf=c=>kCard(c.id).mp;
 /* ---------- 開場 ---------- */
 // t：{list 怪物（已經照等級算好）, o:{boss,mon,elite,trial}, units}，由 startTac 準備好
 function open(t){
- leave();T=t;fld=t.fld||null;F=null;picks=[];ans={};cur=null;sel=-1;intel=0;noflee=0;isReuse=0;T.qs=[];T.qxp=0;opt();
+ leave();T=t;fld=t.fld||null;F=null;picks=[];ans={};cur=null;sel=-1;intel=0;noflee=0;isReuse=0;T.qs=[];T.qxp=0;opt();RV.open(T.list.map(f=>f.name).join('、'),T.o.trial||B.wid);
  T.crew=B.team.map((m,i)=>({m,name:m.b.name,role:m.b.role,hp:m.hp,max:m.max,acc:m.b.acc||.8,pow:Math.sqrt(lvxTeam())*(m.b.role==='攻擊手'?1.15:1),key:hkOf(m.b.g),col:m.b.col,i}));
  const pt=T.o.trial?null:petCur();if(pt)T.crew.push({pet:pt,name:(pt.evo?'覺醒的':'')+pt.name,role:'契靈',hp:60,max:60,acc:1,pow:petDmg(pt)/MON.hit/Math.sqrt(lvxTeam())*1.1,col:'#9ff09a',i:T.crew.length});
  X0={wid:B.wid,boss:!!T.o.boss,trial:T.o.trial||'',lw:wOf(T.list[0]),foes:(T.o.boss?[...T.list].reverse():T.list).map((f,i)=>foeOf(f,i,T.list.length)),   // 頭目帶小怪時，小怪先上
@@ -10599,19 +10743,22 @@ function open(t){
 function mapK(id,s){if(s.boss)return 1;const m=MW.sheet[id],R=SPR[id];if(!m||!R)return 1;const h=R.rc[R.clips.idle.seq[0]][3]/R.px;return clamp(Math.max(...m.rc.slice(0,8).map(r=>r[3]))/m.tile*FB.U/h,.88,1.22)}
 // 戰鬥的圖都好了才換人上場；還沒好之前，地圖上原本的人先留著
 const fldReady=()=>{if(fld.ok)return true;const H=HD();if(!H||!H.j||!H.im.b||!FV.every(u=>imgOk(sprLoad(u.s.id))))return false;fld.ok=1;FB.hide();return true};
-/* ---------- 在地圖上打：不用先選卡，帶著的三張直接上場 ---------- */
-// 強化過、還沒用完的那三張
+/* ---------- 在地圖上打：不用先選卡，帶著的五張直接上場 ---------- */
+// 強化過、還沒用完的那幾張
 const used_=()=>{const u=O.use,D=u&&u.left>0&&B&&u.wid===B.wid?pool():null;return D&&u.ids.every(x=>D.some(c=>c.id===x.id))?u:null};
-// 沒有強化過就帶上次選的，不夠的自動補：先一張攻擊，再防禦、治療
-function loadout(){
- const D=pool(),u=used_();if(u){isReuse=1;return u.ids.map(x=>({...D.find(c=>c.id===x.id),boost:x.up,bx:CFG.boost}))}
- const L=(Array.isArray(O.load)?O.load:[]).filter(x=>D.some(c=>c.id===x)).slice(0,3),K=x=>D.find(c=>c.id===x).k,add=f=>{const c=L.length<3&&D.find(c=>!L.includes(c.id)&&f(c));if(c)L.push(c.id)};
- for(const k of ['atk','def','heal'])if(!L.some(x=>K(x)===k))add(c=>c.k===k);while(L.length<Math.min(3,D.length))add(()=>true);return L.map(x=>({...D.find(c=>c.id===x),boost:false,bx:CFG.boost}))}
-function auto(){picks=[];const L=loadout();T.kitq=L.map(c=>({ok:!!c.boost}));begin(L)}
-// 「招式」按鈕：在地圖上隨時選三張卡、一張一題，答對的強化 3 場
+// 不夠五張的自動補（補的照原本的威力）：先補上次帶的，再補缺的種類（攻擊、防禦、治療、輔助），最後有什麼補什麼
+function fill(C){
+ const D=pool(),N=needN(),L=C.slice(0,N),has=f=>L.some(f),add=c=>{if(c&&L.length<N&&!has(x=>x.id===c.id))L.push({...c,boost:false,bx:CFG.boost})};
+ for(const x of Array.isArray(O.load)?O.load:[])add(D.find(c=>c.id===x));for(const k of ['atk','def','heal','buff'])if(!has(c=>c.k===k))add(D.find(c=>c.k===k));for(const c of D)add(c);return L}
+// 有強化過的先帶強化的，沒有就帶上次選的
+function loadout(){const D=pool(),u=used_();if(u)isReuse=1;return fill(u?u.ids.map(x=>({...D.find(c=>c.id===x.id),boost:x.up,bx:CFG.boost})):[])}
+function auto(){picks=[];const L=loadout();T.kitq=L.filter(c=>c.boost).length;begin(L)}
+// 這一場答對的比例：卡牌題拿 CARD.base 題當底，多答的只加分。half 是精英用的：沒答的也算到底數裡
+function qr(half){const C=T.qs.filter(q=>q.k==='card'),X=T.qs.filter(q=>q.k!=='card'),k=T.kitq,cr=k==null?C.filter(q=>q.ok).length:k,ca=k==null&&!half?Math.min(C.length,CARD.base):CARD.base,n=Math.max(cr,ca)+X.length;return n?(cr+X.filter(q=>q.ok).length)/n:0}
+// 「招式」按鈕：在地圖上隨時選五張卡、一張一題，答對的強化 3 場
 function kit(){
  if(!FB.on()||F||!B)return;leave();const f=Object.assign({},lvxFoe(mkFoe(false)));B.q=null;cardS();
- T={list:[f],o:{},kit:1,crew:[],qs:[],qxp:0,fx:null,fld:{at:[{x:0,y:0}],w:1,h:1,z:1}};fld=T.fld;picks=[];ans={};cur=null;sel=-1;intel=0;noflee=0;isReuse=0;opt();FV=[];CV=[];
+ RV.open('',B.wid);T={list:[f],o:{},kit:1,crew:[],qs:[],qxp:0,fx:null,fld:{at:[{x:0,y:0}],w:1,h:1,z:1}};fld=T.fld;picks=[];ans={};cur=null;sel=-1;intel=0;noflee=0;isReuse=0;opt();FV=[];CV=[];
  X0={wid:B.wid,boss:false,trial:'',lw:B.wid,foes:[foeOf(f,0,1)],me:{hp:1,max:1,mp:0}};B.mode='tac';B.tac={o:{},over:0,units:[]};mount();prep()}
 function kitDone(cards){
  const n=cards.filter(c=>c.boost).length;O.load=cards.map(c=>c.id);O.use=n?{wid:B.wid,left:3,ids:cards.map(c=>({id:c.id,up:!!c.boost}))}:null;const x=T.qxp;if(x){const up=gainExp(x);B.exp+=x;if(up)B.lvUp+=up}save();kitOut(n?`${n} 張招式強化好了，可以打 3 場`:'招式換好了，這次沒有強化')}
@@ -10632,7 +10779,7 @@ const segs=(name,L,v)=>`<div class="b-seg" role="group" aria-label="${name}">${L
 /* ---------- 戰前準備 ---------- */
 const styMe=()=>STY[hkLook()]||STY.A;
 const isMob=()=>!T.o.boss&&!T.o.elite&&!T.o.trial&&!T.fx;
-const wN=w=>esc(W(w).name),needN=()=>Math.min(3,pool().length);
+const wN=w=>esc(W(w).name),needN=()=>Math.min(CARD.take,pool().length);
 // 逃跑：怪物和你一樣或比較低，一定逃得掉；每高一級少一成，最少四成。一二年級和試煉一定逃得掉
 const fleeP=()=>T.o.trial||S.grade<=2||fld?1:Math.max(.4,1-.1*Math.max(0,Math.max(...T.list.map(f=>f.lv||1))-S.lv));
 // 這張卡出哪一題
@@ -10649,22 +10796,71 @@ function prep(msg){
  if(!root)return;closeSheet();screen('prep');B.q=null;app.classList.remove('asking');const D=pool(),N=needN(),n=picks.length,up=picks.filter(i=>ans[i]&&ans[i].ok).length,f=T.list[0],E=X0.foes.find(x=>x.src===f),use=isMob()&&!T.kit&&O.use&&O.use.left>0&&O.use.wid===B.wid&&O.use.ids.every(x=>D.some(c=>c.id===x.id))?O.use:null;
  const lead=T.o.trial?`${esc(f.name)}要看看你的本事：把這一場打完就算通過入門試煉。`:f.boss?`${T.list.length>1?`${esc(T.list[1].name)}先擋在前面，打倒牠才輪到頭目。`:''}守關頭目血量很厚，剩一半時會換節奏。先讀情報，開場會比較好打。`:f.elite?`區域精英：${wN(f.e.a)}和${wN(f.e.b)}的題目輪流出${B.elInteg?'，第三張卡是整合題':''}。`:T.fx?`「${esc(f.say||'')}」牠的弱點每次都不一樣，先挑一個。`:`${T.list.length>1?`${T.list.map(x=>esc(x.name)).join('和')}一隻一隻上。`:''}${f.weakName?`牠怕「${esc(f.weakName)}」的題目。`:''}`;
  const warn=T.list.map(lvxWarn).filter(Boolean)[0]||'';
- const u0=T.kit&&used_();q$('#rbp').innerHTML=T.kit?`<div class="b-ph"><div class="b-grow"><h2>整備招式</h2><p>選三張帶著走，一張一題，答對那一招就變強，在${wN(B.wid)}可以打 3 場。${u0?`現在的強化還能打 ${u0.left} 場，選好新的三張才會換掉。`:''}</p></div><button type="button" class="b-back" id="b-flee">收起</button></div>`:`<div class="b-ph"><div class="b-grow"><h2>${esc(f.name)}${E.lv?` <small>${lvxTag(E.lv)}</small>`:''}</h2><p>${lead}${E.feel}。${warn}</p></div><button type="button" class="b-back" id="b-flee" ${noflee?'disabled':''}>${noflee?'跑不掉了':T.o.trial?'下次再說':'逃跑'}</button></div>`;q$('#rbp').innerHTML+=`${msg?`<p class="b-msg" role="status">${msg}</p>`:''}
+ const u0=T.kit&&used_();q$('#rbp').innerHTML=T.kit?`<div class="b-ph"><div class="b-grow"><h2>整備招式</h2><p>選五張帶著走，一張一題，答對那一招就變強，在${wN(B.wid)}可以打 3 場。${u0?`現在的強化還能打 ${u0.left} 場，按下面的「帶走」才會換掉。`:''}</p></div><button type="button" class="b-back" id="b-flee">收起</button></div>`:`<div class="b-ph"><div class="b-grow"><h2>${esc(f.name)}${E.lv?` <small>${lvxTag(E.lv)}</small>`:''}</h2><p>${lead}${E.feel}。${warn}</p></div><button type="button" class="b-back" id="b-flee" ${noflee?'disabled':''}>${noflee?'跑不掉了':T.o.trial?'下次再說':'逃跑'}</button></div>`;q$('#rbp').innerHTML+=`${msg?`<p class="b-msg" role="status">${msg}</p>`:''}
  ${T.kit?'':`<div class="b-tp"><p><b>節奏</b><span class="b-st" aria-label="節奏難度 ${E.dif}，最高 5">${'★'.repeat(E.dif)}<i>${'★'.repeat(5-E.dif)}</i></span>${T.o.trial?'':`<b>性子</b><span>${E.temper.map(t=>TEMPER[t].n).join('、')}</span>`}</p>${E.temper.map(t=>`<p>${E.temper.length>1?TEMPER[t].n+'：':''}${TEMPER[t].t}。</p>`).join('')}<p><b>你的長處</b>${styMe().n}，${styMe().s}</p></div>`}
- ${T.fx?`<h3 class="b-h">挑一個弱點，三張卡的題目都從這裡出</h3><div class="b-fx" role="radiogroup" aria-label="這一次的弱點">${T.fx.map((t,i)=>`<button type="button" class="b-fxb${i===sel?' on':''}" role="radio" aria-checked="${i===sel}" data-fx="${i}" ${Object.keys(ans).length?'disabled':''}><em>${t.deep?'裂縫核心':esc(W(t.w).subj)}</em><b>${esc(t.name)}</b><small>${t.deep?'比較難，答對的卡都 +50%':esc(W(t.w).subj)+'卡 +50%，其他 +30%'}</small></button>`).join('')}</div>`:''}
+ ${T.fx?`<h3 class="b-h">挑一個弱點，五張卡的題目都從這裡出</h3><div class="b-fx" role="radiogroup" aria-label="這一次的弱點">${T.fx.map((t,i)=>`<button type="button" class="b-fxb${i===sel?' on':''}" role="radio" aria-checked="${i===sel}" data-fx="${i}" ${Object.keys(ans).length?'disabled':''}><em>${t.deep?'裂縫核心':esc(W(t.w).subj)}</em><b>${esc(t.name)}</b><small>${t.deep?'比較難，答對的卡都 +50%':esc(W(t.w).subj)+'卡 +50%，其他 +30%'}</small></button>`).join('')}</div>`:''}
  ${T.o.boss&&LIT[B.key]?`<button type="button" class="b-reuse b-lit" id="b-lit" ${intel?'disabled':''}><b>${intel===1?'情報到手，前兩輪傷害 +20%':intel===2?'這次的情報沒有讀出來':'先讀一份情報'}</b><small>${intel?'只能讀一次':'一題素養題，不限時。讀懂了，前兩輪傷害 +20%'}</small></button>`:''}
  ${use?`<button type="button" class="b-reuse" id="b-use"><b>沿用上次的卡牌，直接開打</b><small>${use.ids.map(x=>{const c=D.find(c=>c.id===x.id);return esc(c.n)+(x.up?'（強化）':'')}).join('、')}。還能用 ${use.left} 場</small></button>`:''}
- <h3 class="b-h">選 ${N} 張卡牌<small>每張一題，答對那一招變強</small></h3>
+ <h3 class="b-h">選 ${N} 張卡牌（${n}/${N}）<small>想答幾題都可以</small></h3>
  <div class="b-cards">${D.map(c=>{const a=ans[c.id],on=picks.includes(c.id),b=a&&a.ok,m=made(c),tn=topicName(c);return `<button type="button" class="b-cd${on?' on':''}${b?' up':''}" data-c="${c.id}" aria-pressed="${on}"><span class="b-ci"><img src="${A(c.ic)}" alt=""></span><b>${esc(c.n)}</b><small>${KIND[c.k]}・靈力 ${c.mp}</small><em>${cardText(m)}</em>${tn?`<small class="b-un">${esc(tn)}</small>`:''}${on?`<u>${b?'已強化':a?'沒強化':'原本威力'}</u>`:a?`<u class="off">${b?'答對了':'答過了'}</u>`:''}</button>`}).join('')}</div>
  ${X0.me.hp<X0.me.max&&(S.bag.potion||0)>0?`<button type="button" class="b-sub" id="b-pot">喝療傷藥回血（${X0.me.hp}/${X0.me.max}，還有 ${S.bag.potion} 瓶）</button>`:''}
- <div class="b-acts"><button type="button" class="b-big" id="b-go" ${n<N||T.fx&&sel<0?'disabled':''}>${T.fx&&sel<0?'先挑一個弱點':n<N?`還要選 ${N-n} 張`:T.kit?(up?`帶這三張走（${up} 張強化）`:'帶這三張走'):up?`開打（${up} 張強化）`:'開打'}</button></div>${O.n<3&&!T.kit?'<p class="b-tip">用一根手指拖著走，光圈縮到剛好時放開就出手，接著照節奏點。電腦用方向鍵走、空白鍵出手。</p>':''}`;
+ <div class="b-acts"><button type="button" class="b-big" id="b-go" ${T.fx&&sel<0||T.kit&&!n?'disabled':''}>${T.fx&&sel<0?'先挑一個弱點':T.kit&&!n?'先選一張卡':`${T.kit?'帶走':n?'開打':'直接開打'}${up?`（${up} 張強化）`:''}${n<N?`<small>${n?`其他 ${N-n} 張`:`${N} 張卡`}自動帶，照原本的威力</small>`:''}`}</button></div>${O.n<3&&!T.kit?'<p class="b-tip">用一根手指拖著走，光圈縮到剛好時放開就出手，接著照節奏點。電腦用方向鍵走、空白鍵出手。</p>':''}`;
+ fan.mount(D);
  q$('#rbp').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;SND.on();SND.ui();
-  if(T.kit){if(b.id==='b-flee')return kitOut('');if(b.id==='b-go')return kitDone(picks.map(i=>made(D.find(c=>c.id===i))))}
-  if(b.id==='b-flee')return flee(0);if(b.id==='b-lit')return readLit();if(b.id==='b-use'){isReuse=1;const L=O.use.ids.map(x=>({...D.find(c=>c.id===x.id),boost:x.up,bx:CFG.boost}));return begin(L)}
-  if(b.dataset.fx!=null){sel=+b.dataset.fx;return again()}if(b.id==='b-go')return begin(picks.map(i=>made(D.find(c=>c.id===i))));if(b.id==='b-pot'){drink();return again()}
-  const id=b.dataset.c;if(!id)return;if(picks.includes(id)){picks=picks.filter(x=>x!==id);return again()}if(T.fx&&sel<0)return toast('先挑一個弱點','三張卡的題目都從弱點出');if(picks.length>=N)return toast('已經選滿了','先點一張選好的卡牌，把它拿掉');if(ans[id]){picks.push(id);return again()}cardQ(D.find(c=>c.id===id))};
+  if(T.kit){if(b.id==='b-flee')return kitOut('');if(b.id==='b-go')return kitDone(fill(picks.map(i=>made(D.find(c=>c.id===i)))))}
+  if(b.id==='b-flee')return flee(0);if(b.id==='b-lit')return readLit();if(b.id==='b-use'){isReuse=1;T.kitq=O.use.ids.filter(x=>x.up).length;return begin(fill(O.use.ids.map(x=>({...D.find(c=>c.id===x.id),boost:x.up,bx:CFG.boost}))))}
+  if(b.dataset.fx!=null){sel=+b.dataset.fx;return again()}if(b.id==='b-go'){const L=fill(picks.map(i=>made(D.find(c=>c.id===i))));if(isMob())O.load=L.map(c=>c.id);return begin(L)}if(b.id==='b-pot'){drink();return again()}
+  const id=b.dataset.c;if(!id||fan.tap(id))return;if(picks.includes(id)){picks=picks.filter(x=>x!==id);return again()}if(T.fx&&sel<0)return toast('先挑一個弱點','五張卡的題目都從弱點出');if(picks.length>=N)return toast('已經選滿了','先點一張選好的卡牌，把它拿掉');if(ans[id]){picks.push(id);return again()}cardQ(D.find(c=>c.id===id))};
 }
-const again=m=>{const p=q$('#rbp'),y=p?p.scrollTop:0;prep(m);const n=q$('#rbp');if(n)n.scrollTop=y};
+/* ---------- 扇形手牌：選到的那張往上抽出來，說明浮在畫面上 ----------
+   第一下點卡是選到（抽出一截、浮出說明），再點一下或往上一撥才真的抽出來。牌多的時候左右滑 */
+const fan={id:null,D:[],off:0,drag:null,mute:0,
+ i(){return Math.max(0,fan.D.findIndex(c=>c.id===fan.id))},
+ // 準備畫面排好後：上半是怪物的資料（自己捲動），下半是說明、手牌、開打
+ mount(D){
+  const P=q$('#rbp'),C=P&&P.querySelector('.b-cards');if(!C)return;const h=C.previousElementSibling,info=document.createElement('div'),hand=document.createElement('div'),say=document.createElement('div');
+  info.className='b-info';hand.className='b-hand';say.className='b-say';say.setAttribute('aria-live','polite');while(P.firstChild!==h)info.append(P.firstChild);
+  const pot=P.querySelector('#b-pot'),tip=P.querySelector('.b-tip');if(pot)info.append(pot);if(tip)info.append(tip);
+  // 要按的先看得到：沿用、情報排在怪物資料前面。融合怪先挑弱點，挑好才把手牌拿出來
+  const ph=info.querySelector('.b-ph');for(const x of['#b-lit','#b-use']){const b=info.querySelector(x);if(b&&ph)ph.after(b)}if(T.fx&&sel<0)hand.classList.add('pre');C.classList.add('b-fan');hand.append(h,say,C,P.querySelector('.b-acts'));P.append(info,hand);
+  fan.D=D;const free=c=>!picks.includes(c.id),k=D.findIndex(c=>c.id===fan.id);
+  // 剛帶走一張就換下一張還沒選的；第一次打開選中間那張
+  if(k<0){const m=Math.min(2,D.length-1);fan.id=(free(D[m])?D[m]:D.find(free)||D[m]).id}
+  else if(!free(D[k])&&picks.length<needN()){const n=D.slice(k+1).find(free)||D.find(free);if(n)fan.id=n.id}
+  C.onpointerdown=fan.down;C.onpointermove=fan.move;C.onpointerup=C.onpointercancel=fan.up;
+  C.onkeydown=e=>{const s=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!s)return;e.preventDefault();fan.focus(fan.D[Math.max(0,Math.min(fan.D.length-1,fan.i()+s))].id);const b=fan.el(fan.id);if(b)b.focus({preventScroll:true})};
+  C.classList.add('now');fan.lay();fan.say();void C.offsetWidth;C.classList.remove('now')},
+ el:id=>q$('#rbp').querySelector(`.b-cd[data-c="${id}"]`),
+ // 幾張放得下、一張隔多遠：放不下的往兩邊滑，邊上會露出一角
+ geo(){const C=q$('.b-fan'),n=fan.D.length,W=C.offsetWidth||360,cw=(C.firstElementChild&&C.firstElementChild.offsetWidth)||96,vis=Math.max(3,Math.min(n,Math.floor((W-cw-8)/(cw*.64))+1)),r=Math.max(620,W*1.7),ch=(C.firstElementChild&&C.firstElementChild.offsetHeight)||146,e=(vis-1)/2+.25,hw=cw/2+ch/2*Math.sin(Math.min(.3,e*cw*.62/r)),sp=Math.min(cw*.9,(W/2-5-hw)/e);return {C,n,W,cw,ch,vis,sp,r}},
+ lay(f){
+  const g=fan.geo(),k=f==null?fan.i():f,e=(g.vis-1)/2,o=g.n<=g.vis?(g.n-1)/2:Math.max(e,Math.min(g.n-1-e,k)),fi=fan.i();g.C.style.setProperty('--r',g.r+'px');g.C.classList.toggle('more',g.n>g.vis);
+  g.C.classList.toggle('ml',o-e>.4);g.C.classList.toggle('mr',o+e<g.n-1.4);
+  [...g.C.children].forEach((b,i)=>{const d=i-o+Math.sign(i-fi)*.25;let a=d*g.sp/g.r;if(i===fi)a=fan.fit(a,g);b.style.setProperty('--a',(a*57.2958).toFixed(2)+'deg');b.style.zIndex=i===fi?60:40-Math.abs(i-fi);b.classList.toggle('foc',i===fi);b.classList.toggle('lf',i<fi);b.classList.toggle('rt',i>fi)})},
+ // 選到的那張放大、抽高之後還是整張留在畫面裡：太靠邊就收進來、擺正一點
+ fit(a,g){for(let k=0;k<4;k++){const hw=.55*(g.cw*Math.cos(a)+g.ch*Math.sin(Math.abs(a)))+6,m=Math.asin(Math.max(.01,Math.min(1,(g.W/2-4-hw)/(g.r+38))));a=Math.max(-m,Math.min(m,a))}return a},
+ focus(id){if(id===fan.id)return;fan.id=id;fan.lay();fan.say();SND.ui()},
+ // 浮在畫面上的說明：名字、現在的效果、答對會變多少、出哪個單元
+ say(){
+  const e=q$('#rbp').querySelector('.b-say'),c=fan.D[fan.i()];if(!e||!c)return;const a=ans[c.id],on=picks.includes(c.id),m=made(c),tn=topicName(c),pl=cardText({...m,boost:true}),wait=T.fx&&sel<0,full=picks.length>=needN();
+  e.innerHTML=`<b>${esc(c.n)}</b><em>${cardText(m)}</em>${m.boost?'<i class="up">已經強化</i>':a?'<i>照原本的威力</i>':pl!==cardText(m)?`<i>答對：${pl}</i>`:''}<small>${KIND[c.k]}・靈力 ${c.mp}${tn&&!wait?'・'+esc(tn):''}</small><small class="do">${wait?'先挑一個弱點':on?'已經帶著，再點一下放回去':full?`已經選滿 ${needN()} 張`:a?'再點一下抽出來':'再點一下抽出來，答一題變強'}</small>`;
+  e.classList.remove('in');void e.offsetWidth;e.classList.add('in')},
+ // 點到別張：先選到它。點選到的那張：抽出來
+ tap(id){if(performance.now()<fan.mute)return true;if(id!==fan.id){fan.focus(id);return true}if(!picks.includes(id)&&picks.length<needN()&&!(T.fx&&sel<0))fan.fly(id);return false},
+ // 抽出來的那一下：複製一張往上飛，下面照常出題
+ fly(id){const b=fan.el(id);if(!b||calmOn())return;const r=b.getBoundingClientRect(),R=root.getBoundingClientRect(),k=root.offsetWidth/(R.width||1)||1;if(!r.width)return;const c=b.cloneNode(true);c.removeAttribute('data-c');c.className='b-cd b-fly'+(b.classList.contains('up')?' on up':'');c.tabIndex=-1;c.setAttribute('aria-hidden','true');c.style.cssText=`left:${(r.left-R.left)*k}px;top:${(r.top-R.top)*k}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`;root.append(c);setTimeout(()=>c.remove(),460)},
+ down(e){if(e.button)return;fan.drag={x:e.clientX,y:e.clientY,i:fan.i(),id:e.pointerId,b:e.target.closest('.b-cd'),m:0}},
+ move(e){
+  const d=fan.drag;if(!d||d.id!==e.pointerId)return;const g=fan.geo(),k=g.W/(g.C.getBoundingClientRect().width||g.W),dx=(e.clientX-d.x)*k,dy=(e.clientY-d.y)*k;
+  if(!d.m){if(dy<-34&&-dy>Math.abs(dx)*1.3&&d.b){d.m=2;fan.mute=0;const id=d.b.dataset.c;fan.drag=null;fan.id!==id&&fan.focus(id);d.b.click();fan.mute=performance.now()+350;return}if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy))return;d.m=1;try{g.C.setPointerCapture(e.pointerId)}catch(x){}}
+  // 放得下：手指滑到哪張就選哪張。放不下：整副牌跟著手指走
+  let t;if(g.n<=g.vis){const r=g.C.getBoundingClientRect();t=(e.clientX-r.left-r.width/2)*k/g.sp+(g.n-1)/2}else t=d.i-dx/g.sp;
+  const c=fan.D[Math.max(0,Math.min(g.n-1,Math.round(t)))];if(c)fan.focus(c.id)},
+ up(){const d=fan.drag;fan.drag=null;if(d&&d.m)fan.mute=performance.now()+250}};
+addEventListener('resize',()=>{if(root&&scr==='prep'&&q$('.b-fan'))fan.lay()});
+// 戰鬥中：按下的那張抬起來，招式名稱和效果用大字浮在上方，兩秒淡掉，不擋手
+function sayCast(c){const s=q$('#rbs');if(!s||!c)return;let e=q$('#rbsay');if(!e){e=document.createElement('div');e.id='rbsay';e.className='b-say';e.setAttribute('aria-live','polite');root.append(e)}e.innerHTML=`<b>${esc(c.n)}</b><em>${c.boost?'強化・':''}${cardText(c)}</em>`;e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
+const again=m=>{const g=()=>q$('.b-info'),p=g(),y=p?p.scrollTop:0;prep(m);const n=g();if(n)n.scrollTop=y};
 function drink(){if((S.bag.potion||0)<=0)return;S.bag.potion--;const n=Math.round(Math.max(35,hpMax()*.4));if(F){F.hp=Math.min(F.max,F.hp+n);onEv('gain',{n})}else{B.php=Math.min(hpMax(),X0.me.hp+n);X0.me.hp=B.php}save()}
 /* ---------- 開打前的題目：用原本的答題面板，所有題型都能出 ---------- */
 function openSheet(bar){const s=q$('#rbsheet');s.innerHTML=`<div class="b-q">${bar}<div class="panel" id="panel"></div></div>`;s.hidden=false}
@@ -10674,7 +10870,7 @@ function cardQ(c){
  if(tp.op){let o;do{o=opQ(tp.op,B.g||S.grade)}while(B.seen.has(o.q.sig)&&t++<30);q=o.q;u=o.U;un=u.name}else{u=tp.u;un=tp.un||u.name;do{q=tp.q()}while(B.seen.has(q.sig)&&t++<30);q.uid=u.id;q.h1=q.h1||u.h1;q.h2=q.h2||u.h2}
  B.seen.add(q.sig);q.uname=un;q.code=u.code||'';cur={c,nth};
  openSheet(`<div class="b-qb"><img src="${A(c.ic)}" alt=""><b>${esc(c.n)}</b><button type="button" class="b-skip" id="b-skip">不答，直接帶</button></div>`);
- q$('#b-skip').onclick=()=>{if(B.q)clearInterval(B.q.tick);B.q=null;if(!picks.includes(c.id))picks.push(c.id);T.skipN=(T.skipN||0)+1;SND.ui();again()};
+ q$('#b-skip').onclick=()=>{if(B.q){clearInterval(B.q.tick);RV.add(B.q,{k:'card',c:c.n,sk:1})}B.q=null;if(!picks.includes(c.id))picks.push(c.id);SND.ui();again()};
  ask(q,{rb:1,unit:u,cname:`卡牌「${c.n}」`,card:c,faded:c.card&&cardFaded(c.card)});
 }
 function readLit(){const L=LIT[B.key],i=R(0,L.length-1),q=Object.assign({sig:'lit'+i,lit:1},L[i]);cur={lit:1};openSheet('<div class="b-qb"><b>開戰前的情報</b></div>');ask(q,{rb:1,ward:1,unit:{id:'lit',name:'情報'},cname:'情報'})}
@@ -10683,14 +10879,14 @@ function effTxt(ctx){const q=B.q,full=q.r==null||q.r===1;if(ctx.ward)return '讀
 const missTxt=ctx=>ctx.ward?'這份情報沒有讀出來，照樣可以開打。':`${esc(ctx.card.n)}照原本的威力帶進場。`;
 const xpOf=(ok,hint)=>ok?Math.round((hint?5:8)*coreMul(B.wid)*lvxXp(T.list[0])):0;
 function answered(ok){
- const q=B.q,ctx=B.ctx;if(ctx.cap)return capDone(ok);const full=ok&&(q.r==null||q.r===1);let msg='';T.qs.push({k:ctx.ward?'lit':'card',ok:full});T.qxp+=ctx.ward?(full?12:0):xpOf(full,q.hint);
+ const q=B.q,ctx=B.ctx;if(ctx.cap)return capDone(ok);const full=ok&&(q.r==null||q.r===1);let msg='';T.qs.push({k:ctx.ward?'lit':'card',ok:full});RV.add(q,{k:ctx.ward?'lit':'card',c:ctx.card?ctx.card.n:'',ok:full});T.qxp+=ctx.ward?(full?12:0):xpOf(full,q.hint);
  if(ctx.ward)intel=full?1:2;else{const c=ctx.card;ans[c.id]={ok:full,uid:q.uid};if(!picks.includes(c.id))picks.push(c.id);if(full&&ctx.faded){S.dust=(S.dust||0)+CARD.fadeDust;msg=`「${esc(c.n)}」恢復光澤，多拿 ${CARD.fadeDust} 卡塵。`}save()}
  B.q=null;SND.ui();again(msg);
 }
 /* ---------- 戰鬥中的短題 ---------- */
 function shortAsk(kind){const f=F.F.src,g=B.g||S.grade;let w=B.wid;T.sn=(T.sn||0)+1;if(f.trial)w=T.o.trial;else if(f.elite&&f.e)w=T.sn%2?f.e.b:f.e.a;else if(f.fx){const t=T.fx[sel<0?0:sel];w=t.w?(t.w===f.fx.a?f.fx.b:f.fx.a):T.sn%2?f.fx.b:f.fx.a}return shortQ(openAt(w)?w:B.wid,g)}
 // 短題是複習：算進今天答題數和經驗，不算進單元精熟度
-function shortDone(q,ok){T.qs.push({k:'short',ok});B.total++;if(ok){B.correct++;T.qxp+=Math.round(5*coreMul(B.wid)*lvxXp(F.F.src));S.week.c[q.uid]=(S.week.c[q.uid]||0)+1;S.day.c++;driveOk({uid:q.uid+'s',hint:1})}save()}
+function shortDone(q,ok,i){T.qs.push({k:'short',ok});RV.short(q,ok,i);B.total++;if(ok){B.correct++;T.qxp+=Math.round(5*coreMul(B.wid)*lvxXp(F.F.src));S.week.c[q.uid]=(S.week.c[q.uid]||0)+1;S.day.c++;driveOk({uid:q.uid+'s',hint:1})}save()}
 
 /* ---------- 開打 ---------- */
 function begin(cards){
@@ -10698,7 +10894,7 @@ function begin(cards){
   if(!root)return;closeSheet();T.cards=cards;O.n++;save();screen('fight');parts=[];arcs=[];pops=[];bolts=[];mg=cfx=null;CFX.load(cards);judgeTxt=null;shieldFx=null;darkT=dark=0;rate=1;stop=0;chainShow=0;showHp.h=X0.me.hp/X0.me.max;showHp.f=1;hero.ghost=[];paused=false;laneFx=patTag=null;
   {const d=Math.max(...X0.foes.map(f=>f.dif)),k=tier()+d;BAG.k===k||(BAG.length=0,BAG.k=k)}if(fld){showHp.f=1}const f=T.list[0],k=f.trial?'trial':f.boss?'boss':f.elite?'elite':f.fx?'fx':'mob';
   F=new Fight({foes:X0.foes,me:{...X0.me,shot:cards.some(c=>c.reach)?1.15:1},crew:T.crew.map(c=>({hp:c.hp,max:c.max,acc:c.acc,pow:c.pow,role:c.role})),tier:tier(),cards,qMax:QN[k],intel:intel===1,ask:shortAsk,answered:shortDone,assist:O.assist,free:O.free||S.grade<=2,pat:O.pat,bag:BAG,tune:tuneOf(),field:fld,hit:hitAt,mustInfo:()=>({to:foe.m&&foe.m.to||'one',heal:!f.trial&&!F.F.src.elite&&foe.mi===foe.hs}),on:onEv});
-  q$('#rbp').innerHTML=`<div id="rbpad"><div id="rbjoy" aria-hidden="true"><i id="rbjb"><i id="rbjk"></i></i><span>拖曳走位</span></div><div id="rbpt" aria-live="polite"><b></b><small></small></div></div><div id="rbq" hidden></div><div id="rbh">${cards.map((c,i)=>`<button type="button" class="b-hc${c.boost?' up':''}" data-h="${i}"><i></i><img src="${A(c.ic)}" alt=""><b>${esc(c.n)}</b><small>靈力 ${c.mp}</small></button>`).join('')}</div>`;q$('#rbp').onclick=null;if(fld)fit();
+  q$('#rbp').innerHTML=`<div id="rbpad"><div id="rbjoy" aria-hidden="true"><i id="rbjb"><i id="rbjk"></i></i><span>拖曳走位</span></div><div id="rbpt" aria-live="polite"><b></b><small></small></div></div><div id="rbq" hidden></div><div id="rbh" style="--n:${Math.max(3,cards.length)}">${cards.map((c,i)=>`<button type="button" class="b-hc${c.boost?' up':''}" data-h="${i}" style="--f:${i-(cards.length-1)/2};--y:${((i-(cards.length-1)/2)**2*1.4).toFixed(1)}px"><i></i><img src="${A(c.ic)}" alt=""><b>${esc(c.n)}</b><small>靈力 ${c.mp}</small></button>`).join('')}</div>`;q$('#rbp').onclick=null;if(fld)fit();
   MUS.start(X0.trial||X0.wid,T.o.boss||T.o.elite);banner=fld?{t:0,life:.9,a:F.F.name,b:hiLv()?`比你高 ${hiLv()} 級`:X0.foes.length>1?`一共 ${X0.foes.length} 隻`:'開打',c:hiLv()?'#6e2a1c':'#1f3a4a',side:1}:{t:0,life:1.2,a:F.F.name,b:T.o.trial?'請指教':'出現了',c:'#1f3a4a',big:1};SND.swing();ui('intro')};
  const p=load_();if(fld&&scr!=='prep'){screen('wait');setTimeout(()=>{if(root&&scr==='wait')q$('#rbp').innerHTML='<p>準備中…</p>'},180);return p.then(go,()=>{if(!root)return;leave();tacFlee();bubble('圖沒有載完，檢查網路後再走近一次')})}
  q$('#rbsheet').innerHTML='<div class="b-q b-wait"><p>準備中…</p></div>';q$('#rbsheet').hidden=false;
@@ -10714,7 +10910,7 @@ function padNow(){const e=q$('#rbpad'),c=F.ph==='combo',a=F.ph==='foeAtk';if(!e|
  if(b&&b.k==='roll')return padT(on?'一直點！':'準備連點',on?`${b.n} 下，要 ${b.need} 下`:`重合後點 ${b.need} 下以上`);if(on)return padT(h?'放開！':more?'連點！':'點！',c?(far?'遠攻':'近攻'):'擋下來');if(b&&b.q)return padT('','');
  padT(c?(more?'接著點…':h?'拖著走…':'等一下…'):h?'走出紅圈…':'走開或格擋',(c?'光圈':'藍盾')+(h?'重合時放開':more?'重合時再點一下':'重合時點一下'))}
 function capShow(){const b=q$("#rbcap");if(!b)return;const on=capOk()&&!paused;if(b.hidden===on){b.hidden=!on;if(on)b.textContent=`收服（契印石 ${S.bag.seal}）`}}
-function hud(){capShow();if(F&&q$('#rbpad')){if(F.warn&&!F.over&&!F.q){padN='warn';padT('要離開嗎？','再走遠一點就離開戰鬥')}else if(fld&&F.ph==='intro'&&hiLv()){padN='hi';padT('小心',`牠比你高 ${hiLv()} 級，可以先走遠`)}else padNow()}if(!F||!q$('#rbh'))return;const k=F.mp+'|'+F.queue+'|'+F.over;if(k===hudK)return;hudK=k;root.querySelectorAll('.b-hc').forEach((b,i)=>{const c=F.cards[i],on=c.mp<=F.mp;b.classList.toggle('rdy',on&&!F.over);b.classList.toggle('q',F.queue===i);b.children[0].style.height=clamp(F.mp/c.mp)*100+'%';b.children[3].textContent=F.over?'':F.queue===i?'等一下就放':on?'點一下放招':`靈力 ${F.mp}/${c.mp}`})}
+function hud(){capShow();if(F&&q$('#rbpad')){if(F.warn&&!F.over&&!F.q){padN='warn';padT('要離開嗎？','再走遠一點就離開戰鬥')}else if(fld&&F.ph==='intro'&&hiLv()){padN='hi';padT('小心',`牠比你高 ${hiLv()} 級，可以先走遠`)}else padNow()}if(!F||!q$('#rbh'))return;const k=F.mp+'|'+F.queue+'|'+F.over;if(k===hudK)return;hudK=k;root.querySelectorAll('.b-hc').forEach((b,i)=>{const c=F.cards[i],on=c.mp<=F.mp;b.classList.toggle('rdy',on&&!F.over);if(F.queue===i&&!b.classList.contains('q')&&!F.over)sayCast(c);b.classList.toggle('q',F.queue===i);b.children[0].style.height=clamp(F.mp/c.mp)*100+'%';b.children[3].textContent=F.over?'':F.queue===i?'準備放':on?'放招':`靈力 ${F.mp}/${c.mp}`})}
 function showQ(q){const e=q$('#rbq');if(!e)return;const m=q.ph==='mustQ';e.className=m?'must':'crit';e.innerHTML=`<div class="b-qx${q.q.length>22?' long':''}"><p>${esc(q.q)}</p><div class="b-ab n${q.ch.length}">${q.ch.map((x,i)=>`<button type="button" class="b-an" data-q="${i}">${esc(x)}</button>`).join('')}</div></div>`;e.style.setProperty('--k','1');e.hidden=false;q$('#rbpad').hidden=true;q$('#rbh').hidden=true}
 function markQ({i,ok,q}){const e=q$('#rbq');if(!e)return;e.classList.add('done',ok?'good':'bad');e.querySelectorAll('[data-q]').forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add('right');else if(j===i)b.classList.add('wrong')});if(!ok){const p=e.querySelector('p');p.innerHTML=`<em>${i<0?'來不及了':'答錯了'}</em>正確是 ${esc(q.ch[q.a])}`}}
 function hideQ(){const e=q$('#rbq');if(!e||e.hidden)return;e.hidden=true;q$('#rbpad').hidden=false;q$('#rbh').hidden=false}
@@ -10755,7 +10951,7 @@ addEventListener('keyup',e=>{delete keys[e.code];if(e.code==='Space'){keys_.sp=0
 // 每一格把方向交給規則；出題時搖桿和按鍵都清掉，要重新按才會走
 function steer(){if(!F||F.over)return;let x=joy.x,y=joy.y;for(const k in keys){x+=KEYS[k][0];y+=KEYS[k][1]}F.move(x,y)}
 function onClick(e){if(scr!=='fight'||e.detail!==0)return;const b=e.target.closest('button');if(!b||!F||paused)return;if(b.dataset.h!==undefined){F.card(+b.dataset.h);hudK='';hud()}else if(b.dataset.q!==undefined)F.answer(+b.dataset.q)}
-addEventListener('keydown',e=>{if(scr!=='fight'||!root||e.repeat||!q$('#rbsheet').hidden)return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();return paused?resume():pause()}if(paused||!F)return;if(e.code==='Space'){e.preventDefault();F.down=keys_.sp=1;tapNow(e)}if(KEYS[e.code]){e.preventDefault();if(!F.q)keys[e.code]=1}const n={Digit1:0,Digit2:1,Digit3:2,Numpad1:0,Numpad2:1,Numpad3:2}[e.code];if(n!==undefined){if(F.q)F.answer(n);else{F.card(n);hudK='';hud()}}});
+addEventListener('keydown',e=>{if(scr!=='fight'||!root||e.repeat||!q$('#rbsheet').hidden)return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();return paused?resume():pause()}if(paused||!F)return;if(e.code==='Space'){e.preventDefault();F.down=keys_.sp=1;tapNow(e)}if(KEYS[e.code]){e.preventDefault();if(!F.q)keys[e.code]=1}const n={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3,Numpad5:4}[e.code];if(n!==undefined){if(F.q){if(n<F.q.ch.length)F.answer(n)}else{F.card(n);hudK='';hud()}}});
 /* ---------- 暫停、道具、逃跑、收服 ---------- */
 function pause(){
  if(!F||F.over||paused||scr!=='fight')return;joyEnd();paused=true;const e=q$('#rbpause'),bg=S.bag,p=Math.round(fleeP()*100);e.hidden=false;
@@ -10778,7 +10974,7 @@ function capture(){
  const kind=(OPQ.cap||{})[B.wid]||(B.wid==='tide'?'spell':'line');let o,n=0;do{o=opQ(kind,B.g||S.grade)}while(B.seen.has(o.q.sig)&&n++<30);const q=o.q;B.seen.add(q.sig);q.uname=o.U.name;q.code=o.U.code||'';
  openSheet(`<div class="b-qb"><img src="${A('i_ring')}" alt=""><b>契印石：收服「${esc(t.name)}」</b></div>`);ask(q,{rb:1,cap:1,tgt:t,unit:o.U,cname:'契印石'})}
 function capDone(ok){
- const ctx=B.ctx,t=ctx.tgt;B.q=null;app.classList.remove('asking');closeSheet();paused=false;lastNow=performance.now();let a='牠逃走了',b='契印石碎了';
+ const ctx=B.ctx,t=ctx.tgt;RV.add(B.q,{k:'cap',ok:ok&&(B.q.r==null||B.q.r===1)});B.q=null;app.classList.remove('asking');closeSheet();paused=false;lastNow=performance.now();let a='牠逃走了',b='契印石碎了';
  if(ok&&ctx.capOk){const pt=petAdd(t.f,B.wid);t.f.caught=1;a='收服成功！';b=t.name;T.capMsg=S.pets.includes(pt)?'':'身上的契靈滿了，牠先住進交界城的契靈園。'}else t.f.fled=1;
  F.fhp=0;F.fell();banner={t:0,life:1.9,a,b,c:t.f.caught?'#2f5f2c':'#4a4238',big:1}}
 
@@ -10789,16 +10985,16 @@ function settle(f){
  for(const i in f.st.used){const c=T.cards[i],n=f.st.used[i];S.cuse=(S.cuse||0)+n;if(c.sk)for(let k=0;k<n;k++)skillUsed(c.sk,msgs);if(c.core){const cs=coreS();cs.n[c.w]=(cs.n[c.w]||0)+c.core*n;S.coreAll=(S.coreAll||0)+c.core*n;msgs.push(`${wN(c.w)}的界核多補了 ${c.core*n} 塊。`)}}
  if(T.qxp){const up=gainExp(T.qxp);B.exp+=T.qxp;if(up){B.lvUp+=up;T.lvUp=(T.lvUp||0)+up}}save();return msgs}
 function fin(win){
- if(!root||!F)return;const f=F,s=f.st,msgs=settle(f);
+ if(!root||!F)return;const f=F,s=f.st,msgs=settle(f);RV.end(win);
  if(isMob()){if(isReuse&&O.use){if(--O.use.left<=0)O.use=null}else if(!fld)O.use=T.cards.some(c=>c.boost)?{wid:B.wid,left:3,ids:T.cards.map(c=>({id:c.id,up:!!c.boost}))}:null}
- // 答對一半以上：沒有答、直接帶進來的卡也算一題（精英的裂晶看這個）
- const right=T.qs.filter(q=>q.ok).length;T.half=right*2>=T.qs.length+(T.skipN||0)&&right>0;
+ // 答對一半以上（精英的裂晶看這個）：至少拿三題當底，多帶的兩張沒答不會拉低
+ T.half=qr(1)>=.5;
  const r=win?tacWin():tacLose(),rk=rankOf(f),sr=s.qs.filter(q=>q.ok).length,cr=T.qs.filter(q=>q.k!=='short');
- if(fld&&win&&isMob()&&!r.pick&&!T.lvUp&&!r.up){const u=O.use;leave();r.go();return FB.card(rk,r.sum,T.capMsg||(u?`強化的招式還能打 ${u.left} 場`:'按左下角的「招式」答題，下一場打得更痛')+(msgs.length?'<br>'+msgs.join(''):''))}
+ if(fld&&win&&isMob()&&!r.pick&&!T.lvUp&&!r.up){const u=O.use;leave();r.go();return FB.card(rk,r.sum,T.capMsg||(u?`強化的招式還能打 ${u.left} 場`:'按左下角的「招式」答題，下一場打得更痛')+(msgs.length?'<br>'+msgs.join(''):'')+(RV.line()?'<br>'+RV.line():''))}
  screen('result');if(cx2&&!fld){const [a,b]=homeX();Object.assign(f.me,{x:a-VW/2,y:0,vx:0,vy:0,kx:0,ky:0,face:1});Object.assign(f.en,{x:b-VW/2,y:0,vx:0,vy:0,kx:0,ky:0,face:-1});foe.x=b;foe.y=FY;hero.ghost=[]}q$('#rbz').style.display='none';q$('#rbcap').hidden=true;
- q$('#rbp').innerHTML=`<div class="b-res"><h2>${win?(T.o.trial?'試煉通過':foesGone()?'怪物不見了':'打贏了')+(rk?`<i class="b-rk" aria-label="評等 ${rk}">${rk}</i>`:''):'差一點'}</h2>
+ q$('#rbp').innerHTML=`<div class="b-res"><h2>${win?(T.o.trial?'試煉通過':foesGone()?'怪物不見了':'打贏了')+(rk?`<i class="b-rk" aria-label="評等 ${rk}">${rk}</i>`:''):'差一點'}</h2>${r.sum&&r.sum.drops?`<div class="drops"><h3>掉落</h3>${r.sum.drops}</div>`:''}
  <div class="b-stats">${[[s.perf,'完美'],[s.ok,'抓準'],[`${s.block}/${s.block+s.open}`,'擋到'],[s.dodge,'走位躲開'],[s.maxChain,'最長連段'],[`${sr+cr.filter(q=>q.ok).length}/${s.qs.length+cr.length}`,'答對']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
- <div class="b-msgs">${r.html}${msgs.length?`<p>${msgs.join('')}</p>`:''}${T.crew.length?`<p>${T.crew.map((c,i)=>`${esc(c.name)}${f.crew[i].heal?`補了 ${f.crew[i].heal} 點血`:`打了 ${f.crew[i].dmg} 點`}`).join('、')}。</p>`:''}</div>${r.pick||''}<button type="button" class="b-big" id="nx">${r.btn}</button></div>`;
+ <div class="b-msgs">${r.html}${RV.line()?`<p>${RV.line()}。</p>`:''}${msgs.length?`<p>${msgs.join('')}</p>`:''}${T.crew.length?`<p>${T.crew.map((c,i)=>`${esc(c.name)}${f.crew[i].heal?`補了 ${f.crew[i].heal} 點血`:`打了 ${f.crew[i].dmg} 點`}`).join('、')}。</p>`:''}</div>${r.pick||''}<button type="button" class="b-big" id="nx">${r.btn}</button></div>`;
  const el=q$('#rbp');el.onclick=null;el.scrollTop=0;if(r.pick)cardPickMount(el,null,1);q$('#nx').onclick=()=>{SND.ui();leave();r.go()};
  if(T.lvUp||r.up)toast('升級！Lv '+S.lv,`拿到 ${3*((T.lvUp||0)+(r.up||0))} 點屬性點`);
 }
@@ -10807,7 +11003,7 @@ const foesGone=()=>T.list.every(f=>f.fled);
 /* ---------- 戰鬥設定：系統選單的設定頁和暫停都用這一份 ---------- */
 function setHTML(){
  const t=O.tune,sl=(k,n,min,max,st,u)=>`<label class="b-sl"><span>${n}<b>${t[k]}${u}</b></span><input type="range" data-t="${k}" data-u="${u}" min="${min}" max="${max}" step="${st}" value="${t[k]}" aria-label="${n}"></label>`;
- return `<div class="b-set"><p class="b-sh">打怪方式</p>${segs('where',[['map','在地圖上直接打'],['scene','切到戰場']],O.where)}<p class="note">${O.where==='scene'?'碰到怪物就換到戰場畫面，開打前先選三張卡、答三題。':'走近怪物就在原地開打，用帶著的三張招式；走遠就離開。強化招式按地圖左下角的「招式」。'}下一場開始生效。</p><p class="b-sh">時機輔助</p>${segs('assist',[['off','關'],['wide','放寬'],['auto','自動']],O.assist)}<p class="note">${{off:'照學年的範圍判定。',wide:'抓準的範圍加大一半，拍子不會變快，怪物也跑得比較近。',auto:'出手和格擋都算抓準，只要走位、放招和答題。拍子不會變快，怪物也跑得比較近。'}[O.assist]}</p>
+ return `<div class="b-set"><p class="b-sh">打怪方式</p>${segs('where',[['map','在地圖上直接打'],['scene','切到戰場']],O.where)}<p class="note">${O.where==='scene'?'碰到怪物就換到戰場畫面，開打前先選五張卡，想答幾題都可以。':'走近怪物就在原地開打，用帶著的五張招式；走遠就離開。強化招式按地圖左下角的「招式」。'}下一場開始生效。</p><p class="b-sh">時機輔助</p>${segs('assist',[['off','關'],['wide','放寬'],['auto','自動']],O.assist)}<p class="note">${{off:'照學年的範圍判定。',wide:'抓準的範圍加大一半，拍子不會變快，怪物也跑得比較近。',auto:'出手和格擋都算抓準，只要走位、放招和答題。拍子不會變快，怪物也跑得比較近。'}[O.assist]}</p>
  <div class="b-tg">${[['mus','戰鬥音樂'],['snd','音效和拍子提示聲'],['free','短題不限時']].map(([k,n])=>`<button type="button" class="b-tb" data-tg="${k}" role="switch" aria-checked="${!!O[k]}"><span>${n}</span><i></i></button>`).join('')}</div>
  <p class="b-sh">用哪一手點</p>${segs('side',[['L','左手'],['R','右手']],O.side)}<p class="note">整塊操作區都能拖和點，這裡只決定搖桿平常停在哪一邊。</p>
  ${sl('mvol','音樂音量',0,100,5,'%')}${sl('lat','聲音提早播放',-100,300,10,' 毫秒')}<p class="note">用藍牙耳機時，鼓聲如果比光圈慢，就往右調。</p>${sl('size','人物大小（切到戰場時）',20,60,2,'%')}
@@ -10815,12 +11011,131 @@ function setHTML(){
 function setOn(box,redo){
  const b=box.querySelector('.b-set');b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;e.stopPropagation();if(x.dataset.seg)O[x.dataset.seg]=x.dataset.v;else if(x.dataset.tg)O[x.dataset.tg]=!O[x.dataset.tg];else return;SND.on();SND.ui();save();redo()});
  b.addEventListener('input',e=>{const k=e.target.dataset.t;if(!k)return;O.tune[k]=+e.target.value;e.target.previousElementSibling.lastChild.textContent=O.tune[k]+e.target.dataset.u;save();if(k==='size')fit()})}
-return {demo,get cfx(){return cfx},set cfx(v){cfx=v},get DM(){return DM},open,leave,begin,kit,auto,loadout,used:used_,mapK,get fld(){return fld},pool,desc,mpOf,skCard,kCard,effTxt,missTxt,answered,setHTML,setOn,shortQ,shortPool,capTgt,capOk,capture,fin,flee,pause,resume,tick,again,opt,CFG,PAT,PATS,DIF,STY,TEMPER,TEMP,REACT,RHY,SEQ,ROUND,QN,SONG,Fight,rankOf,tierOf,cardText,amount,dist,MV,spec,artOf,topic,fleeP,onEv,draw,fit,
+return {qr,SHORT,demo,get cfx(){return cfx},set cfx(v){cfx=v},get DM(){return DM},open,leave,begin,kit,auto,loadout,used:used_,mapK,get fld(){return fld},pool,desc,mpOf,skCard,kCard,effTxt,missTxt,answered,setHTML,setOn,shortQ,shortPool,capTgt,capOk,capture,fin,flee,pause,resume,tick,again,opt,CFG,PAT,PATS,DIF,STY,TEMPER,TEMP,REACT,RHY,SEQ,ROUND,QN,SONG,Fight,rankOf,tierOf,cardText,amount,dist,MV,spec,artOf,topic,fleeP,onEv,draw,fit,
  get F(){return F},get T(){return T},get X0(){return X0},get FV(){return FV},get CV(){return CV},get cv(){return cv},get scr(){return scr},get paused(){return paused},get picks(){return picks},set picks(v){picks=v},get ans(){return ans},get sel(){return sel},set sel(v){sel=v},get cam(){return cam},get hero(){return hero},get foe(){return foe},set load(f){need=f}};
 })();
 /* ===== rb 結束 ===== */
+/* ===== rv：戰後復盤 =====
+ 打的時候把出過的題目記下來（準備題、短題、收服題），回交界城找公會接待或自己的師父，一題一題陪你回想，復盤完才給謝禮。
+ · 數字都在設定區的 REVIEW。存檔 S.rv：{q 題目, b 場次, p 場數（贏 1、輸 .5）, w 每一界幾場, lv 打過最高幾級}
+ · 一題存成：{b 哪一場, k 種類, c 哪張卡, uid, un 單元名, s 題目本身, m 那時候的答案, ok 對沒對, sk 跳過, r 復盤時再答一次的結果}
+ · 領獎的同一刻就清掉這一批，所以同一批只能領一次；中途離開，答過的會留著，下次接著看 */
+const RV={
+ cur:null,who:'quest',
+ st(){const v=S.rv;if(!v||typeof v!=='object'||!Array.isArray(v.q)||!Array.isArray(v.b))S.rv={q:[],b:[],p:0,w:{},lv:1,n:v&&v.n||0};return S.rv},
+ // ----- 記下題目 -----
+ open(n,w){RV.cur={id:0,n,w}},
+ bat(){const v=RV.st(),c=RV.cur||(RV.cur={id:0,n:'',w:B?B.wid:''});if(!c.id||!v.b.some(b=>b.id===c.id)){c.id=v.n=(v.n||0)+1;v.b.push({id:c.id,n:c.n,w:c.w,r:''});if(v.b.length>REVIEW.bats)v.b.shift()}return c.id},
+ // 題目裡有些東西存不起來（刻度的寫法是函式），先換成一排文字
+ pack(q){const o={};for(const k in q)if(typeof q[k]!=='function'&&!/^(inp|pick|tick|t0|done|hint|lim|gone|slam|_hs|act|v|late|r|uname|bi|uid|sig)$/.test(k))o[k]=q[k];
+  if(q.t==='l'&&q.lab)o.labs=Array.from({length:q.n+1},(_,i)=>q.lab(i));if(q.fmt){o.labs=[];for(let x=q.from;x<=q.to+1e-9;x+=q.step)o.labs.push(q.fmt(x))}return JSON.parse(JSON.stringify(o))},
+ unpack(s){const q=JSON.parse(JSON.stringify(s)),L=q.labs;if(L){if(q.t==='l')q.lab=i=>L[i];else q.fmt=x=>L[Math.round((x-q.from)/q.step)]}return q},
+ ans(q){return QT[q.t]?QT[q.t].ans(q):q.t==='l'?q.lab(q.a)+(q.unitTxt?' '+q.unitTxt:''):q.t==='s'?`<span class="en">${esc(q.a)}</span>`:q.t==='c'?q.ch[q.a]:q.t==='n'?(Number.isInteger(q.a)?sg(q.a):fmt(q.a))+(q.unit?' '+q.unit:''):`<span class="en">${esc(q.a.join(' '))}</span>`},
+ // 玩家那時候答了什麼：操作題就把「正確答案」換成他擺的樣子，再用同一種寫法寫出來
+ mine(q){const v=q.v,p=q.pick||[];if(q.late||v==null)return '沒有作答';
+  if(q.t==='c')return q.ch[v];if(q.t==='n')return esc(v)+(q.unit?' '+q.unit:'');if(q.t==='o')return `<span class="en">${esc(v.join(' '))}</span>`;if(q.t==='s')return `<span class="en">${esc(v.join(''))}</span>`;if(q.t==='l')return q.lab(v)+(q.unitTxt?' '+q.unitTxt:'');
+  const c={...q,a:p},tx=x=>x&&x.x!==undefined?x.x:x;
+  try{switch(q.t){
+   case 'glyph':return p.map(x=>esc(tx(x)||'□')).join('＋');case 'seq':c.a=p.map(tx);break;case 'gap':c.a=q.a.map((_,i)=>p[i]||'□');break;case 'axis':c.a=p[0];break;
+   case 'rows':c.rows=q.rows.map((r,i)=>({...r,a:p[i]}));break;case 'mark':c.segs=q.segs.map((s,i)=>[s[0],p[i]?1:0]);break;case 'alloc':c.a=q.it.map((_,i)=>p[i]||0);break;
+   case 'robo':c.rep=p[0];c.a=p.slice(1);break;case 'bits':c.a=q.wt.reduce((s,_,i)=>s*2+(p[i]?1:0),0);break;case 'gauge':c.h=q.h.map((h,i)=>({...h,ok:[p[i],p[i]]}));break;
+   case 'mix':c.a=[0,1,2,3,4].map(i=>p[i]||0);break;case 'pack':c.it=q.it.map((t,i)=>[t[0],t[1],p[i]?1:0]);break}
+   return QT[q.t].ans(c)||'沒有作答'}catch(e){return '和正確的擺法不一樣'}},
+ add(q,o){
+  const v=RV.st(),e={b:RV.bat(),k:o.k,c:o.c||'',uid:q.uid||'',un:q.uname||'',s:RV.pack(q),m:o.sk?'那時候先跳過':RV.mine(q),ok:o.ok?1:0};if(o.sk)e.sk=1;v.q.push(e);RV.trim();save()},
+ // 戰鬥中的短題：沒有單元的（生活計算）也照樣記
+ short(q,ok,i){RV.add({t:'c',q:esc(q.q),ch:q.ch.map(esc),a:q.a,ex:q.ex||'',h1:q.h1,h2:q.h2,uid:q.ru||'',uname:q.rn||'生活計算',v:i<0?null:i,late:i<0},{k:'short',ok})},
+ // 存太多就先丟舊的：先丟答對的，再丟答錯的
+ trim(){const v=RV.st(),big=()=>v.q.length>REVIEW.keep||JSON.stringify(v.q).length>REVIEW.size;while(v.q.length>1&&big()){let i=v.q.findIndex(e=>e.ok||e.sk);if(i<0||i===v.q.length-1)i=0;v.q.splice(i,1)}},
+ // 一場打完：贏算一場、輸算半場，最多算到 REVIEW.max 場
+ end(win){const v=RV.st(),id=RV.bat(),b=v.b.find(x=>x.id===id),c=RV.cur;if(b)b.r=win?'w':'l';v.p=Math.min(REVIEW.max,(v.p||0)+(win?1:.5));v.w=v.w||{};if(c.w)v.w[c.w]=Math.min(REVIEW.max,(v.w[c.w]||0)+1);v.lv=Math.max(v.lv||1,...((RB.T&&RB.T.list)||[]).map(f=>f.trial?1:f.lv||1));RV.cur=null;save()},
+ // ----- 還有沒有可以復盤的 -----
+ ready(){const v=RV.st();return v.p>0&&v.q.length>0},
+ full(){return RV.ready()&&RV.st().p>=REVIEW.full},
+ line(){const v=RV.st();return !v.q.length?'':RV.full()?`可以回${GAME.city}找公會接待復盤領獎了`:`再打 ${Math.ceil(REVIEW.full-v.p)} 場回${GAME.city}復盤，就能多拿一件裝備和三選一`},
+ hudLine(){const v=RV.st();return F.map==='town'&&RV.ready()?`<br>有 ${v.q.length} 題可以找公會接待復盤`:''},
+ greet(){const v=RV.st();return RV.ready()?`這趟打了 ${v.b.filter(b=>b.r).length} 場、遇到 ${v.q.length} 題。冒險公會接待就在廣場南邊，找他復盤就能領謝禮。`:''},
+ mark(){const e=document.querySelector('.ac.npc[data-np="guild"]'),on=RV.ready();if(e&&e.classList.contains('rvn')!==on)e.classList.toggle('rvn',on)},
+ // 短題的解說和單元：數學照題目裡的數字寫算式，其他界帶著原題的解說
+ sx(key,i,t,ok,src){const X=SHORTX[key];if(!X)return {ex:src.ex||`答案是 ${esc(ok)}。`,ru:src.uid||'',rn:src.un||''};const [u,f]=X[i]||[],n=(t.match(/\d+(\.\d+)?/g)||[]).map(Number),U=u&&uById(u);
+  return {ex:typeof f==='function'?(x=>/ = /.test(x)?x:`${x} = ${esc(ok)}`)(f(n)):f||'',ru:u||'',rn:U?U.name:''}},
+ // ----- 復盤的畫面 -----
+ face(){const sc=SCHOOLS[RV.who];return sc?{n:sc.master,im:sc.npc}:{n:'冒險公會接待',im:'npc_guild'}},
+ talk(){const v=RV.st();return `「辛苦了，這趟 ${v.b.filter(b=>b.r).length} 場、${v.q.length} 題我都幫你記著。坐下來一起回想一下，復盤完有謝禮。」`},
+ todo(){return RV.st().q.filter(e=>!e.ok&&!e.sk&&e.r==null)},
+ start(who){
+  if(!RV.ready())return;clearTimers();if(F)stopMove();closeDlg();RV.who=who||'quest';const v=RV.st();
+  // 答錯的先看；太多的話只挑最近的幾題再試，其他的在最後的清單裡看解說
+  const bad=v.q.filter(e=>!e.ok&&!e.sk),left=REVIEW.again-bad.filter(e=>e.r!=null).length,L=RV.todo();L.slice(0,Math.max(0,L.length-Math.max(0,left))).forEach(e=>e.r=-1);
+  B={mode:'rv',kind:'rv',wid:'gear',key:'',g:S.grade,stats:{},seen:new Set(),total:0,correct:0,hints:0,q:null,team:[],prev:B};
+  RV.all=RV.todo().length;save();bad.some(e=>e.r===0||e.r===1)?RV.next():RV.intro()},
+ quit(){if(B&&B.q)clearInterval(B.q.tick);B=null;app.classList.remove('asking');show('map')},
+ page(say,body,o={}){
+  const f=RV.face();app.classList.remove('asking');
+  app.innerHTML=`<div class="top"><button class="back" id="quit">${o.back||'先離開'}</button><div class="where"><b>復盤</b>${esc(f.n)}</div><div>Lv ${S.lv}</div></div>
+  <div class="rvs${o.sm?' sm':''}"><img src="${A(f.im)}" alt="" aria-hidden="true" draggable="false"><div><p>${say}</p>${o.more||''}</div></div><div class="${o.q?'panel rvq':'view rvv'}" id="${o.q?'panel':'view'}">${body}</div>`;
+  $('#quit').onclick=RV.quit},
+ bar(v){const k=Math.min(1,v.p/REVIEW.full);return `<div class="mbar${k>=1?' full':''}"><i style="width:${Math.round(k*100)}%"></i></div>`},
+ intro(){
+  const v=RV.st(),L=v.b.filter(b=>b.r||v.q.some(e=>e.b===b.id)).slice(-8),bad=RV.all,ok=v.q.filter(e=>e.ok).length;
+  const row=b=>{const q=v.q.filter(e=>e.b===b.id);return `<div class="p"><span class="grow"><b>${esc(b.n||'整備招式')}</b><small>${b.w&&W(b.w)?esc(W(b.w).name)+'・':''}${b.r==='w'?'打贏了':b.r==='l'?'差一點':b.n?'中途離開':'答題強化'}</small></span><span class="rvd" aria-label="${q.length} 題，答對 ${q.filter(e=>e.ok).length} 題">${q.map(e=>`<i class="${e.ok?'ok':e.sk?'sk':'no'}"></i>`).join('')||'<small>沒有遇到題目</small>'}</span></div>`};
+  const full=v.p>=REVIEW.full;
+  RV.page(`「${bad?`我記得有 ${bad} 題差一點點，我們從那幾題開始想。`:`這趟 ${ok} 題都答對了，手感很好。一起看看是哪幾個單元這麼穩。`}」`,
+   `<div class="sec"><div class="card2"><h3>這趟打過的</h3><div class="plist">${L.map(row).join('')}</div></div>
+   <div class="card2"><h3>復盤完的謝禮</h3><p class="dtx">${RV.list(RV.calc(1)).join('、')}${full?'':`。打滿 ${REVIEW.full} 場再來，還會多一次三選一和一件良好以上的裝備`}。</p>${RV.bar(v)}<p class="note" style="margin:6px 0 0">${full?`已經滿 ${REVIEW.full} 場${v.p<REVIEW.max?`，最多算到 ${REVIEW.max} 場，越多謝禮越多`:'，謝禮算到最多了'}。`:`現在 ${d1(v.p)}／${REVIEW.full} 場（沒打贏的算半場）。`}答錯不會少拿。</p></div>
+   <button class="big" id="rvgo">${bad?`從差一點的 ${bad} 題開始`:'看這趟的單元'}</button><button class="ghost" id="rvno">下次再來</button></div>`);
+  $('#rvgo').onclick=RV.next;$('#rvno').onclick=RV.quit},
+ // 一題一題：先說是哪一場、那時候怎麼答的，再讓他試一次
+ next(){
+  const v=RV.st(),L=RV.todo();if(!L.length)return RV.sum();const e=RV.e=L[0],b=v.b.find(x=>x.id===e.b),no=RV.all-L.length+1;
+  const q=RV.unpack(e.s);q.uid=e.uid;q.uname=e.un||'復盤';q.h1=q.h1||'先看題目最後在問什麼，再回頭找要用的字或數字。';q.h2=q.h2||'和你那時候的答案比一比，是哪一步不一樣？';
+  const at=b&&b.n?`打「${esc(b.n)}」的時候`:'整備招式的時候';
+  RV.page(`${at}，${e.k==='short'?'突然冒出這一題':e.k==='lit'?'開打前讀到這一題':e.k==='cap'?'用契印石時遇到這一題':e.c?`你用它強化「${esc(e.c)}」`:'遇到這一題'}。${e.m==='沒有作答'?'那時候來不及答':/不一樣$/.test(e.m)?'那時候擺得不太一樣':`你的答案是 <b>${e.m}</b>，差一點`}。再想一次看看。`,'',{q:1,sm:1,more:`<div class="rvb"><small>第 ${no} 題，一共 ${RV.all} 題</small><button type="button" id="rvk">想不起來，看解說</button></div>`});
+  ask(q,{rv:1,unit:uById(e.uid)||{id:e.uid,name:e.un},cname:'復盤'});$('#rvk').onclick=()=>judge(null,true)},
+ done(ok){const q=B.q;RV.e.r=ok&&(q.r==null||q.r===1)?1:0;B.q=null;save();RV.next()},
+ // 這趟哪些單元穩、哪些補回來了、哪些再練
+ units(){const m=new Map();for(const e of RV.st().q){if(e.sk||e.k==='lit')continue;const k=e.un||'生活計算',u=m.get(k)||{un:k,uid:e.uid,n:0,ok:0,fix:0};if(!u.uid)u.uid=e.uid;u.n++;if(e.ok)u.ok++;else if(e.r===1)u.fix++;m.set(k,u)}
+  const L=[...m.values()];for(const u of L)u.s=u.ok===u.n?2:u.ok+u.fix===u.n?1:0;return L.sort((a,b)=>b.s-a.s||b.n-a.n)},
+ tip(u){if(!u.uid)return '';cardS();const c=CARDDEF.find(c=>cardLv(c.id)&&cardOpen(c)&&(cardUnit(c)||{}).id===u.uid);return c?`開打前答「${c.n}」的題目就能練到`:''},
+ sum(){
+  const v=RV.st(),L=RV.units(),N=['再練一下','補回來了','很穩'],q=v.q.filter(e=>!e.sk),fix=q.filter(e=>e.r===1).length,weak=L.filter(u=>!u.s),top=L.filter(u=>u.s===2);
+  const say=weak.length?`${fix?`剛剛補回來 ${fix} 題，很好。`:''}「${esc(weak[0].un)}」我們下次再一起練。`:fix?`差一點的 ${fix} 題都想通了，下次遇到就不怕了。`:'這趟每一題都穩，保持這個手感。';
+  const it=e=>{const s=RV.unpack(e.s);return `<details class="rvi"><summary><i class="${e.ok?'ok':e.r===1?'fx':e.sk?'sk':'no'}"></i><span>${esc(plain(s.q).replace(/\s+/g,' '))}</span></summary><div><div class="rvt">${s.q}</div><p>你的答案：<b>${e.m}</b></p><p>正確答案：<b>${RV.ans(s)}</b></p>${s.ex?`<p>${s.ex}</p>`:''}</div></details>`};
+  RV.page(`「${say}」`,`<div class="sec"><div class="card2"><h3>這趟的單元</h3><div class="plist">${L.map(u=>{const t=u.s?'':RV.tip(u);return `<div class="p"><span class="grow"><b>${esc(u.un)}</b><small>${u.n} 題答對 ${u.ok} 題${u.fix?`，復盤補回 ${u.fix} 題`:''}${t?`<br>${esc(t)}`:''}</small></span><em class="rvc c${u.s}">${N[u.s]}</em></div>`}).join('')||'<p class="note">這趟沒有單元題。</p>'}</div></div>
+   <button class="big" id="rvget">收下謝禮</button>
+   <div class="card2"><h3>這趟的題目<small>點開看解說</small></h3>${v.q.slice().sort((a,b)=>(a.ok||a.sk?1:0)-(b.ok||b.sk?1:0)).map(it).join('')}</div></div>`);
+  $('#rvget').onclick=RV.claim},
+ // ----- 謝禮 -----
+ calc(pre){const v=RV.st(),p=Math.max(.5,Math.min(REVIEW.max,v.p)),R1=REVIEW.give,fix=v.q.filter(e=>!e.ok&&e.r===1).length;return {p,xp:Math.round(p*(R1.xp[0]+R1.xp[1]*S.lv))+(pre?0:R1.fix*fix),gem:R1.gem[0]+Math.ceil(R1.gem[1]*p),dust:Math.round(R1.dust*p),mat:Object.entries(v.w||{}).filter(([w])=>W(w)&&W(w).mat).map(([w,n])=>[w,n*R1.mat]),pick:p>=REVIEW.full?1:0,gear:p>=REVIEW.max?2:p>=REVIEW.full?1:0}},
+ list(r){return [`經驗 +${r.xp}`,`${GAME.gem} +${r.gem}`,`卡塵 +${r.dust}`,...r.mat.map(([w,n])=>`${W(w).mat} +${n}`),...(r.pick?['三選一 1 次']:[]),r.gear?`良好以上的裝備 ${r.gear} 件`:'有機會拿到裝備']},
+ claim(){
+  if(!RV.ready()||RV.todo().length)return;const v=RV.st(),r=RV.calc(),q=v.q.filter(e=>!e.sk),k=q.length?q.filter(e=>e.ok||e.r===1).length/q.length:1,ws=Object.keys(v.w||{}).filter(w=>openAt(w)),lv=Math.max(1,v.lv||1);
+  S.rv={q:[],b:[],p:0,w:{},lv:1,n:v.n};S.rvN=(S.rvN||0)+1;   // 先清掉這一批再給，重新整理也領不到第二次
+  S.gem+=r.gem;cardS();S.dust+=r.dust;for(const [w,n] of r.mat)S.mat[w]=(S.mat[w]||0)+n;if(r.pick)S.cpick++;
+  const W2=ws.length?ws:['gear'];let d='';for(let i=0;i<Math.max(1,r.gear);i++)d+=dropRoll({lv,...(r.gear?{boss:1}:{fx:{a:W2[0],b:W2[0]}})},W2,k);
+  const up=gainExp(r.xp);save();achCheck();
+  const row=(im,a,b)=>`<div class="drop"><span class="gic">${img(im)}</span><span class="grow"><b>${a}</b><small>${b}</small></span></div>`;
+  RV.page('「收好。下次打完再來找我，我幫你記著。」',`<div class="sec"><div class="card2"><h3>復盤的謝禮</h3><div class="drops rvg">${row('i_scroll',`經驗 +${r.xp}`,up?`升到 Lv ${S.lv}，多 ${3*up} 點屬性點`:`Lv ${S.lv}・${S.exp}/${need(S.lv)}`)}${row(ART.cost.gem,`${GAME.gem} +${r.gem}`,`現在有 ${S.gem} 個`)}${row('c_buff',`卡塵 +${r.dust}`,`現在有 ${S.dust}，可以強化卡牌`)}${r.mat.map(([w,n])=>row(ART.cost[w]||'i_gem_brass',`${esc(W(w).mat)} +${n}`,'鍛造台用得到')).join('')}${d}</div></div>${cardPickHTML(1)}<button class="big" id="rvend">回到地圖</button></div>`,{back:'回到地圖'});
+  cardPickMount(app,null,1);$('#rvend').onclick=RV.quit;if(up)toast('升級！Lv '+S.lv,`拿到 ${3*up} 點屬性點`)},
+ // ----- 驗證用：?world=gear&grade=5&rv=1 站在公會接待旁邊、rv=2 復盤的第一頁、rv=3 復盤最後一頁、rv=4 領獎後 -----
+ demo(w,k){
+  S.rv=null;const us=unitsOf(w,S.grade),T0=[['螺絲蟲','w'],['半塊兵','w'],['失序機兵','w']],f=W(w).foes;let n=0;B=newRun(w,[]);
+  T0.forEach(([nm,r],i)=>{RV.open(f?f[i][0]:nm,w);for(let j=0;j<2;j++){const u=us[n%us.length],q=u.gen(),ok=![1,4].includes(n);q.uid=u.id;q.uname=u.name;q.h1=q.h1||u.h1;q.h2=q.h2||u.h2;q.pick=[];if(q.t==='c')q.v=ok?q.a:(q.a+1)%q.ch.length;else if(q.t==='n')q.v=String(ok?q.a:q.a+1);else q.late=!ok;RV.add(q,{k:'card',c:'刻度斬',ok});n++}
+   const z=RB.shortQ(w,S.grade),ok=i!==2;RV.short(z,ok,ok?z.a:(z.a+1)%z.ch.length);RV.end(r==='w');S.rv.lv=8});
+  B=null;F=newF('town',16,22,'r');if(k>1){RV.start();if(k>2){RV.st().q.forEach((e,i)=>{if(!e.ok)e.r=i%3?1:0});RV.sum();if(k>3)RV.claim()}}else show('map')}
+};
+// 短題的單元和算式：順序和 RB 的短題一樣。n 是題目裡出現的數字
+const SHORTX={
+ m3:[['m3mul',n=>`${n[0]} × ${n[1]}`],['',n=>`${n[0]} − ${n[1]}`],['m3div',n=>`${n[0]} ÷ ${n[1]}`],['m3mul',n=>`一個星期 7 天，${n[0]} × 7`],['m3len',n=>`1 公尺是 100 公分，100 − ${n[1]}`],['',n=>`${n[0]} × 10 + ${n[2]} × 5`],['',n=>`${n[0]} + ${n[1]}`],['m3mul',n=>`一輛有 2 個輪子，${n[0]} × 2`]],
+ m5:[['',n=>`${n[0]} × ${n[1]}`],['m5dec',n=>`${n[0]} × ${n[1]}`],['m5frac',n=>`四分之一是分成 4 份拿 1 份，${n[0]} ÷ 4`],['',n=>`正方形有 4 個一樣長的邊，${n[0]} × 4`],['',n=>`${n[1]} ÷ ${n[0]} = ${Math.floor(n[1]/n[0])}${n[1]%n[0]?` 餘 ${n[1]%n[0]}，剩下的裝不滿一盒`:'，剛好裝完'}`],['m5dec',n=>`${n[0]} × ${n[1]}`],['',n=>`1 小時是 60 分鐘，${n[0]} × 60 + ${n[1]}`],['m5area',n=>`${n[0]} × ${n[1]}`]],
+ m7:[['m7int',n=>`−${n[0]} + ${n[1]}`],['m7ratio',n=>`${n[1]} 折是原價的十分之 ${n[1]}，${n[0]} × 0.${n[1]}`],['m7eq',n=>`${n[1]} ÷ ${n[0]}`],['',n=>`${n[0]} × ${n[1]}`],['m7int',n=>`${n[1]} −（−${n[0]}），也就是 ${n[1]} + ${n[0]}`],['m7int',n=>`−${n[0]} + ${n[2]}`],['m7ratio',n=>`水是果汁的 3 倍，${n[2]} × 3`],['m7ratio',n=>`25% 就是四分之一，${n[0]} ÷ 4`]],
+ e3:[['e3greet','Good morning. 是早安，Good night. 是睡前說的晚安。'],['e3word','umbrella 是雨傘，sunglasses 是太陽眼鏡。'],['e3word','apple 是蘋果，ruler 是尺。'],['e3class','Sit down. 是坐下，Stand up. 才是站起來。'],['e3greet','Thank you. 是謝謝，Goodbye. 是再見。'],['e3word','yellow 是黃色，blue 是藍色。'],['e3num','three 是三，five 是五。'],['e3word','sun 是太陽，moon 是月亮。'],['e3word','cat 是貓，dog 是狗。'],['e3greet',"I'm sorry. 是對不起，Good morning. 是早安。"],['e3greet','Goodbye. 是再見，Sit down. 是坐下。'],['e3word','pen 是筆，cup 是杯子。']],
+ e5:[['e5word','rainy 是下雨的，sunny 是晴朗的。'],['e5word','library 是圖書館，hospital 是醫院。'],['e5talk','How much 問的是多少錢。'],['e5word','doctor 是醫生，farmer 是農夫。'],['e5pat','Where 問的是在哪裡。'],['e5word','Monday 星期一的隔天是 Tuesday 星期二。'],['e5pat','She、He、It 後面用 has。'],['e5word','milk 是牛奶，desk 是書桌。'],['e5pat','Can 開頭的問句，用 can 回答。'],['e5word','kite 是風箏，cake 是蛋糕。'],['e5pat','兩本以上用 are，一本用 is。']],
+ e7:[['e7tense','yesterday 是昨天，動詞用過去式 watched。'],['e7do','He 每天做的事，動詞加 s：walks。'],['e7word','quiet 是安靜的，noisy 是吵鬧的。'],['e7do','兩隻以上用 are，一隻用 is。'],['e7tense','正在做的事用 is 加 ing：sleeping。'],['e7wh','Why 問原因，回答用 Because 開頭。'],['e7wh','Whose 問的是誰的。'],['e7do',"He 的否定用 doesn't。"],['e7tense','last week 是上週，go 的過去式是 went。'],['e7wh','What time 問的是幾點。']]
+};
+/* ===== rv 結束 ===== */
 /* ---------- boot ---------- */
-function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();lvxMigrate();ptlOld();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。四面的城門都開著，十一界在城外圍成一圈，往哪邊一直走就會走進哪一界，離城越遠怪越強。每一界最外圍都有一座頭目地下城；兩界的交界會冒出融合怪，出手前可以挑弱點、加卡牌。`;hkBoot(()=>{show('map');peek()})}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else load();lvxMigrate();ptlOld();if(CAP.on&&!S.capGift){S.capGift=1;S.bag.seal=(S.bag.seal||0)+CAP.gift;save()}gearStart();calmApply();spApply();uzApply();for(const m of Object.values(S.mast||{}))if(!m.last)m.last=Date.now();document.title=GAME.name+' 原型';ensureWeek();F=newF('town',...SPOT.town.start,'f');F.msg=`歡迎來到${GAME.city}！畫面是斜角的 2.5D 視角，可以往任何方向走：電腦用方向鍵或 WASD（同時按兩個方向就斜走），手機用畫面下方中間的搖桿，也可以直接點地面。中央廣場北邊的高塔是集會所，廣場西邊的攤位是交易所。城裡站著 ${masterIds().length} 位師父，每一位教一個科目的招式，冒險等級 2 就能去拜師；廣場南邊的冒險公會接待可以接委託；打完回來也找他，一起復盤這趟的題目、領謝禮。城外圍還有住宅區、公園、農田、市集和練武場，可以到處找人聊天。四面的城門都開著，十一界在城外圍成一圈，往哪邊一直走就會走進哪一界，離城越遠怪越強。每一界最外圍都有一座頭目地下城；兩界的交界會冒出融合怪，出手前可以挑弱點、加卡牌。`;hkBoot(()=>{show('map');peek()})}
 // 驗證用捷徑：網址加 ?world=rune&grade=5 直接走進那一界；再加 &foe=1（一般怪）、&foe=boss（守關頭目）或 &foe=gear_robot（圖名，指定那一隻）直接開打，加 &sk=1～5 直接用那一招出題，加 &go=1 跳過準備直接開打，加 &mg=1 看怪物每一次都放必中招，再加 &team=1 帶三個隊友。遊戲本身不會用到
 let PEEK=0; // 用捷徑看的時候不存檔，不會動到原本的進度
 const k0=q=>+q.get('sk')>0;
@@ -10830,7 +11145,8 @@ function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return
  if(q.get('look'))S.look=q.get('look').toUpperCase();   // &look=A 近戰、B 遠近皆宜、C 遠攻
  if(q.get('hand'))S.hand=q.get('hand').toUpperCase()==='R'?'R':'L';if(q.get('team'))PARTY=BOTS.slice(0,3);if(q.get('drop'))for(const k in DROP)if(DROP[k].item)DROP[k].item=DROP[k].gear=1;   // &drop=1 每隻怪都掉道具和裝備
  if(q.get('map'))RB.opt().where=q.get('map')==='0'?'scene':'map';if(k0(q))RB.opt().where='scene';FB.hold1=q.get('go')||q.get('mg')?1:0;   // &map=0 切到戰場打、&map=1 在地圖上打
- enterWorld(w);const cd=q.get('card');if(cDef(cd)||cd==='all'){F.msg='';S.cards=S.cards||{};CARDDEF.forEach(c=>S.cards[c.id]=S.cards[c.id]||{lv:1});FB.hold1=1;startTac(q.get('one')?[mkFoe()]:[mkFoe(),mkFoe()],{});FB.hold1=0;RB.demo(cd==='all'?CARDDEF.map(c=>c.id):[cd],{up:q.get('up')});return RB.begin(RB.pool().slice(0,3))}   // &card=g_tick 一直重放那張卡，&card=all 五十張輪流，加 &up=1 看強化過的、&one=1 只放一隻怪
+ enterWorld(w);if(q.get('gear')){F.msg='';return gearPeek(q.get('gear'))}if(+q.get('rv'))return RV.demo(w,+q.get('rv'));   // &rv=1 站在公會接待旁邊、有 3 場可以復盤，rv=2 復盤第一頁、rv=3 單元整理、rv=4 領謝禮
+ const cd=q.get('card');if(cDef(cd)||cd==='all'){F.msg='';S.cards=S.cards||{};CARDDEF.forEach(c=>S.cards[c.id]=S.cards[c.id]||{lv:1});FB.hold1=1;startTac(q.get('one')?[mkFoe()]:[mkFoe(),mkFoe()],{});FB.hold1=0;RB.demo(cd==='all'?CARDDEF.map(c=>c.id):[cd],{up:q.get('up')});return RB.begin(RB.pool().slice(0,CARD.take))}   // &card=g_tick 一直重放那張卡，&card=all 五十張輪流，加 &up=1 看強化過的、&one=1 只放一隻怪
  const f=q.get('foe'),k=+q.get('sk');const fx=/^fx_/.test(f||'')&&Object.keys(FUSE.mon).find(z=>'fx_'+z.replace('+','_')===f);
  if(fx){F.msg='';const [a,b]=fx.split('+');if(!F.map||!fx.includes(F.map)||!openAt(a)||!openAt(b)){F.msg='這隻融合怪要從牠旁邊的兩界看，而且兩界都要開放。';return show('map')}F.mons=[];return fight(mkFuse(a,b,{x:17,y:20}))}   // &foe=fx_gear_tech：直接打一隻融合怪
  const el=/^el_/.test(f||'')&&Object.keys(ART.elite).find(z=>f.startsWith(ART.elite[z]));
@@ -10838,11 +11154,11 @@ function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return
  if(!f&&!k&&q.get('dun')){F.msg='';const g2=SW.dg[w];[F.x,F.y]=g2.in;if(q.get('dun')==='boss'){F.wins=FIELD.wins;F.x=g2.o[0]+18;F.y=g2.o[1]+10}return show('map')}   // &dun=1 站在地下城裡、&dun=boss 站在頭目房
  if(!f&&!k){if(q.get('at')){[F.x,F.y]=q.get('at').split(',').map(Number)}F.msg='';return show('map')}
  F.msg='';let fo=mkFoe(f==='boss');for(let i=0;i<300&&/_/.test(f||'')&&fo.art!==f;i++)fo=mkFoe();fight(fo);
- if(q.get('mg')||q.get('go')){if(q.get('mg'))RB.X0.foes.forEach(f=>f.seq=['M']);FB.hold1=0;return RB.begin(RB.pool().slice(0,3))}
+ if(q.get('mg')||q.get('go')){if(q.get('mg'))RB.X0.foes.forEach(f=>f.seq=['M']);FB.hold1=0;return RB.begin(RB.pool().slice(0,CARD.take))}
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});RB.again();const c=$(`#rb [data-c="sk:${w}:${k-1}"]`);if(c)c.click()}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={CFX,FB,mapRun,monN,monPosts,GEAR,DROP,gearVal,gearWear,gearTake,gearBreak,gearOn,dropRoll,RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkMake,HKG,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},FXIMG,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={RV,REVIEW,SHORTX,CFX,FB,mapRun,monN,monPosts,GEAR,DROP,gearVal,gearName,gearDiff,gearStart,gearUp,gearNew,gearView,gearPeek,gearWear,gearTake,gearBreak,gearOn,dropRoll,RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkMake,HKG,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},FXIMG,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,TACS,SCHOOLS,QUESTS,startTac,tacFlee,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,TCAM,ico,rIco,WMAP,wmModel,GAME,wmZoom,zoomOf:()=>({w:WZ})};
 }
