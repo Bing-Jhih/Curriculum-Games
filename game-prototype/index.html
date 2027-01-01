@@ -3030,8 +3030,8 @@ const NOTE={hint:'點畫面任何地方關閉',guard:250};
 const ISOART={"c_pagoda":[287.5,288,288,593,863],"c_hall":[296.0,288,288,612,555],"c_house2":[272.0,288,384,641,577],"c_temple":[301.5,288,288,604,509],"c_shop":[277.5,288,288,600,529],"c_shop2":[314.0,288,288,640,502],"c_pond":[234,288,384,561,334],"c_bamboo":[151.5,192,192,315,484],"c_cherry":[173.9,96,96,336,325],"c_rock1":[117.0,96,96,234,216],"c_rock2":[103.0,96,96,206,190],"c_rock3":[94.0,96,96,189,224],"c_rock4":[99.5,96,96,200,136],"c_rock5":[96.5,96,96,194,153],"x_core":[387.5,384,384,789,799],"x_gate":[386.5,384,288,697,707],"x_house_b":[261.0,288,288,547,578],"x_flag":[42.8,96,96,88,349],"x_formula":[213.0,192,96,274,332],"x_harbor":[211.5,192,192,421,396],"x_round_house":[283.0,288,288,559,551],"x_village_tree":[140.3,96,96,273,274],"x_ancient_glass":[273.5,288,288,547,742],"x_ancient_astro":[103.0,96,96,206,276],"x_art_theatre":[326.0,288,288,628,552],"x_glowtree":[218.1,192,192,445,557],"x_ridge_tent":[113.5,96,96,231,197],"x_tech_bridge":[203.5,288,192,480,367],"x_stall_tide":[102.0,96,96,218,192]};
 const FOBJ={
  town:[
-  // 東方城鎮：建築用斜角素材（ISOART），腳下對齊格子。門口只能朝畫面左下（+y）或右下（+x），flip:1 左右翻面；
-  // 建築都放在路的左上側，門口朝向道路或廣場
+  // 東方城鎮：建築用斜角素材（ISOART），腳下對齊格子。六種房子的原圖大門都朝畫面左下（+y），加 flip:1 左右翻面才朝右下（+x）；
+  // 路在哪一邊，門就朝哪一邊，而且房子貼著路放，門前不留草地（tests.js 的 iso25 段會檢查）。換新圖時要重新看大門在哪一面
   {n:'c_pagoda',b:[15,14,3,3],act:'guild'},
   {n:'c_hall',b:[20,13,3,3],act:'forge',say:'工坊主：「四面的城門都開著，沿著路走就到隔壁的世界。機巧界要到國中才開放。」'},
   {n:'c_shop',flip:1,b:[10,18,3,3],act:'shop'},
@@ -3047,10 +3047,10 @@ const FOBJ={
   {n:'b_gate',x:15,by:38,w:3,b:[15,38,3,1],act:'gate',gate:[15,17,38]},
   // 北邊住宅區：房子面向第 10–11 列的大路或第 6 行的路
   {n:'c_house2',b:[1,6,3,4],act:'talk',say:'門上貼著：「越界者之家，歡迎回來休息。」'},
-  {n:'c_shop2',flip:1,b:[8,6,3,3]},
-  {n:'c_temple',b:[12,6,3,3],act:'talk',say:'書院裡傳來念書的聲音：「床前明月光……」過一會兒又變成：「apple、banana、cat……」'},
+  {n:'c_shop2',b:[7,7,3,3]},
+  {n:'c_temple',b:[12,7,3,3],act:'talk',say:'書院裡傳來念書的聲音：「床前明月光……」過一會兒又變成：「apple、banana、cat……」'},
   {n:'c_pond',b:[21,3,3,4],act:'talk',say:'池邊的木牌：「蓮花的英文是 lotus，青蛙是 frog。」'},
-  {n:'c_house2',flip:1,b:[27,6,4,3]},
+  {n:'c_house2',b:[27,6,3,4]},
   {n:'c_cherry',b:[4,2,1,1]},
   {n:'c_bamboo',b:[9,2,2,2]},
   {n:'c_rock1',b:[13,2,1,1]},
@@ -3063,7 +3063,7 @@ const FOBJ={
   {n:'b_fence',edge:1,b:[2,18,3,1]},
   {n:'b_barrow',x:4.85,by:15,w:1.3,b:[5,15,1,1]},
   // 東邊市集：攤子在第 26 行大路左側，門口朝右下（路的方向）
-  {n:'c_shop2',b:[23,13,3,3],act:'talk',say:'水果攤老闆：「今天的蘋果一箱十二顆，三箱是幾顆？算對了我請你吃一顆！」'},
+  {n:'c_shop2',flip:1,b:[23,13,3,3],act:'talk',say:'水果攤老闆：「今天的蘋果一箱十二顆，三箱是幾顆？算對了我請你吃一顆！」'},
   {n:'c_shop',flip:1,b:[23,17,3,3],act:'talk',say:'布攤老闆：「潮港界的船帶來好多英文標籤，你看得懂 cotton 是什麼嗎？」'},
   {n:'c_bamboo',b:[28,13,2,2]},
   {n:'c_cherry',b:[29,18,1,1]},
@@ -3300,7 +3300,8 @@ function cam(){
  $('#wg').style.transform=wd.style.transform=`translate(${-c.x}px,${-c.y}px)`;swDraw(c);swSync();
 }
 // 小地圖：整個大世界先縮成一格一個點的圖（換年級才重畫），每次只轉成斜角、把主角附近那一塊貼上來
-const MMAP={w:112,h:80,r:26,step:.25};   // 小地圖多寬多高、從中間到上緣看得到幾格、走幾格重畫一次
+const MMAP={w:112,h:80,r:26,step:.25,wake:60,   // 小地圖多寬多高、從中間到上緣看得到幾格、走幾格重畫一次、離主角幾格以內的界先把怪放好（小地圖才不會走到一半突然冒出一片亮點）
+ dot:{n:['#ff5548',3.4],fx:['#ff9a2e',5.4],elite:['#e04cff',5.4]}};   // 亮點的顏色和半徑（畫布的點，兩點是手機上的 1 px）：n 一般的怪、fx 融合怪、elite 區域精英
 function mmBase(){
  if(MMAP.cv&&MMAP.g===S.grade)return MMAP.cv;MMAP.g=S.grade;const cv=MMAP.cv=document.createElement('canvas'),W0=cv.width=SW.W,H0=cv.height=SW.H,g=cv.getContext('2d');if(!g)return cv;
  const im=g.createImageData(W0,H0),hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),C={'~':hex('#24566e'),'|':hex('#8a4fe0'),',':hex('#a8987a'),';':hex('#2c4526'),t:hex('#4a5a34'),d:hex('#2b2638'),b:hex('#6a5a94'),o:hex('#a8987a'),n:hex('#6a6478')},tint={rune:'#34506a',gear:'#6e5a32',tech:'#2f5a78',ancient:'#7a5c34',law:'#85763a',ridge:'#5f584c',forest:'#2c5234',camp:'#4c5a30',sun:'#8f5a28',art:'#74486a',tide:'#3a6a6e'};for(const k in tint)tint[k]=hex(tint[k]);
@@ -3311,13 +3312,23 @@ function mmBase(){
  g.putImageData(im,0,0);return cv;
 }
 function minimap(){const {w,h}=MMAP;MMAP.at=null;setTimeout(()=>mmDot(1),0);
- return `<div class="mmap" style="width:${w}px" role="img" aria-label="小地圖：白點是你，黃色是可以進去的地方，紫色是地下城入口"><canvas width="${w*2}" height="${h*2}" aria-hidden="true"></canvas><i id="mmh"></i></div>`}
+ return `<div class="mmap" style="width:${w}px" role="img" aria-label="小地圖：中間的白點是你，小紅點是怪物，大橘點是融合怪，大紫點是區域精英，黃色是可以進去的地方，紫色方塊是地下城入口"><canvas width="${w*2}" height="${h*2}" aria-hidden="true"></canvas><i id="mmh"></i></div>`}
+// 小地圖上看得到的怪：[大世界的 x, y, 哪一種]，一般的排前面，精英和融合怪最後畫才不會被蓋住。隔壁界的也算，走過交界亮點才不會換一批
+function mmMons(){
+ const p=SWP[F.map],X=F.x+p.ox,Y=F.y+p.oy,o=[],big=[],inn=swIn();
+ for(const z of inn?[F.map]:SW.ring){const st=swSt(z),q=SWP[z];if(!st||!st.mons)continue;
+  for(const m of st.mons){if(m.elite&&!eliteFresh())continue;const x=m.x+q.ox,y=m.y+q.oy,u=x-X,v=y-Y;if(Math.abs(u+v)>MMAP.r*2+3||Math.abs(u-v)>MMAP.r*MMAP.w/MMAP.h+3)continue;(m.elite||m.fx?big:o).push([x,y,m.elite?'elite':m.fx?'fx':'n'])}}
+ return o.concat(big);
+}
+// 怪走動、被打倒、重新冒出來之後叫這個：亮點真的有變才重畫
+function mmMove(){if(MMAP.at&&F&&MMAP.sig!==String(mmMons()))mmDot(1)}
 function mmDot(force){
  const cv=$('.mmap canvas');if(!cv||!F)return;const p=SWP[F.map],X=F.x+p.ox+.5,Y=F.y+p.oy+.5,a=MMAP.at;if(!force&&a&&a.c===cv&&Math.hypot(a.x-X,a.y-Y)<MMAP.step)return;MMAP.at={x:X,y:Y,c:cv};
+ const ms=mmMons();MMAP.sig=String(ms);MMAP.n=(MMAP.n||0)+1;
  const g=cv.getContext('2d');if(!g||SW.test&&!SW.paint)return;const k=MMAP.h/(MMAP.r*2*ISO.b),A1=ISO.a*k,B1=ISO.b*k,W1=cv.width,H1=cv.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W1,H1);g.setTransform(A1,B1,-A1,B1,W1/2-A1*(X-Y),H1/2-B1*(X+Y));g.imageSmoothingEnabled=true;
  const base=mmBase(),inn=swIn(),o=inn?SW.dg[F.map].o:null,R1=MMAP.r*3,x0=Math.max(0,Math.floor(inn?o[0]+p.ox:X-R1)),y0=Math.max(0,Math.floor(inn?o[1]+p.oy:Y-R1)),x1=Math.min(SW.W,Math.ceil(inn?x0+SW.dunW-2:X+R1)),y1=Math.min(inn?SW.H:SW.dunY-3,Math.ceil(inn?y0+SW.dunH-3:Y+R1));
  g.drawImage(base,x0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0);
- for(const m of F.mons||[])if(m.elite||m.fx){g.fillStyle=m.fx?'#ff7a3d':'#e04cff';g.beginPath();g.arc(m.x+p.ox+.5,m.y+p.oy+.5,1.6,0,7);g.fill()}
+ g.setTransform(1,0,0,1,0,0);for(const [x,y,k] of ms){const [c,r]=MMAP.dot[k],u=x+.5-X,v=y+.5-Y;g.beginPath();g.arc(W1/2+A1*(u-v),H1/2+B1*(u+v),r,0,7);g.lineWidth=k==='n'?2:2.6;g.strokeStyle=k==='n'?'#1a0d0a':'#fff4d8';g.stroke();g.fillStyle=c;g.fill()}
 }
 function hud(){
  const h=$('#hud');if(!h)return;const inT=F.map==='town',w=inT?null:W(F.map),hp=inT?hpMax():Math.max(0,B?B.php:hpMax()),mpv=inT?mpMax():(B?B.mp:mpMax());
@@ -4296,13 +4307,13 @@ function swSync(force){
  for(const g of wg.querySelectorAll('.gnd'))if(!near.has(g.dataset.z)){wd.querySelectorAll(`.mkl[data-z="${g.dataset.z}"]`).forEach(e=>e.remove());g.remove()}
  const mv=near.size!==SW.near.size||[...near].some(z=>!SW.near.has(z));SW.near=near;swBots();drawMons();if(mv&&!force)ptlMount();
  // 還沒畫好的地面排隊；隔壁的界先把資料和圖準備好
- const p=SWP[F.map];SW.jobs=[...want.filter(([i,j])=>swHas(i,j)).map(([i,j])=>[i,j]),...[...p.nb].sort((a,b)=>swGo(a)-swGo(b)).slice(0,3).filter(z=>!swLocked(z)&&(!SW.items[z]||SW.items[z].TS!==TS||!SWS[z]||!SW.items[z].pre))];
+ const p=SWP[F.map];SW.jobs=[...want.filter(([i,j])=>swHas(i,j)).map(([i,j])=>[i,j]),...[...p.nb].sort((a,b)=>swGo(a)-swGo(b)).slice(0,3).filter(z=>!swLocked(z)&&(!SW.items[z]||SW.items[z].TS!==TS||!SWS[z]||!SW.items[z].pre)),...p.nb.filter(z=>!swLocked(z)&&!SWS[z]&&swGo(z)<MMAP.wake).sort((a,b)=>swGo(a)-swGo(b)).map(z=>'+'+z)];
  if(SW.gc.size>SW.cache){const keep=new Set(want.map(([i,j])=>swKey(i,j)));for(const [k,q] of [...SW.gc].sort((a,b)=>swFar(b[1].i,b[1].j,c)-swFar(a[1].i,a[1].j,c))){if(SW.gc.size<=SW.cache-20)break;if(!keep.has(k))SW.gc.delete(k)}}
 }
 function swWork(ms){
  if(SW.test&&!SW.paint)return;const t0=performance.now();
  while(SW.jobs.length&&performance.now()-t0<ms){const q=SW.jobs[0];
-  if(typeof q==='string'){SW.jobs.shift();swItems(q);swWake(q);swImgs(q);continue}
+  if(typeof q==='string'){SW.jobs.shift();if(q[0]==='+')swWake(q.slice(1));else{swItems(q);swWake(q);swImgs(q)}mmMove();continue}   // 前面有 + 的只放怪，不準備圖
   const k=swKey(q[0],q[1]),c=SW.gc.get(k);if(c&&c.r>=SW.bh){SW.jobs.shift();continue}
   if(!SW.texOk)break;if(!swTexReady(q[0],q[1])){SW.jobs.push(SW.jobs.shift());if(SW.n++>SW.jobs.length){SW.n=0;break}continue}SW.n=0;
   if(swPaint(k,q[0],q[1]))SW.jobs.shift()}
@@ -4373,7 +4384,7 @@ function swFog(h){if(!h)return;const p=SWP[F.map],z=swAt(h.tx+p.ox,h.ty+p.oy);if
 function swWander(){
  if(!F||F.busy||!$('#fv')||$('.menu')||$('.dlg'))return;
  for(const z of SW.near)if(z!==F.map&&z!=='town'&&SWS[z])withZone(z,()=>{for(const m of F.mons){if(MW.tick(m,0)||m.elite||Math.random()>.45)continue;const d=P(['f','b','l','r']),x=m.x+DIR[d][0],y=m.y+DIR[d][1];m.d=d;if(isWild(x,y)&&!solid(x,y)&&monStay(m,x,y))[m.x,m.y]=[x,y]}});
- if(F.map==='town')drawMons();
+ if(F.map==='town')drawMons();else mmMove();
 }
 function mapView(){
  clearTimers();SW.co=SW.eo=null;FB.act=FB.back=0;swGrade();const id=F.map;
@@ -4846,7 +4857,7 @@ function startTac(list,o){
 }
 
 // BUILD：這一版的代號，設定頁看得到，方便確認手機拿到的是不是最新版
-const BUILD='01-01o';
+const BUILD='01-01p';
 
 // 出征大地圖的六角地磚圖有多大：[寬, 一般高, 高地高]
 const TCAM={img:[148,184,203]};
@@ -6399,6 +6410,7 @@ function drawMons(){
   }}
  for(const [k,x] of old)if(!live.has(k))x.remove();
  drawChest();
+ mmMove();
 }
 
 /* ----- 委託任務 ----- */
@@ -7029,7 +7041,7 @@ addWorld('rune',{
   3:[{q:'想家的夜晚，背出李白的〈靜夜思〉',sep:'，',it:['床前明月光','疑是地上霜','舉頭望明月','低頭思故鄉'],ex:'李白看見月光，想起了家鄉。'},{q:'春天的早晨被鳥叫醒，背出〈春曉〉',sep:'，',it:['春眠不覺曉','處處聞啼鳥','夜來風雨聲','花落知多少'],ex:'春天的早晨，詩人醒來聽見鳥叫，想起昨夜的風雨。'}],
   5:[{q:'吃飯前想起農夫，背出〈憫農〉',sep:'，',it:['鋤禾日當午','汗滴禾下土','誰知盤中飧','粒粒皆辛苦'],ex:'每一粒米都是農夫流汗種出來的。'},{q:'幫一幅雪景畫題詩，背出〈江雪〉',sep:'，',it:['千山鳥飛絕','萬徑人蹤滅','孤舟蓑笠翁','獨釣寒江雪'],ex:'大雪中只有一位老人獨自釣魚。'}],
   7:[{q:'送朋友遠行，背出李白的〈黃鶴樓送孟浩然之廣陵〉',sep:'，',it:['故人西辭黃鶴樓','煙花三月下揚州','孤帆遠影碧山盡','惟見長江天際流'],ex:'詩人目送朋友的船，直到帆影消失在天邊。'},{q:'睡不著的夜晚，背出張繼的〈楓橋夜泊〉',sep:'，',it:['月落烏啼霜滿天','江楓漁火對愁眠','姑蘇城外寒山寺','夜半鐘聲到客船'],ex:'旅人在秋夜的船上聽見寺裡的鐘聲，睡不著。'}]}}],
- school:{name:'墨契流',master:'文契師 墨衡',at:'北邊書院門口',x:14,y:9,intro:'墨契流講究一筆一畫都有力氣，招式靠拼字、標點和接句發動。',
+ school:{name:'墨契流',master:'文契師 墨衡',at:'北邊書院門口',x:11,y:9,intro:'墨契流講究一筆一畫都有力氣，招式靠拼字、標點和接句發動。',
   skills:[{n:'合字斬',t:'hit',r:1,mp:3,pow:1.5,u:0,pot:0,need:0},{n:'標點鏢',t:'hit',r:3,mp:4,pow:1,u:1,pot:25,need:0},{n:'詞盾',t:'guard',r:0,mp:5,u:2,pot:30,need:0},{n:'詩泉',t:'heal',r:2,mp:5,u:3,pot:40,need:10},{n:'接句瀑',t:'area',r:2,mp:8,pow:1.3,u:4,pot:60,need:30}]},
  ops:{glyph:opGlyph,pun:opPun,sent:opSent},sk:{0:'glyph',1:'pun',4:'sent'},cap:'glyph',
  cards:[{id:'c_zi',n:'一字千鈞',u:0,c:2,t:'hit',v:1.9,dr:2,ic:'p_brush'},{id:'c_pun',n:'頓號連環',u:1,c:2,t:'hit',v:.6,hits:3,bonus:.3,dr:7,ic:'p_rune_ink'},{id:'c_word',n:'成語護陣',u:2,c:1,t:'shield',v:7,dr:4,ic:'p_slip'},{id:'c_poem',n:'詩泉長流',u:3,c:2,t:'heal',v:16,team:1,dr:5,ic:'p_rune_book'}],
@@ -11315,7 +11327,7 @@ function peek(){let q;try{q=new URLSearchParams(location.search)}catch(e){return
  if(k){S.school=w;S.sk=Object.assign({},S.sk,{[w+':'+(k-1)]:{lv:1,xp:0}});RB.again();const c=$(`#rb [data-c="sk:${w}:${k-1}"]`);if(c)c.click()}}
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__g={HG,hgPad,hgOn,hgMine,hgPut,hgTip,hgBox,hgWb,hgDollAt,hgStill,hgDoll,hgPath,RV,REVIEW,SHORTX,CFX,FB,mapRun,monN,monPosts,GEAR,DROP,gearVal,gearName,gearDiff,gearStart,gearUp,gearNew,gearView,gearPeek,gearWear,gearTake,gearBreak,gearOn,dropRoll,RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkMake,HKG,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},FXIMG,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
+window.__g={MMAP,mmMons,mmMove,swWake,HG,hgPad,hgOn,hgMine,hgPut,hgTip,hgBox,hgWb,hgDollAt,hgStill,hgDoll,hgPath,RV,REVIEW,SHORTX,CFX,FB,mapRun,monN,monPosts,GEAR,DROP,gearVal,gearName,gearDiff,gearStart,gearUp,gearNew,gearView,gearPeek,gearWear,gearTake,gearBreak,gearOn,dropRoll,RB,makeElite,capEffect,shortPool:RB.shortPool,labUnder,NP,npTown,get npIm(){return npIm},set npIm(v){npIm=v},MW,swWander,withZone,HK,HKD,hkW,hkSrc,hkPick,hkFit,hkBoot,hkMake,HKG,hkPace,hkLoop,hkHero,hkCrowd,hkOf,hkMine,hkYaw,get hkNpc(){return hkNpc},set hkNpc(v){hkNpc=v},FXIMG,A,drawMons,stopMove,ptlPost,monTick,FUSE,fuseKey,mkFuse,isBand,fuseTick,fuseSpawn,fuseTopics,fuseWin,swDeep,swNear,swBit,swIn,swDun,swDive,swDoor,swFlip,mmDot,mmBase,swGate,swMask,swMood,swLit,MOOD,swTo,swDir,swRect,swBuild,DGN,dunName,swCz,meSrc,settings,hxBy,hxM,hxKind,LVX,swDeep,lvxEnds,lvxRange,lvxAt,lvxFuse,lvxDepth,lvxKind,lvxUnit,lvxSpawn,lvxElite,lvxFoe,lvxTeam,lvxTeamHp,lvxMate,lvxXp,lvxTag,lvxWarn,lvxOldPet,lvxMigrate,lvRange,eliteLv,segOf,PTL,ptlHost,ptlName,ptlDist,ptlCost,ptlSeen,ptlMid,ptlOn,ptlSolid,ptlSafe,ptlRoute,ptlRouteTx,ptlQ,ptlState,ptlBox,ptlPick,ptlMount,ptlCands,ptlTick,ptlLight,ptlGo,ptlFx,ptlPaint,ptlPose,PTLC,get PTLR(){return PTLR},SPR,MAGIC,THEME,renderQ,mechHelps,cardGive,QT,OPK,INTEG,CARDS,bossOf,unitsOf,openAt,cardOpen,keysOf,masterIds,padInit,padStep,padTick,padDraw,enterWorld,rank,shop,QUESTS,UNIT_SEG,atkKind,atkFx,ATKFX,gait,GAIT,STEP,ACTS,MECH,MECHA,mechInit,mechCells,mechSweep,mechMap,mechStep,mechDragStart,mechDragMove,mechDragEnd,mechHelps,mechLabel,tapNo,pathDots,clearDots,solidT,promptCands,promptTick,gainExp,CARD,CARDDEF,CSRC,cDef,cardS,cardLv,cardOf,cardUnit,cardFaded,deckReso,cardPool,cardGive,cardOffer,cardChoose,cardUp,cardHTML,cardWin,cardsView,tacWin,chestReward,pzStart,pzAsk,pzResolve,coreS,uzApply,uzVal,uzDetect,uzNeedAsk,UZOOM,get UZ(){return UZ},qsMore,renderQ,key,drawActors,TSPACE,spApply,spIdx,doAct,note,NOTE,ISOART,seeThru,tags,get TS(){return TS},SW,SWP,SWS,swInit,swAt,swTile,swObj,swSync,swWork,swCross,swTravel,swPrep,swStep,swG,swRaised,swLocked,swDraw,swCam,swWays,swItems,SEA_WORLD,SEA_ISO,SEA_ATLAS,SWART,seaPaint,cam,isoPos,isoInv,tapAt,fieldTick,inputVec,nearThing,hitAt,scr2w,poseOf,ISO,get B(){return B},get S(){return S},UNITS,LIT,WORLDS,ART,BOTS,judge,key,startRun,result,show,worldScr,wbStart,wbAsk,clearTimers,MON,spawnElite,eliteFresh,eliteDay,goTab,get F(){return F},get PARTY(){return PARTY},set PARTY(v){PARTY=v},FIELD,FX,MAPS,FOBJ,SPOT,fieldStep,fieldAct,goTo,enterWorld,openMenu,closeMenu,closeDlg,solid,mkFoe,fight,backToField,leaveField,mapView,
  BUILD,OPQ,TELE,DUN,FORGE,CAP,forgeQ,forgeCost,forgeView,forgeDone,petAdd,petCur,petDmg,petAff,petView,gearLv,hpMax,mpMax,pzStart,mp,atkMul,dunG,teleBox,set B(v){B=v},opLine,opSpell,opQ,uById,teleQ,teleD,teleCost,teleDay,dunQ,dunStart,dunCheck,dunDay,worldScr,enterWorld,TACS,SCHOOLS,QUESTS,startTac,tacFlee,startTrial,masterTalk,engage,monTick,spawnMon,monAt,syncElite,eliteFoe,qProg,mySkills,skUnit,learnCost,hpMax,mpMax,doAct,objAt,
  DRIVE,RUNES,ACH,PAGES,surgeOn,corePct,coreLv,coreS,lampS,lampTouch,achCheck,cracked,crackOf,runeFree,runeGive,mdexAdd,starsOf,chestSpawn,openChest,pzStart,pzQuit,helpReq,driveCards,dayNow,TCAM,ico,rIco,WMAP,wmModel,GAME,wmZoom,zoomOf:()=>({w:WZ})};
 }

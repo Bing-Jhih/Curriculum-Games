@@ -4,7 +4,7 @@
 //       GAME_FILE=/路徑/index.html 可改測別的檔，預設是同資料夾的 index.html
 // 預設組就是全部段落：levels（怪物等級）、smoke（各畫面與題庫）、rbrule（節奏戰鬥的規則：光圈、節奏、格擋、必中招、爆擊、評等）、rbflow（每一界、每個年級、一般怪／精英／頭目／融合怪／試煉整場打完，獎勵、組隊、契靈、沿用、暫停、道具、逃跑、舊存檔、減少動態）、school（拜師、委託、加點）、
 //       cards（裂紋卡）、cardfx（每張裂紋卡的魔法特效）、opq（操作題）、forge（鍛造、收服）、fuse（交界融合怪）、worlds（十一界題庫、地圖、頭目、五招）、mech（機關）、life（題目貼近生活）、daily（題目風格、選項、短題夠不夠）、fit（面板不超出螢幕）、
-//       portal（傳送陣）、seam（放射狀大世界）、dungeon（頭目地下城）、iso25（2.5D 地圖）、pretty（地面、牆、名牌）、return（離開畫面不被送回）、walk、walkmon（怪物走路）、worldmap（出征大地圖）、resp（版面）、drives（八大驅動力）、newart、spr、magic、heroes、hero3d、npcs、mix（圖和動作）、field（在地圖上直接打）、review（帶五張卡、戰後復盤和謝禮）、fan（扇形手牌）
+//       portal（傳送陣）、seam（放射狀大世界）、dungeon（頭目地下城）、iso25（2.5D 地圖）、pretty（地面、牆、名牌）、return（離開畫面不被送回）、walk、walkmon（怪物走路）、worldmap（出征大地圖）、resp（版面）、drives（八大驅動力）、newart、spr、magic、heroes、hero3d、npcs、mix（圖和動作）、field（在地圖上直接打）、minimap（小地圖的怪物亮點）、review（帶五張卡、戰後復盤和謝禮）、fan（扇形手牌）
 // spr、magic、heroes、hero3d、mix 還需要 canvas 套件。戰鬥測試共用 RBT（在下面）
 // 需要 jsdom（npm i jsdom）
 // 版本紀錄見同資料夾 CHANGELOG.md
@@ -968,14 +968,14 @@ g.DRIVE.chest.on=false;
   const named=T.filter(o=>o.n&&!o.sw).length;ok(named<=50,'town has about half the props it had (94 before, now '+named+')');
   ok(!T.some(o=>/^b_(lamp|anvil|brass|cottage|stall|tower|works|tree|birch|crates|table|flowers)$/.test(o.n)),'western lamps, anvils, cottages, stalls and trees are gone from town');
   const bld=T.filter(o=>IA[o.n]);ok(bld.length>=20&&bld.every(o=>o.b),'town uses the eastern isometric pictures, each with a footprint ('+bld.length+')');
-  // 每棟建築的門口方向（原圖）：+x＝畫面右下、+y＝畫面左下；flip 互換
-  const DOOR={c_pagoda:'xy',c_temple:'xy',c_hall:'y',c_shop:'y',c_house2:'x',c_shop2:'x'};
+  // 每棟建築的門口方向（原圖）：+x＝畫面右下、+y＝畫面左下；flip 互換。現在這批圖六種都朝左下（01-01p 逐張看過）；換圖時要一起改
+  const DOOR={c_pagoda:'y',c_temple:'y',c_hall:'y',c_shop:'y',c_house2:'y',c_shop2:'y'};
   const walk=c=>'=-.:'.includes(c);
   for(const o of bld.filter(o=>DOOR[o.n])){let dr=DOOR[o.n];if(o.flip)dr=dr.replace(/[xy]/g,c=>c==='x'?'y':'x');
    const [x0,y0,bw,bh]=o.b;let hit=false;
-   for(let k=1;k<=3&&!hit;k++){if(dr.includes('x'))for(let y=y0;y<y0+bh;y++)if(walk((M[y]||'')[x0+bw-1+k]||''))hit=true;
+   for(let k=1;k<=1&&!hit;k++){if(dr.includes('x'))for(let y=y0;y<y0+bh;y++)if(walk((M[y]||'')[x0+bw-1+k]||''))hit=true;
     if(dr.includes('y'))for(let x=x0;x<x0+bw;x++)if(walk((M[y0+bh-1+k]||'')[x]||''))hit=true}
-   ok(hit,o.n+(o.flip?'(翻面)':'')+'@'+o.b.slice(0,2)+' has its door facing a road or square within 3 tiles')}
+   ok(hit,o.n+(o.flip?'(翻面)':'')+'@'+o.b.slice(0,2)+' 的大門正對著路或廣場，門前沒有隔著草地')}
   // 底部尖角對齊腳下格子最下面的角
   g.F.map='town';g.F.x=16;g.F.y=20;g.mapView();g.closeDlg();
   const bad=[];$$('#wd img.ob.iso[data-z="town"]').forEach(im=>{const o=OL[+im.dataset.oi],[bx,dl,dr,iw]=IA[o.n],fl=!!o.flip,BX=fl?iw-bx:bx,wv=parseFloat(im.style.width),sc=wv/iw,v=g.isoPos(o.b[0]+o.b[2]-.5,o.b[1]+o.b[3]-.5),WH=0;
@@ -2528,7 +2528,40 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
 })().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
 };
 
-const DEFAULT=['battlemo','herogear','daily','poe','smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot','gearui','react','field','cardfx','review','fan'];
+// ===== minimap ===== 小地圖的怪物亮點：一般怪、精英、融合怪，隔壁界的也有，走動、打倒、重新冒出來都跟著變。不需要 canvas
+SECTIONS['minimap']=function(){
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const dom=new JSDOM(fs.readFileSync(FILE,'utf8'),{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/'});
+const w=dom.window,d=w.document,g=w.__g,M=g.MMAP,SW=g.SW,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @'+e.lineno));w.scrollTo=()=>{};
+const $=s=>d.querySelector(s);let n=0,bad=0;const ok=(c,m)=>{n++;if(!c)bad++;console.log((c?'ok ':'FAIL ')+m)},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const at=(z,m)=>[m.x+g.SWP[z].ox,m.y+g.SWP[z].oy]+'',has=(z,m,k)=>g.mmMons().some(q=>q[0]+','+q[1]===at(z,m)&&(!k||q[2]===k)),near=(z,m)=>{const x=m.x+g.SWP[z].ox-g.F.x-g.SWP[g.F.map].ox,y=m.y+g.SWP[z].oy-g.F.y-g.SWP[g.F.map].oy;return Math.abs(x+y)<=M.r*2&&Math.abs(x-y)<=M.r*M.w/M.h};
+(async()=>{
+ g.MON.elite.wild=g.MON.elite.party=0;g.FUSE.on=0;g.closeDlg();g.S.grade=7;g.PARTY=[];g.enterWorld('gear');g.closeDlg();g.F.calm=1e15;g.swTravel('gear',17,30);await sleep(30);
+ const F=()=>g.F,l=F().mons.filter(m=>near('gear',m));
+ ok(l.length>8&&l.every(m=>has('gear',m,'n')),'小地圖範圍裡的每一隻怪都有亮點（'+l.length+' 隻）');
+ ok(g.mmMons().every(q=>q.length===3&&M.dot[q[2]]),'每個亮點都有顏色和大小');
+ const c=Object.values(M.dot);ok(new Set(c.map(q=>q[0])).size===3&&M.dot.n[1]<M.dot.fx[1]&&M.dot.n[1]<M.dot.elite[1]&&M.dot.n[1]>=3,'三種亮點顏色都不同，一般的比較小（手機上直徑 '+M.dot.n[1]+' px）');
+ const a=$('.mmap').getAttribute('aria-label');ok(['白點','紅點','橘點','紫點','黃色','紫色方塊'].every(t=>a.includes(t)),'說明文字有每一種記號');
+ // 有變才重畫
+ g.mmDot(1);let k=M.n;for(let i=0;i<20;i++)g.mmMove();ok(M.n===k,'怪沒動就不重畫');
+ const m=l[0],o=at('gear',m);m.x+=1;g.mmMove();ok(M.n===k+1&&has('gear',m)&&!g.mmMons().some(q=>q[0]+','+q[1]===o&&!l.some(z=>z!==m&&at('gear',z)===o)),'怪走一格，亮點跟著走，只重畫一次');
+ // 打倒、重新冒出來：走遊戲自己的流程
+ k=M.n;F().mons=F().mons.filter(q=>q!==m);F().respawnAt=Date.now()+1e6;const rnd=w.Math.random;w.Math.random=()=>.99;g.monTick();w.Math.random=rnd;ok(M.n>k&&!has('gear',m),'打倒的怪亮點就不見');
+ k=M.n;const c0=F().mons.length;F().respawnAt=0;g.monTick();ok(F().mons.length===c0+1&&M.n>k,'重新冒出來，亮點也跟著更新');
+ // 精英和融合怪
+ g.S.elite=Object.assign(g.makeElite('gear','tech'),{w:'gear'});F().mons.push({id:9001,x:18,y:27,elite:1},{id:9002,x:14,y:31,fx:1,f:F().mons[0].f});const q=g.mmMons();ok(q.slice(-2).map(x=>x[2]).sort().join()==='elite,fx','精英和融合怪各有自己的亮點，畫在最上面');F().mons=F().mons.filter(x=>x.id<9001);
+ // 走過交界：亮點不會換一批
+ const nb=g.SWP.gear.nb.find(z=>z!=='town');g.swWake(nb);const bc=SW.bc.gear.find(([x,y])=>SW.ids[SW.P[(y+g.SWP.gear.oy)*SW.W+x+g.SWP.gear.ox]]===nb&&!g.solid(x,y));F().x=bc[0];F().y=bc[1];
+ const s0=g.mmMons().map(String).sort().join('|'),n1=g.withZone(nb,()=>g.F.mons.slice()).filter(z=>near(nb,z));ok(n1.length>0&&n1.every(z=>has(nb,z)),'站在交界，隔壁界的怪也看得到（'+n1.length+' 隻）');
+ const P0=g.SWP.gear,P1=g.SWP[nb],X=F().x+P0.ox,Y=F().y+P0.oy;g.swCross(nb);ok(F().map===nb&&F().x+g.SWP[nb].ox===X&&F().y+P1.oy===Y&&g.mmMons().map(String).sort().join('|')===s0,'走過交界，亮點一個都沒變');
+ // 城裡看得到城外的怪；地下城裡只有裡面的怪
+ g.swTravel('town',16,10);for(const z of SW.ring)g.swWake(z);ok(g.mmMons().length>0&&g.mmMons().every(([x,y])=>x<g.SWP.town.ox||y<g.SWP.town.oy||x>g.SWP.town.ox+32||y>g.SWP.town.oy+38),'在城裡看得到城外的怪，城裡面沒有怪');
+ g.swTravel('gear',...SW.dg.gear.in);ok(g.mmMons().every(([x,y])=>y>=SW.dunY-2),'地下城的小地圖只有裡面的怪');
+ ok(!errs.length,'沒有錯誤 '+errs.slice(0,2));console.log(bad?bad+' FAILED / '+n:'all '+n+' passed');process.exit(bad?1:0);
+})().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
+};
+
+const DEFAULT=['minimap','battlemo','herogear','daily','poe','smoke','levels','rbrule','rbflow','school','iso25','pretty','return','drives','newart','worldmap','life','resp','walk','cards','mech','opq','forge','worlds','spr','magic','portal','seam','dungeon','fuse','hero3d','npcs','heroes','fit','walkmon','mix','loot','gearui','react','field','cardfx','review','fan'];
 const sec=process.argv[2]||'all';
 // 全部跑：同時跑幾段（電腦核心數減一，最多 6），約 5 到 8 分鐘
 if(sec==='all'){const {spawn}=require('child_process'),L=DEFAULT.slice(),N=Math.max(1,Math.min(6,require('os').cpus().length-1));let bad=0,on=0;
