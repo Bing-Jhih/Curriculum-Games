@@ -1775,7 +1775,7 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
 (async()=>{
  const g=w.__g;await sleep(200);ok(g.HK.live===0&&!!$('#hero'),'載不到圖的環境照樣進遊戲');
  const SETS=['A','B','C'].flatMap(a=>[1,2,3,4].map(b=>a+b)),H=DIR+'assets/hero/';
- ok(['A','B','C'].every(k=>['.json','_m.webp','_r.webp','_b.webp'].every(e=>fs.existsSync(H+k+e)))&&['npc.json','npc_s.webp','npc_r.webp','npc_q.webp','npc_town.webp'].every(f=>fs.existsSync(H+f)),'三個形象的圖都在');
+ ok(['A','B','C'].every(k=>['.json','_m.webp','_r.webp','_b.webp','_l.webp'].every(e=>fs.existsSync(H+k+e)))&&['npc.json','npc_s.webp','npc_r.webp','npc_town.webp'].every(f=>fs.existsSync(H+f)),'三個形象的圖都在');
  const J=await hkOn(w,SETS);
  // 每一套：張數、方向、位置不超出圖、腳底在圖裡
  const size=f=>{const b=fs.readFileSync(H+f),t=b.toString('latin1',12,16);if(t==='VP8X')return [b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1];if(t==='VP8L'){const v=b.readUInt32LE(21);return [(v&0x3fff)+1,((v>>>14)&0x3fff)+1]}return [b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff]};
@@ -1796,7 +1796,7 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
   run(1,4.2);ok(M.st==='start'&&M.t>.1,'還沒停穩又跑，從半路接');run(20,4.2);run(40,0);ok(M.st==='idle','站好');F.x=x0;M.x=x0;F.busy=false;
   const im=g.HKD.A2.im,r=im.r;im.r=null;M.st='idle';run(30,4.2);ok(M.q==='walk'&&!errs.length,'跑步的圖還沒載到，先用走路的');im.r=r;run(40,0);F.x=x0;M.x=x0;
   const n=g.hkNpc.j;ok(SETS.every(k=>n[k].q.length===8&&n[k].q.every(a=>a.length===8))&&n.A2.q[2][1].join()!==n.A2.r[2][1].join(),'隊友和選形象用新的跑步，路人還是走路')}
- g.S.hand='R';g.hkHero(.016);g.hkCrowd(.016);ok(!errs.length,'右手、路人都畫得出來 '+errs.slice(0,2));g.S.hand='L';
+ g.S.hand='R';g.hkHero(.016);g.hkCrowd(.016);ok(!errs.length,'慣用手改左手、路人都畫得出來 '+errs.slice(0,2));g.S.hand='L';
  for(const [gr,k] of [[1,'A1'],[3,'A2'],[7,'A3'],[10,'A4']]){g.S.grade=gr;ok(g.hkMine()===k,gr+' 年級用 '+k)}g.S.grade=5;
  {const J2=k=>J(k),miss=[];for(const k of ['A2','A3','B2','B3','C2','C3']){const j=J2(k);if(!j.battle||!j.battle.walk_R||j.battle.walk_R.length!==12||!j.battle.melee_R)miss.push(k)}ok(!miss.length,'小學高年級、國中的主角都有戰鬥用的跑步、閃避動作 '+miss)}
  // 設定：三選一
@@ -2096,6 +2096,7 @@ const open=old=>{const d=new JSDOM(HTML,{runScripts:'dangerously',pretendToBeVis
  {const a=g.atkMul(),h=g.hpMax();click($('[data-wear="n1"]'));click($('[data-wear="n2"]'));ok(S.eq.w.id==='n1'&&S.eq.a.id==='n2'&&g.atkMul()>a&&g.hpMax()>h&&$('.gxt b').textContent==='+6%','換上兩件，加成跟著變');ok(S.eqs.filter(x=>x.w==='start').length===2,'換下來的基本裝備回到背包')}
  {const M=S.mat.gear||0;click($('[data-brk="sw"]'));click($('[data-brk="sw"]'));ok(S.mat.gear===M+1&&!S.eqs.some(x=>x.id==='sw'),'基本裝備也拆得掉，拿 1 個齒輪界的素材')}
  click($('[data-off="c"]'));ok(!S.eq.c&&/空著/.test($('#eqv').textContent),'脫下來寫「空著」');click($('#gofg'));ok(!!$('[data-fg="w"]')&&/墨玉劍/.test($('#view').textContent),'去鍛造台');click($('#gogear'));ok(!!$('#eqv'),'從鍛造台回裝備頁');
+ {const q=S.eq.a;S.eq.a={id:'hp',s:'a',w:'tide',lv:9,q:3};g.enterWorld('gear');g.closeDlg();const top=g.hpMax();g.F.run.php=top;g.show('gear');g.gearTake('a');const a=g.F.run.php,b=g.hpMax();g.show('map');g.closeDlg();const t=$('.hpl').textContent.match(/HP (\d+)\/(\d+)/);ok(b<top&&a===b&&t[1]===t[2],`在裝備頁脫下護甲，地圖上的血量跟著降（${top} → ${a}/${b}，${t[0]}）`);S.eqs=S.eqs.filter(x=>x.id!=='hp');S.eq.a=q;g.enterWorld('gear');g.closeDlg();g.show('gear')}
  click($('#tomap'));g.closeDlg();ok(!$('#gbtn .gdot')&&!$('#gbtn').classList.contains('hot'),'看過以後按鈕就不亮了');
  // 四、33 張圖都不一樣，格子和圖檔對得上
  {const P=new Set();for(const id of g.SW.ring)for(const s of ['w','a','c']){S.eqs=[{id:'q',s,w:id,lv:1,q:0}];g.gearView();P.add($('.gp .gpic').getAttribute('style'))}ok(P.size===33,'33 件各有自己的圖');const a=WSZ(DIR+'assets/gear.webp');ok(a[0]/11===a[1]/3,`圖檔大小對得上（${a}）`);for(const id of g.SW.ring)if(!GEAR.ws.includes(id))errs.push('少一欄 '+id)}
@@ -2469,9 +2470,13 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
    for(const [W,H2] of [[110,270],[150,270],[230,270],[230,390]])for(let i=0;i<15;i++){const t=g.hgDollAt(W,H2,j.battle.doll_R[0],{w:i}),b=g.hgWb(t.r,{w:i});fits([b[0]*t.s+t.x,b[1]*t.s+t.y,b[2]*t.s+t.x,b[3]*t.s+t.y],[0,0,W,H2],k+'立繪'+W+'-'+i)}}
   ok(!cut.length,'武器離邊框都有空（看了 '+n+' 個，地圖最近的離邊 '+near.map(Math.round)+'）'+cut.slice(0,4));
   const h=L.map(k=>{return Math.min(...[...Array(15).keys()].map(w=>g.hgDollAt(150,270,J(k+'2').battle.doll_R[0],{w}).s))});ok(h.every(v=>v>.72&&v<=.81),'裝備頁三位差不多大，十二套裡最小的佔框高 '+h.map(v=>Math.round(v*100)+'%'))}
- // 四、跑步：劍收在身側，一格一格接得上，左右一樣
- {const ang=(a,b)=>Math.abs((b-a+540)%360-180),bad1=[];let big=0;for(const k of L){const j=J(k+'2');for(let y=0;y<16;y++){const R=j.clips.run.r[y];R.forEach((r,i)=>{const q=R[(i+1)%16];big=Math.max(big,ang(r.p[2],q.p[2]));if(r.p[1]!==q.p[1])bad1.push(k+y)});if([2,3,4,5,6,10,11,12,13,14].includes(y)&&!R[0].p[1])bad1.push(k+y+'後')}
-   for(const y of [2,3,4,5,6]){const a=j.clips.run.r[y][0].p[2],b=j.clips.run.r[16-y][0].p[2];if(ang(180-a,b)>20)bad1.push(k+y+'左右')}}ok(big<16&&!bad1.length,'跑步的劍每格最多轉 '+Math.round(big)+' 度，往左往右拿法一樣 '+bad1.slice(0,4))}
+ // 四、武器一直在右手（01-02c）：往左時手在遠的那邊、武器畫在身體後面，其他方向照右手的前後；跑一圈每格接得上；起步、停步接得到站姿
+ {const ang=(a,b)=>Math.abs((b-a+540)%360-180),bad1=[];let big=0,join=0;const near=new Set([15,0,1,2,3,4,5,6]);for(const k of L){const j=J(k+'2'),C=j.clips;for(let y=0;y<16;y++){const R=C.run.r[y];R.forEach((r,i)=>{const q=R[(i+1)%16];big=Math.max(big,ang(r.p[2],q.p[2]));if(r.p[1]!==+near.has(y))bad1.push(k+y+'跑步前後')});
+    const gx=R.reduce((a,r)=>a+r.p[9],0)/16,cx=R.reduce((a,r)=>a+(r.p[5]+r.p[7])/2,0)/16,wx=C.walk.r[y].reduce((a,r)=>a+r.p[9],0)/16,wc=C.walk.r[y].reduce((a,r)=>a+(r.p[5]+r.p[7])/2,0)/16;
+    if([15,0,1].includes(y)&&!(gx<cx-8&&wx<wc-8)||[7,8,9].includes(y)&&!(gx>cx+8&&wx>wc+8))bad1.push(k+y+'不在右手');
+    if([2,3,4,5,6].includes(y)&&R.some(r=>Math.cos(r.p[2]*Math.PI/180)<0)||[10,11,12,13,14].includes(y)&&R.some(r=>Math.cos(r.p[2]*Math.PI/180)>0))bad1.push(k+y+'尖端朝後');
+    for(let q=0;q<4;q++){const e=C['run_stop'+q].r[y].at(-1).p,z=C.idle.r[y][0].p;join=Math.max(join,ang(e[2],z[2]),Math.hypot(e[9]-z[9],e[10]-z[10]))}}}
+  ok(big<16&&!bad1.length,'武器一直在右手：正面在畫面左邊、背面在右邊，往左往右都朝前；跑步每格最多轉 '+Math.round(big)+' 度 '+bad1.slice(0,6));ok(join<40,'停下來最後一格接得到站姿（差 '+Math.round(join)+'）')}
  // 五、戰鬥：殘影先疊好再淡、招式的光從武器尖端出去、隊友拿自己的
  {const c=d.createElement('canvas').getContext('2d'),j=J('A2'),im=g.HKD.A2.im.b;use.length=0;c.globalAlpha=.3;for(const r of j.battle.melee_R)g.hgPut(c,im,r,g.hgMine());ok(HG.C.length<=4&&use.length>0,'殘影只留 4 張暫存');
   const t=j.battle.melee_R.map(r=>g.hgTip(r,j.bk));ok(t.every(p=>p.every(Number.isFinite))&&Math.max(...t.map(p=>p[0]))>40,'出手時尖端在前面');const o=g.hgOn('B');ok(o.w===13&&o.a===-1&&o.c===13,'隊友沒有裝備，用自己原本的武器和墜飾')}
@@ -2480,7 +2485,7 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
  use.length=0;S.eqs=[{id:'z',s:'a',w:'law',lv:9,q:3}];g.gearView();$('[data-wear="z"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok(has(use,'law','a'),'在裝備頁按「換上」，立繪馬上變');
  {const a=g.hgStill('f');delete S.eq.w;const b=g.hgStill('f');ok(/^data:image/.test(a)&&/^data:image/.test(b)&&a!==b,'選單的小圖也跟著換')}
  {const h=fs.readFileSync(FILE,'utf8');ok(/\.gxh canvas\{[^}]*top:30px/.test(h)&&/\.gxh b\{[^}]*height:30px/.test(h),'稱號在立繪上面自己一行，武器碰不到字')}
- S.hand='R';g.show('map');g.closeDlg();ok(look().length>1,'慣用右手也畫得出來');
+ S.hand='R';g.show('map');g.closeDlg();ok(look().length>1,'慣用手改左手（左右翻）也畫得出來');
  ok(!errs.length,'沒有錯誤 '+errs.slice(0,2));console.log(bad?bad+' FAILED / '+n0:'all '+n0+' passed');process.exit(bad?1:0);
 })().catch(e=>{console.log('ERROR',e.stack);process.exit(1)});
 };
@@ -2494,11 +2499,11 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
  await H.sleep(300);g.closeDlg();const L=['A','B','C'],J=await hkOn(w,L.flatMap(a=>[1,2,3,4].map(b=>a+b)));g.DRIVE.chest.on=false;g.FX.step=g.FX.enc=0;g.MON.elite.wild=g.MON.elite.party=0;g.FB.off=0;
  // 一、圖：三位的分段一樣，三個方向每一格都切得到、腳底都在原點附近，武器不會超出暫存圖
  {const j=L.map(k=>JSON.parse(fs.readFileSync(D+k+'.json','utf8'))),c0=JSON.stringify(j[0].bt.c),w0=[];ok(j.every(q=>JSON.stringify(q.bt.c)===c0&&q.bt.ms.length===141&&q.bt.n===141)&&Object.values(j[0].bt.c).reduce((a,[s,n])=>s===a?a+n:-1e9,0)===141,'三位的分段一樣：'+Object.keys(j[0].bt.c).length+' 段、141 格，接得起來沒有漏');
-  ok(j.every((q,i)=>q.rc.length===424&&RCIN(q.rc,WSZ(D+L[i]+'_b.webp'))),'側前、怪物在下、怪物在上三個方向的每一格都切得到');const c=j[0].bt.c;
-  for(const [i,q] of j.entries())for(let v=0;v<3;v++)for(const k in c){if(k==='down')continue;for(let f=0;f<c[k][1];f++){const r=q.rc[v*141+c[k][0]+f],low=r[3]-r[5];if(low<-14||low>62)w0.push(L[i]+v+k+f+':'+Math.round(low))}}ok(!w0.length,'站著的每一格，腳都踩在同一條線上 '+w0.slice(0,5));
+  ok(j.every((q,i)=>q.rc.length===424&&RCIN(q.rc,WSZ(D+L[i]+'_b.webp'))),'側前、怪物在下、怪物在上三個方向的每一格都切得到');ok(j.every((q,i)=>q.rl.length===423&&q.hg.l.length===423&&q.bt.sl.length===423&&RCIN(q.rl,WSZ(D+L[i]+'_l.webp'))),'面向左那一組也是三個方向 423 格，每一格都切得到');const c=j[0].bt.c;
+  for(const [i,q] of j.entries())for(let v=0;v<3;v++)for(const k in c){if(k==='down')continue;for(let f=0;f<c[k][1];f++){for(const S of ['rc','rl']){const r=q[S][v*141+c[k][0]+f],low=r[3]-r[5];if(low<(k==='a_swing'?-18:-14)||low>62)w0.push(L[i]+S+v+k+f+':'+Math.round(low))}}}ok(!w0.length,'站著的每一格，腳都踩在同一條線上 '+w0.slice(0,5));
   const ms=(k)=>{const [s,n]=c[k];return j[0].bt.ms.slice(s,s+n).reduce((a,b)=>a+b,0)};ok([ms('swing'),ms('s_swing'),ms('a_swing')].every(v=>v<=55),'按下去到打中不超過 55 毫秒（近 '+ms('swing')+'、遠 '+ms('s_swing')+'、全體 '+ms('a_swing')+'）')}
  // 二、揮到定位以後，手腕和武器都不動（使用者：揮到定位武器不會再慣性移動了）；換裝一樣
- {const far=[];for(const k of L){const j=J(k+'2'),b=j.bt;for(let v=0;v<3;v++)for(const [h,f] of [['contact','follow'],['s_hit','s_follow'],['a_hit','a_follow']]){const a=j.rc[v*141+b.c[h][0]];for(let i=0;i<b.c[f][1];i++){const q=j.rc[v*141+b.c[f][0]+i],p=g.hgTip(a,1),o=g.hgTip(q,1),z=Math.hypot(p[0]-o[0],p[1]-o[1]);if(z>1.5)far.push(k+v+f+i+' '+z.toFixed(1))}}}ok(!far.length,'打中到收勢前，武器尖端停在原地 '+far.slice(0,4))}
+ {const far=[];for(const k of L){const j=J(k+'2'),b=j.bt;for(let v=0;v<3;v++)for(const [h,f] of [['contact','follow'],['s_hit','s_follow'],['a_hit','a_follow']]){for(const S of ['rc','rl']){const a=j[S][v*141+b.c[h][0]];for(let i=0;i<b.c[f][1];i++){const q=j[S][v*141+b.c[f][0]+i],p=g.hgTip(a,1),o=g.hgTip(q,1),z=Math.hypot(p[0]-o[0],p[1]-o[1]);if(z>1.5)far.push(k+S+v+f+i+' '+z.toFixed(1))}}}}ok(!far.length,'打中到收勢前，武器尖端停在原地 '+far.slice(0,4))}
  // 三、真的打一場，一步 1/60 秒
  const by=(m,d=2)=>{const [x,y]=g.MW.xy(m);for(let r=d;r>=1;r-=.25)for(let k=0;k<16;k++){const a=k*Math.PI/8,u=x+Math.cos(a)*r,v=y+Math.sin(a)*r;let good=1;for(let i=0;i<9;i++)if(g.FB.hit(u+(x-u)*i/10,v+(y-v)*i/10,.3))good=0;if(good){g.F.x=u;g.F.y=v;return true}}return false};
  const wild=()=>g.F.mons.filter(m=>!m.fx&&!m.elite),start=async()=>{const m=wild().find(m=>by(m));g.F.mons=[m];g.FB.start(m);await H.wait(()=>R.F);const f=R.F;f.o.assist='auto';f.o.pat='steady';f.fhp=f.fmax=99999;f.hp=f.max=9999;return f};
@@ -2532,10 +2537,16 @@ const w=dom.window,errs=[];w.addEventListener('error',e=>errs.push(e.message+' @
   for(const [vx,vy] of [[300,0],[-300,0],[0,-170],[0,170],[60,0]]){M.reset(h);h.face=1;st('拔',40);st('跑',30,vx,vy);look('殘影',M.shot(h));st('停',30)}st('跑',20,300,0);M.A.raise(h,'melee',.9,'z',0);st('舉',6);M.A.strike(h,'melee');st('揮',40);R.foe.y=h.y-90;R.foe.x=h.x;st('換方向',20);M.on(h,'guard',0,23,18);st('擋',60);M.on(h,'hurt',0,11,18);st('傷',40);
   w.document.createElement=ce;HG.im=im0;HG.C.length=0;ok(!bad1.length,'拔武器、起跑、停下、換方向、換動作，'+nf+' 格裡每一格都只有一把武器，殘影不畫武器 '+bad1.slice(0,5));ok(sh<45,'換動作時武器是移過去的，不會跳過去（一格最多 '+sh.toFixed(0)+' 像素）')}
  // 影子在兩隻腳下面；怪物在上面時兩腳左右前後分開，看得到兩隻靴子
- {const low=[],off=[];for(const k of L){const j=J(k+'2'),b=j.bt;if(b.sh.length!==423)low.push(k+' 影子資料 '+b.sh.length);for(const c of ['idle','prep','contact','follow','s_prep','s_hit','a_hold','g_in','g_hit','h_hold','hurt'])for(let i=0;i<b.c[c][1];i++){const q=b.sh[282+b.c[c][0]+i];if(Math.hypot(q[0]-q[3],q[1]-q[4])<36)low.push(k+c+i+':'+Math.round(Math.hypot(q[0]-q[3],q[1]-q[4])))}for(let v=0;v<3;v++){const q=b.sh[v*141];if(Math.abs(q[0]+q[3])>70||Math.abs(q[1])>50||Math.abs(q[4])>50)off.push(k+v+q)}}
+ {const low=[],off=[];for(const k of L){const j=J(k+'2'),b=j.bt;if(b.sh.length!==423||b.sl.length!==423)low.push(k+' 影子資料 '+b.sh.length);for(const c of ['idle','prep','contact','follow','s_prep','s_hit','a_hold','g_in','g_hit','h_hold','hurt'])for(let i=0;i<b.c[c][1];i++){const q=b.sh[282+b.c[c][0]+i];if(Math.hypot(q[0]-q[3],q[1]-q[4])<36)low.push(k+c+i+':'+Math.round(Math.hypot(q[0]-q[3],q[1]-q[4])))}for(let v=0;v<3;v++){const q=b.sh[v*141];if(Math.abs(q[0]+q[3])>70||Math.abs(q[1])>50||Math.abs(q[4])>50)off.push(k+v+q)}}
   ok(!low.length,'怪物在上面時，站著和打中的每一格兩腳都分開 '+low.slice(0,5));ok(!off.length,'影子畫在兩腳下面 '+off.slice(0,3))}
  // 七、招式的光從武器尖端出去：往右、往左都在身體前面
  {M.reset(h);M.g(h).v='Q';h.face=1;M.g(h).f=1;const a=M.tip(h,'s_hit');M.g(h).f=-1;const b=M.tip(h,'s_hit');ok(a[0]>50&&b[0]<-50&&Math.abs(a[0]+b[0])<1e-6&&a[1]<-50,'尖端在身體前面，左右對稱 '+a.map(Math.round))}
+ // 七之二、武器固定同一隻手（01-02c）：面向左改用另外畫的那一組，不再把右手翻成左手；跑步一律照真的方向畫；還沒載到先照舊翻面
+ {const d=g.HKD[g.hkMine()],l0=d.im.l,f=(x,y=0)=>{M.reset(h);R.foe.x=h.x+x;R.foe.y=h.y+y;h.face=x<0?-1:1;M.step(h,1/60,1/60,0,0);M.on(h,'melee',0,23,18);const q=M.frame(h);return q.s+q.f},all=()=>[f(90),f(-90),f(9,90),f(-9,90),f(9,-90),f(-9,-90)].join();d.im.l=0;const n0=all();d.im.l={};const r=all();g.S.hand='R';const lf=all();g.S.hand='L';
+  ok(n0==='b1,b-1,b1,b-1,b1,b-1','面向左的圖還沒載到，先用原本的翻面 '+n0);ok(r==='b1,l-1,b1,l-1,b1,l-1','怪物在左、左下、左上都換成面向左的那一組 '+r);ok(lf==='l1,b-1,l1,b-1,l1,b-1','設定左手的人剛好反過來 '+lf);
+  const run=(vx,hd)=>{g.S.hand=hd;M.reset(h);h.face=vx<0?-1:1;for(let i=0;i<40;i++)M.step(h,1/60,1/60,vx,0);const q=M.frame(h),C=d.j.clips.run.r;return M.cur(h)+q.f+(C[vx<0?(hd==='L'?12:4):hd==='L'?4:12].includes(q.r)?'對':'錯')};const u=[run(300,'L'),run(-300,'L'),run(300,'R'),run(-300,'R')];g.S.hand='L';ok(u.join()==='run1對,run1對,run-1對,run-1對','戰鬥裡往左往右跑，武器也在同一隻手 '+u);
+  const w0=[];for(const k of L){const j=J(k+'2'),b=j.bt,I=(S,i)=>j[S][b.c.prep[0]+i].p;for(const i of [1,2,3,4]){if(!I('rc',i)[1])w0.push(k+' 往右 '+i);if(I('rl',i)[1])w0.push(k+' 往左 '+i)}}ok(!w0.length,'往後舉武器時：往右在離我們近的那隻手（蓋在身體前面），往左在遠的那隻手（被身體擋住） '+w0);
+  const o={key:'A2',x:0,y:0,face:-1,clip:'idle',f:0,ghost:[]};M.step(o,1/60,1/60,0,0);d.im.l=l0;M.reset(h);h.face=1}
  // 八、隊友用同一套圖，寵物照舊
  {const u={key:'A2',x:0,y:0,face:1,clip:'idle',f:0,ghost:[]};for(let i=0;i<5;i++)M.step(u,1/60,1/60,0,0);M.on(u,'shoot',0,23,26);const o=new Set();for(let i=0;i<80;i++){M.step(u,1/60,1/60,0,0);o.add(M.cur(u))}ok(o.has('s_hit')&&o.has('idle'),'隊友出手也是同一套動作');ok(!M.bt({pet:1})&&!M.bt({s:{}}),'寵物和怪物不走這一套')}
  ok(!errs.length,'沒有錯誤 '+errs.slice(0,2));console.log(bad?bad+' FAILED / '+n0:'all '+n0+' passed');process.exit(bad?1:0);

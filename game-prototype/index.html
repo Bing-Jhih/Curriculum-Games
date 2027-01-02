@@ -2014,7 +2014,7 @@ const THEME={};
 const img=(n,cls,alt)=>`<img class="${cls||''}" src="${A(n)}" alt="${alt?esc(alt):''}" ${alt?'':'aria-hidden="true"'} draggable="false">`;
 function heroStage(g){g=g||S.grade;const i=ART.heroTo.findIndex(t=>g<=t);return ART.hero[i<0?ART.hero.length-1:i]}
 function heroSrc(g,pose){return HK.live&&hkSrc(hkOf(g),'L',pose)||HK.fail&&A('h2_f')||A(heroStage(g)+'_'+(pose||'f'))}
-// 玩家自己的主角：慣用手選右手時，用法杖在右手的那一套圖（檔名多一個 m）；隊友和路人都照原本的左手
+// 玩家自己的主角：圖裡的武器都在右手（S.hand 'L'，舊存檔的預設值，沒有改名）；設定選左手時（S.hand 'R'）整個人左右翻著畫。隊友和路人都照原本的右手
 function meSrc(pose,raw){return !raw&&hgStill(pose)||HK.live&&hkSrc(hkMine(),S.hand==='R'?'R':'L',pose)||HK.fail&&A('h2_f')||A(heroStage(S.grade)+(S.hand==='R'?'m_':'_')+(pose||'f'))}
 function heroArt(pose,g){const c=S.cape?` style="filter:drop-shadow(0 0 7px ${S.cape}) drop-shadow(0 0 2px ${S.cape})"`:'';return `<img class="sp hs" src="${g?heroSrc(g,pose):meSrc(pose)}" alt="" aria-hidden="true" draggable="false"${c}>`}
 function petArt(state,size){const n=ART.pet[state]||ART.pet.idle;const st=S&&S.pet==='p_star'?'filter:drop-shadow(0 0 5px #ffcf3d) drop-shadow(0 0 2px #fff3b0);':'';const sz=size?`width:${size}px;height:${size}px;`:'';return `<img class="pet" src="${A(n)}" alt="" aria-hidden="true" draggable="false" style="${sz}${st}">`}
@@ -2091,7 +2091,7 @@ const gearVal=g=>{const o=g&&GEAR.slots[g.s];return o?Math.round((o.base+g.lv*o.
 const gearName=g=>(GEAR.names[g.w]||GEAR.start)[g.s],gearTxt=g=>`${GEAR.slots[g.s].f} +${gearVal(g)}${GEAR.slots[g.s].u}`,gearDiff=g=>gearVal(g)-gearVal(gearOn(g.s));
 const gearCmp=g=>{const d=gearDiff(g),u=GEAR.slots[g.s].u;return !gearOn(g.s)?'這個部位還空著':d>0?`比身上的多 ${d}${u}`:d<0?`比身上的少 ${-d}${u}`:'和身上的一樣'};
 const gearIc=(g,big)=>`<span class="gic q${g.q}${big?' lg':''}">${gearPic(g)}</span>`;
-function gearFit(){if(B&&B.php!=null){B.php=Math.min(B.php,hpMax());B.mp=Math.min(B.mp,mpMax())}}
+function gearFit(){for(const r of new Set([B,F&&F.run]))if(r&&r.php!=null){r.php=Math.min(r.php,hpMax());r.mp=Math.min(r.mp,mpMax())}}   // 打開裝備頁時 B 是空的，地圖上的血量記在 F.run
 function gearWear(id){const l=S.eqs||[],g=l.find(x=>x.id===id);if(!g)return false;S.eq=S.eq||{};const old=S.eq[g.s];S.eqs=l.filter(x=>x!==g);if(old)S.eqs.push(old);S.eq[g.s]=g;delete g.n;gearFit();save();return true}
 function gearTake(k){const g=gearOn(k);if(!g||(S.eqs||[]).length>=GEAR.max)return false;delete S.eq[k];(S.eqs=S.eqs||[]).push(g);gearFit();save();return true}
 function gearBreak(ids){let t={};for(const id of [].concat(ids)){const g=(S.eqs||[]).find(x=>x.id===id);if(!g)continue;S.eqs=S.eqs.filter(x=>x!==g);const w=GEAR.names[g.w]?g.w:'gear';t[w]=(t[w]||0)+g.q+1;S.mat[w]=(S.mat[w]||0)+g.q+1}save();return Object.entries(t).map(([w,n])=>`${W(w).mat} ${n}`).join('、')}
@@ -2202,7 +2202,7 @@ function shell(html,key){
 }
 function show(t){
  clearTimers();if(B&&B.q)clearInterval(B.q.tick);if(t==='hub')t='map';tab=t;ensureWeek();if(F)stopMove();
- if(t==='map'){if(!F)F=newF('town',...SPOT.town.start,'f');B=F.map!=='town'?F.run:null;return mapView()}
+ if(t==='map'){if(!F)F=newF('town',...SPOT.town.start,'f');B=F.map!=='town'?F.run:null;gearFit();return mapView()}
  B=null;({guild,party,squad,rank,shop,report,char,bag,gear:gearView,settings,go:goTab,skills,school,cards:cardsView,ach:achView,dex:dexView,forge:forgeView,pets:petView,quests:()=>{QBOARD=false;quests()},qdesk:()=>{QBOARD=true;quests()}})[t]();
 }
 const fullName=()=>(S.title?`「${titleOf(S.title)}」`:'')+S.name;
@@ -4860,7 +4860,7 @@ function startTac(list,o){
 }
 
 // BUILD：這一版的代號，設定頁看得到，方便確認手機拿到的是不是最新版
-const BUILD='01-02b';
+const BUILD='01-02c';
 
 // 出征大地圖的六角地磚圖有多大：[寬, 一般高, 高地高]
 const TCAM={img:[148,184,203]};
@@ -5011,8 +5011,9 @@ function hgDollFit(W,H,r,g){
  const x2=W/2-m*s;let x=x2;x=Math.max(x,W*.025-x0*s);x=Math.min(x,W*.975-x1*s);return {r,s,x,d:x-x2,y:Math.min(H*.985-(r[3]-r[5])*s,H*.985-b[3]*s)}}
 /* ----- 主角造型（hk）：三個造型 × 四個年級，地圖 16 個方向，戰鬥也用同一個人物 ----- */
 // 圖在 assets/hero/：<造型>_m.webp 站和走、_r.webp 跑步（含起步、停下）、_b.webp 戰鬥（側前、怪物在下、怪物在上三個方向）、<造型><年級>.json 每一格的位置 [x,y,寬,高,腳底離左邊,離上邊]
-// 只載入選中的那一套；npc_s 靜態小圖（十二套都有）、npc_r 跑步（選形象、隊友）、npc_w 走路（城裡的路人）
-// 右手：左右翻著畫。grid：一格地圖等於幾個圖像素（小三到小六剛好一格高）。looks 改名字、改說明都在這裡
+// _l.webp 是面向左的戰鬥圖（存的時候朝右，遊戲裡左右翻著畫，武器就在右手）：進地圖以後才在背景載，還沒載到先拿 _b 翻面
+// 只載入選中的那一套；npc_s 靜態小圖（十二套都有）、npc_r 走路和跑步（選形象、隊友、城裡的路人；上半張走路、下半張跑步）
+// 左手（S.hand 'R'）：左右翻著畫。grid：一格地圖等於幾個圖像素（小三到小六剛好一格高）。looks 改名字、改說明都在這裡
 const HK={on:1,live:0,fail:0,grid:136,dir:'hero/',turn:900,
  looks:[['A','山徑拓荒者','毛領短斗篷、登山繩、大背包和冰鎬杖。'],['B','裂界遊俠','皮甲、單邊鋼肩甲、紅圍巾和紅色長披風。'],['C','遠征領航員','深藍長外套、風鏡、紅圍巾和背後的地圖筒。']],
  npc:{1:'B',2:'C',3:'A',4:'B'},           // 隊友和路人照年級穿哪一套
@@ -5021,7 +5022,7 @@ const HK={on:1,live:0,fail:0,grid:136,dir:'hero/',turn:900,
 const HKD={},hkStillC={};let hkNpc=null,hkWant='';
 const hkLook=()=>HK.looks.some(l=>l[0]===S.look)?S.look:'A';
 const hkSt=g=>+heroStage(g).slice(1),hkMine=()=>hkLook()+hkSt(),hkOf=g=>HK.npc[hkSt(g)]+hkSt(g);
-// 一個形象一套圖（assets/hero/<A|B|C>_m 走路、_b 戰鬥、.json 切法）；四個成長階段是同一個人，用身高分
+// 一個形象一套圖（assets/hero/<A|B|C>_m 走路、_b 戰鬥、_l 面向左的戰鬥、.json 切法）；四個成長階段是同一個人，用身高分
 const HKG={1:[122,.93],2:[141,1.27],3:[153,1.49],4:[165,1.67]};   // [身高（一格地圖＝136）, 走一圈幾格 x1.36]
 // 圖先解碼好再用，第一次畫的時候才不會卡；最多等 1.2 秒
 const imDec=(i,f)=>{if(!i.decode)return f();let d=0;const go=()=>{if(!d){d=1;f()}};setTimeout(go,1200);i.decode().then(go,go)};
@@ -5030,7 +5031,7 @@ const hkTry=async(f,n=3)=>{for(;;)try{return await f()}catch(e){if(--n<=0)throw 
 const hkJson=n=>hkTry(async()=>{const r=await fetch('assets/'+HK.dir+n+'.json');if(!r.ok)throw new Error(n);return r.json()});
 // 切法檔 → 遊戲用的樣子：走和跑是同一組 16 格（跑步往前傾、步子大），起步、停步從走路裡挑格子
 function hkMake(j,g){
- if(j.hg)for(const [L,p,q] of [[j.rects,j.hg.m,.62],[j.run,j.hg.r,.62],[j.rc,j.hg.b,1.2*j.batq]])L.forEach((r,i)=>{r.p=p[i];r.k=j.hg.k;r.q=q});
+ if(j.hg)for(const [L,p,q] of [[j.rects,j.hg.m,.62],[j.run,j.hg.r,.62],[j.rc,j.hg.b,1.2*j.batq],[j.rl||[],j.hg.l,1.2*j.batq]])L.forEach((r,i)=>{r.p=p[i];r.k=j.hg.k;r.q=q});
  if(j.bt)j.rc[j.rc.length-1].q=1;   // 最後一格是裝備頁立繪用的原尺寸站姿
  const [tall,wc]=HKG[g]||HKG[3],R=j.rects,D=16,n=24,at=(d,p)=>R[d*n+((Math.round(p*16)%16)+16)%16],all=f=>[...Array(D)].map((_,d)=>f(d)),seq=(d,a,b)=>[0,1,2,3,4,5].map(i=>at(d,a+(b-a)*i/5));
  const C={idle:{s:'m',n:8,r:all(d=>R.slice(d*n+16,d*n+24))},walk:{s:'m',n:16,r:all(d=>R.slice(d*n,d*n+16))}};C.run={...C.walk};
@@ -5040,7 +5041,7 @@ function hkMake(j,g){
  const B={},c=j.bt&&j.bt.c,cut=(...L)=>L.flatMap(k=>j.rc.slice(c[k][0],c[k][0]+c[k][1]));
  // 戰鬥圖：三個方向各 bt.n 格，怎麼播在 RB 的 MO；這裡只把側前那一組照招式排好，給切圖檢查和裝備頁用
  if(c)Object.assign(B,{idle_R:cut('idle'),melee_R:cut('prep','swing','contact','follow','recover'),shoot_R:cut('s_prep','s_swing','s_hit','s_follow','s_rec'),area_R:cut('a_prep','a_hold','a_swing','a_hit','a_follow','a_rec'),guard_R:cut('g_in','g_hit','g_out'),heal_R:cut('h_in','h_hold','h_out'),hurt_R:cut('hurt'),down_R:cut('down'),walk_R:cut('walk'),doll_R:j.rc.slice(-1)});
- return {set:j.set+g,ppu:100,tall,walkC:wc*1.12,runC:j.run?j.runS*tall*1.2/j.body/100:wc*1.7,k:tall*1.2/j.body,bk:tall/(360*j.batq),clips:C,battle:B,rc:j.rc,bt:j.bt,runS:j.runS}}
+ return {set:j.set+g,ppu:100,tall,walkC:wc*1.12,runC:j.run?j.runS*tall*1.2/j.body/100:wc*1.7,k:tall*1.2/j.body,bk:tall/(360*j.batq),clips:C,battle:B,rc:j.rc,rl:j.rl,bt:j.bt,runS:j.runS}}
 // 載入一套的某幾張：m、b。同一張不會重複載入
 function hkGet(key,parts){
  const d=HKD[key]||(HKD[key]={im:{},p:{}});if(!d.p.j)d.p.j=hkJson(key[0]).then(j=>d.j=hkMake(j,+key.slice(1)),e=>{d.p.j=0;throw e});parts=parts.replace(/[tw]/g,'');
@@ -5049,7 +5050,7 @@ function hkGet(key,parts){
 const hkHas=(key,k)=>HKD[key]&&HKD[key].j&&HKD[key].im[k]?HKD[key]:null;
 // 換造型、換年級之後，把用不到的那幾套放掉
 function hkDrop(){if(HK.keep)return;const keep=new Set([hkMine(),...PARTY.map(b=>hkOf(b.g))]);for(const k in HKD)if(!keep.has(k))delete HKD[k]}
-function hkWarm(){const k=hkMine();return hkGet(k,'m').then(()=>{hkDrop();return hkGet(k,'r')}).then(()=>hkGet(k,'b')).catch(()=>{})}
+function hkWarm(){const k=hkMine();return hkGet(k,'m').then(()=>{hkDrop();return hkGet(k,'r')}).then(()=>hkGet(k,'b')).then(()=>hkGet(k,'l')).catch(()=>{})}
 /* 靜態小圖：給 <img> 用（選單、血條、結算） */
 const HKP={f:0,f2:0,r:4,b:8,l:12,cast:4};
 function hkSrc(key,hand,pose){
@@ -5102,12 +5103,12 @@ function hkFolk(el,key,sheet,dt,px,py){
 }
 const HKDIR={f:0,r:90,b:180,l:-90};
 function hkCrowd(dt){
- const fo=app.querySelectorAll('.ac.fol'),bt=app.querySelectorAll('.ac.bt');npTown(dt);if(!fo.length&&!bt.length)return;if(fo.length)hkSheet('r');if(bt.length)hkSheet('w');
+ const fo=app.querySelectorAll('.ac.fol'),bt=app.querySelectorAll('.ac.bt');npTown(dt);if(!fo.length&&!bt.length)return;hkSheet();
  fo.forEach((el,i)=>{const b=PARTY[i];if(!b)return;const p=isoInv(parseFloat(el.style.left)||0,parseFloat(el.style.top)||0);hkFolk(el,hkOf(b.g),'r',dt,p.x,p.y)});
  const bl=(swSt('town')||{}).bots||[];bt.forEach((el,i)=>{const b=bl[i];if(!b)return;const m=el._hk;if(m)m.yaw0=HKDIR[b.d];const step=el.classList.contains('step'),st=el._hs||(el._hs={x:b.x,y:b.y,fx:b.x,fy:b.y,t:9});
   if(b.x!==st.x||b.y!==st.y){st.fx=st.x;st.fy=st.y;st.x=b.x;st.y=b.y;st.t=0}st.t+=dt;const u=Math.min(1,st.t/.6);hkFolk(el,hkOf(b.b.g),'w',dt,st.fx+(st.x-st.fx)*u,st.fy+(st.y-st.fy)*u)});
 }
-function hkSheet(k){k=k==='w'?'r':'q';const N=hkNpc;if(!N||N[k]||N['p'+k])return N&&N['p'+k];return N['p'+k]=hkTry(()=>hkImg('npc_'+k)).then(i=>{N[k]=i;if(k==='r')N.w=i}).catch(()=>{N['p'+k]=0})}
+function hkSheet(){const N=hkNpc;if(!N||N.r||N.pr)return N&&N.pr;return N.pr=hkTry(()=>hkImg('npc_r')).then(i=>{N.r=N.w=N.q=i}).catch(()=>{N.pr=0})}
 // 地圖的主迴圈：跟著螢幕更新，不再是每 33 毫秒一次
 let hkTk=0;
 function hkLoop(){
@@ -5136,7 +5137,7 @@ function hkPick(done){
  o.innerHTML=`<canvas></canvas><div class="hkt"><h2>${old?'主角有新樣子了':'選你的樣子'}</h2><p>${old?'選一個繼續冒險，進度都不變':'點人物就會跑給你看'}</p></div><div class="hkr"><button class="hks" data-d="2"></button><button class="hks" data-d="0"></button><button class="hks" data-d="1"></button></div><div class="hkb"><h3></h3><p></p><button class="big" id="hkgo">${old?'用這個樣子繼續':'用這個樣子出發'}</button><small>之後可以到設定換，能力不變</small></div>`;
  app.appendChild(o);const cv=o.querySelector('canvas'),bg=new Image(),bs=[...o.querySelectorAll('.hks')];bg.src=A('t_cobble');
  const ui=()=>{o.querySelector('h3').textContent=HK.looks[i][1];o.querySelector('.hkb p').textContent=HK.looks[i][2]+RB.STY[HK.looks[i][0]].n+'：'+RB.STY[HK.looks[i][0]].t+'。';bs.forEach(b=>{const k=(i+ +b.dataset.d)%3;b.dataset.i=k;b.textContent=HK.looks[k][1];b.setAttribute('aria-pressed',k===i)})};
- bs.forEach(b=>b.onclick=()=>{i=+b.dataset.i;t0=performance.now();ui()});ui();hkSheet('r');
+ bs.forEach(b=>b.onclick=()=>{i=+b.dataset.i;t0=performance.now();ui()});ui();hkSheet();
  o.querySelector('#hkgo').onclick=()=>{if(!live)return;S.look=HK.looks[i][0];save();const b=o.querySelector('#hkgo');b.disabled=true;b.textContent='準備出發…';hkGet(hkMine(),'m').catch(()=>{}).then(()=>{live=0;o.remove();hkWarm();done()})};
  let fit=null;const draw=now=>{if(!live||!o.isConnected)return;requestAnimationFrame(draw);const r=Math.min(3,window.devicePixelRatio||1),W=Math.round(o.clientWidth*r),H=Math.round(o.clientHeight*r);if(!W)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;fit=null}const st=o.querySelector('.hkr');if(!fit||fit.sh!==st.clientHeight){fit=hkFit(o.clientWidth,o.clientHeight,st.clientHeight,r);fit.sh=st.clientHeight;o.style.setProperty('--fh',fit.h+'px')}
   const c=cv.getContext('2d'),N=hkNpc,k=Math.min(W/390,H/700);c.imageSmoothingEnabled=true;c.fillStyle='#14110f';c.fillRect(0,0,W,H);const g=c.createRadialGradient(W/2,H*.6,10,W/2,H*.6,H*.5);g.addColorStop(0,'#3a3426');g.addColorStop(1,'#0f0d0b');c.fillStyle=g;c.fillRect(0,0,W,H);if(bg.complete&&bg.naturalWidth){const z=1.1*k;c.save();c.imageSmoothingEnabled=true;c.scale(z,z);c.fillStyle=c.createPattern(bg,'repeat');c.fillRect(0,0,W/z+1,H/z+1);c.restore();const v=c.createRadialGradient(W/2,H*.56,H*.12,W/2,H*.56,H*.62);v.addColorStop(0,'rgba(10,8,6,.18)');v.addColorStop(1,'rgba(10,8,6,.92)');c.fillStyle=v;c.fillRect(0,0,W,H)}
@@ -6507,7 +6508,7 @@ shell(`<div class="sec">${FORGE.on||CAP.on?`<div class="card2"><h3>裝備強化�
 function settings(){
  const seg2=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
  shell(`<div class="sec"><div class="card2"><h3>節奏戰鬥</h3><div id="rbset">${RB.setHTML()}</div></div>
- ${hkCard()}<div class="card2"><h3>慣用手</h3><div style="display:flex;align-items:center;gap:12px"><img src="${meSrc('r')}" alt="" aria-hidden="true" draggable="false" style="height:84px;width:72px;object-fit:contain;image-rendering:auto"><div style="flex:1">${seg2('hnd',[['L','左手'],['R','右手']],S.hand==='R'?'R':'L')}<p class="note" style="margin:4px 0 0">主角用哪隻手拿法杖。走路和出招的樣子會跟著換，傷害不變。</p></div></div></div>
+ ${hkCard()}<div class="card2"><h3>慣用手</h3><div style="display:flex;align-items:center;gap:12px"><img src="${meSrc('r')}" alt="" aria-hidden="true" draggable="false" style="height:84px;width:72px;object-fit:contain;image-rendering:auto"><div style="flex:1">${seg2('hnd',[['R','左手'],['L','右手']],S.hand==='R'?'R':'L')}<p class="note" style="margin:4px 0 0">主角用哪隻手拿武器。走路、跑步和出招的樣子會跟著換，傷害不變。</p></div></div></div>
  <label class="opt" for="tm" style="margin-bottom:10px"><input type="checkbox" id="tm" ${S.timed?'checked':''}><span>限時挑戰<small>開打前的題目每題 30 秒，打倒怪物多拿 1 個${GAME.gem}。</small></span></label>
  <label class="opt" for="calm" style="margin-bottom:10px"><input type="checkbox" id="calm" ${S.calm?'checked':''}><span>減少動態<small>關掉開寶箱、晃動、飄字這些動畫。裝置有開「減少動態」時也會自動關掉。</small></span></label>
  <div class="card2 uzc"><h3>畫面比例：<span id="uzn">${Math.round(UZ*100)}%</span></h3>${seg2('uz',UZOOM.v.map((v,i)=>[String(v),UZOOM.n[i]]),S.uz==null?'auto':String(S.uz))}<p class="note" style="margin:4px 0 0">手機開了放大顯示或大字時，整個遊戲會變大、按鈕擠在一起，選小一點就能縮回正常。「自動」會在偵測到放大時自動縮回${uzDetect()>1?`（現在偵測到放大約 ${Math.round(uzDetect()*100)}%）`:''}。</p></div>
@@ -9759,7 +9760,7 @@ const FB={U:136,          // 主角一格高＝136 個戰鬥單位（和 HK.grid
  mark(e){let el=$('#engr');if(!e||e.t<=0){if(el)el.remove();if(!e&&F)F.eng=null;return}const wg=$('#wg');if(!wg)return;if(!el){el=document.createElement('i');el.id='engr';el.className='engr';wg.appendChild(el)}
   const p=isoPos(...MW.xy(e.m));el.style.left=p.x.toFixed(1)+'px';el.style.top=p.y.toFixed(1)+'px';el.style.setProperty('--k',Math.min(1,e.t/FB.hold).toFixed(3))},
  // 走近的時候先把戰鬥要用的圖載好，開打才不會停頓
- warm(m){const k=MW.key(m);if(FB.wk===k+hkMine())return;FB.wk=k+hkMine();if(SPR[k])sprLoad(k);if(HK.live){hkGet(hkMine(),'b').catch(()=>{});for(const b of PARTY)hkGet(hkOf(b.g),'b').catch(()=>{})}},
+ warm(m){const k=MW.key(m);if(FB.wk===k+hkMine())return;FB.wk=k+hkMine();if(SPR[k])sprLoad(k);if(HK.live){{const k=hkMine();hkGet(k,'b').then(()=>hkGet(k,'l')).catch(()=>{})}for(const b of PARTY)hkGet(hkOf(b.g),'b').catch(()=>{})}},
  start(m){
   if(!F||F.busy||FB.act||!$('#fv'))return;if(m.elite&&!eliteFresh()){F.mons=F.mons.filter(x=>x!==m);return drawMons()}
   FB.mark(null);FB.grab();stopMove();const one=!m.elite&&!m.fx,mx=MW.xy(m);let more=null;
@@ -10370,7 +10371,7 @@ const buzz=n=>{if(!calmOn()&&O.snd&&navigator.vibrate)try{navigator.vibrate(n)}c
 const BGI={};
 const bgLoad=w=>BGI[w]||(BGI[w]=hkTry(()=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error(w));i.src='assets/bt/bg_'+w+'.webp'})).then(i=>{BGI[w].im=i;return i},e=>{delete BGI[w];throw e}));
 const bgKeep=w=>{for(const k in BGI)if(k!==w)delete BGI[k]};   // 一次只留一界的場地圖，手機記憶體才夠
-const HD=()=>HKD[hkMine()],mir=()=>S.hand==='R';               // 右手的人左右翻著畫
+const HD=()=>HKD[hkMine()],mir=()=>S.hand==='R';               // 左手的人左右翻著畫
 const imgOk=i=>i&&i.complete!==false&&(i.naturalWidth||i.width);
 const sprWait=id=>new Promise((r,j)=>{const im=sprLoad(id);const ok=()=>imDec(im,r);if(imgOk(im))return ok();im.addEventListener('load',ok);im.addEventListener('error',()=>j(new Error(id)))});
 // 一隻怪物畫起來要用到的東西。sc：畫多大
@@ -10443,7 +10444,7 @@ const foeMagic=()=>foe.m||foePick();
 const hitAt=c=>c==='must'?Math.max(.34,(foeMagic().hit-.56)/.75):!isMg(c)?.5:heroMagic(c).hit/MR;
 const chest=(u=foe)=>[u.x+8*u.face,u.y-u.s.raw[1]*.48],sd=c=>hero.face<0!==mir()?c+'_L':c;
 /* ---------- 戰鬥動作（MO）：只管「畫出來的動作」，什麼時候打中、扣多少血都是上面的規則在算 ----------
- 圖有三個方向，各 141 格：Q 側前、D 怪物在下面、U 怪物在上面；左右用翻的。每一段從第幾格開始、幾格、每格幾毫秒在 <造型>.json 的 bt。
+ 圖有三個方向，各 141 格：Q 側前、D 怪物在下面、U 怪物在上面。面向右用 _b、面向左用 _l 翻過來畫，武器都在同一隻手；_l 還沒載到就先拿 _b 翻面。每一段從第幾格開始、幾格、每格幾毫秒在 <造型>.json 的 bt。
  o.mo：L 正在播的格子 [段, 第幾格, 毫秒, 1＝放慢時也照走]、i 播到第幾個、e 播完做什麼（hold 停在最後、idle 回站姿、after 揮完等下一拍、loop:段 一直重複）
  規矩：武器揮到定位就停住（contact、follow 整個人不動，只有布和頭髮還在晃）；下一下從停住的地方直接接過去（x_ 開頭的段），沒有下一下才收回來 */
 const MO=(()=>{
@@ -10454,22 +10455,23 @@ const MO=(()=>{
  const D=o=>o===hero?HD():HKD[o.key],bt=o=>{const d=!o.pet&&(o===hero||o.key)&&D(o);return d&&d.j&&d.j.bt},g=o=>o.mo||(o.mo={L:[],i:0,t:0,e:'idle',v:'Q',f:1,b:'idle',it:0,ph:0,yaw:0,fr:null,ft:0,fd:0,nw:1,rk:'',R:null});
  const cl=(o,c,k=1,raw=0,a=0,z=99)=>{const b=bt(o),[s,n]=b.c[c],R=[];for(let i=a;i<Math.min(n,z);i++)R.push([c,i,b.ms[s+i]*k,raw]);return R},sum=L=>L.reduce((a,e)=>a+e[2],0);
  const cur=o=>{const m=g(o),e=m.L[m.i];return e?e[0]:m.b};
+ const lh=o=>o===hero&&mir(),lw=o=>{const d=D(o);return (g(o).f<0)!==lh(o)&&d&&d.im.l&&d.j.rl?1:0},rcs=(m,j)=>m.l?j.rl:j.rc;   // lh 左撇子；lw 現在該不該用 _l（拿武器的手在離我們遠的那一邊）
  // 怪物在哪邊：上下的距離是壓扁的，乘 2 才是真的。偏上、偏下很多才換方向，換了以後要差一截才換回來
  const look=o=>{const m=g(o),dx=Math.abs(foe.x-o.x),dy=(foe.y-o.y)*2,a=Math.abs(dy)/(dx+1),v=dy>0?'D':'U';return a>(m.v===v?1.15:1.7)?v:'Q'};
- const frame=o=>{const m=g(o),d=D(o),j=d.j,b=j.bt,at=(c,i)=>j.rc[V[m.v]*b.n+b.c[c][0]+i],e=m.L[m.i];let r,s='b',k=j.bk;
-  if(e)r=at(e[0],e[1]);else if(m.b==='run'||m.b==='stop'){const y=m.f<0?-m.yaw:m.yaw,q=((Math.round(y/22.5)%16)+16)%16;s='r';k=j.k/1.2;const C=j.clips;r=m.b==='stop'?C['run_stop'+m.j].r[q][Math.min(3,Math.floor(m.rt/.032))]:m.rt<.17?C.run_start.r[q][Math.min(5,Math.floor(m.rt/.17*6))]:C.run.r[q][Math.floor(m.ph*16)%16]}else if(m.b==='walk')r=at('walk',Math.floor(m.ph*12)%12);else r=at('idle',Math.floor(m.it)%10);
-  return {r,s,k,f:m.f,o}};
+ const frame=o=>{const m=g(o),d=D(o),j=d.j,b=j.bt,at=(c,i)=>rcs(m,j)[V[m.v]*b.n+b.c[c][0]+i],e=m.L[m.i];let r,s=m.l?'l':'b',k=j.bk,f=m.f;
+  if(e)r=at(e[0],e[1]);else if(m.b==='run'||m.b==='stop'){const y=lh(o)?-m.yaw:m.yaw,q=((Math.round(y/22.5)%16)+16)%16;s='r';k=j.k/1.2;f=lh(o)?-1:1;const C=j.clips;r=m.b==='stop'?C['run_stop'+m.j].r[q][Math.min(3,Math.floor(m.rt/.032))]:m.rt<.17?C.run_start.r[q][Math.min(5,Math.floor(m.rt/.17*6))]:C.run.r[q][Math.floor(m.ph*16)%16]}else if(m.b==='walk')r=at('walk',Math.floor(m.ph*12)%12);else r=at('idle',Math.floor(m.it)%10);
+  return {r,s,k,f,o}};
  // 武器只有一把：換動作的時候兩張人淡入淡出，武器另外畫，從舊的位置和角度移到新的（wat 某一格的武器在哪、wnow 現在畫在哪）
  const wat=q=>{const p=q&&q.r&&q.r.p;if(!p||!HG.im)return null;const a=p[2]*Math.PI/180;return {x:p[9]*q.k*q.f,y:p[10]*q.k,a:q.f<0?Math.PI-a:a,s:q.r.k[1]*q.r.q*q.k,l:p[3]/100,ky:q.r.k[2],z:p[1],f:q.f}};
  const wnow=o=>{const m=g(o),B=wat(frame(o)),A=m.fw;if(!m.fr||!A||!B)return B;const u=clamp(m.ft/m.fd),e=u*u*(3-2*u),L=k=>A[k]+(B[k]-A[k])*e,d=((B.a-A.a)%6.2832+9.4248)%6.2832-3.1416,N=u<.5?A:B;return {x:L('x'),y:L('y'),a:A.a+d*e,s:L('s'),l:L('l'),ky:L('ky'),z:N.z,f:N.f}};
  // 影子照兩隻腳站的地方畫：[左腳, 右腳, 中間] 三個橢圓；跑步和躺下用原本的一個
- const sof=(o,w)=>{const m=g(o),b=bt(o),e=m.L[m.i],c=e?e[0]:m.b,z=[0,-1,w,w*.24];if(!b||!b.sh||!b.c[c]||c==='down'||c==='walk')return [z,z,z];const k=D(o).j.bk,q=b.sh[V[m.v]*b.n+b.c[c][0]+(e?e[1]:Math.floor(m.it)%10)],F=i=>{const u=1-Math.min(.5,q[i+2]/70);return [q[i]*k*m.f,q[i+1]*k-1,w*.44*u,w*.17*u]},[l,r]=[F(0),F(3)];
+ const sof=(o,w)=>{const m=g(o),b=bt(o),e=m.L[m.i],c=e?e[0]:m.b,z=[0,-1,w,w*.24];if(!b||!b.sh||!b.c[c]||c==='down'||c==='walk')return [z,z,z];const k=D(o).j.bk,q=(m.l?b.sl:b.sh)[V[m.v]*b.n+b.c[c][0]+(e?e[1]:Math.floor(m.it)%10)],F=i=>{const u=1-Math.min(.5,q[i+2]/70);return [q[i]*k*m.f,q[i+1]*k-1,w*.44*u,w*.17*u]},[l,r]=[F(0),F(3)];
   return [l,r,[(l[0]+r[0])/2,(l[1]+r[1])/2,Math.abs(l[0]-r[0])*.5+w*.62,Math.abs(l[1]-r[1])*.3+w*.2]]};
  const snow=(o,w)=>{const m=g(o),B=sof(o,w),A=m.fs;if(!m.fr||!A)return B;const u=clamp(m.ft/m.fd);return B.map((e,i)=>e.map((v,j)=>A[i][j]+(v-A[i][j])*u))};
  const shade=(c,x,y,o,w)=>{g(o).sw=w;for(const e of bt(o)?snow(o,w):[[0,-1,w,w*.24]]){c.moveTo(x+e[0]+e[2],y+e[1]);c.ellipse(x+e[0],y+e[1],e[2],e[3],0,0,7)}};
  const snap=o=>[frame(o),wnow(o),snow(o,g(o).sw||34)],from=(m,s,ms)=>{[m.fr,m.fw,m.fs]=s;m.ft=0;m.fd=ms},fade=(o,ms)=>{if(ms>0&&bt(o))from(g(o),snap(o),ms)};
- const aim=o=>{const m=g(o),v=look(o);if(v===m.v&&o.face===m.f)return 0;m.v=v;m.f=o.face;return 1};
- const put=(o,L,e='idle',fd=0,keep)=>{const m=g(o),q=snap(o);if(!keep&&aim(o))fd=Math.max(fd,80);if(fd)from(m,q,fd);Object.assign(m,{L,i:0,t:0,e,nx:null,nw:0});if(e!=='raise'){m.R=null}};
+ const aim=o=>{const m=g(o),v=look(o);if(v===m.v&&o.face===m.f)return 0;m.v=v;m.f=o.face;m.l=lw(o);return 1};
+ const put=(o,L,e='idle',fd=0,keep)=>{const m=g(o),q=snap(o);if(!keep&&aim(o))fd=Math.max(fd,80);const l=lw(o);if(l!==(m.l||0)){m.l=l;fd=Math.max(fd,80)}if(fd)from(m,q,fd);Object.assign(m,{L,i:0,t:0,e,nx:null,nw:0});if(e!=='raise'){m.R=null}};
  const ready=(o,c)=>{const m=g(o),e=m.L[m.i];return e&&UP[e[0]]===c&&(e[0]==='a_hold'||e[1]>=bt(o).c[e[0]][1]-2)};
  // 從現在的姿勢舉到「準備揮」要走哪幾格
  const toUp=(o,c)=>{const k=cur(o),f=fam(k);if(HIT.test(k)){const x=LINK[f][c];if(x)return cl(o,x);const r=S3[f][3];return [...cl(o,r,1,0,0,1),...cl(o,r,1,0,2,3),...cl(o,S3[c][4],1,0,2)]}return cl(o,S3[c][4])};
@@ -10501,7 +10503,7 @@ const MO=(()=>{
  // dt 真的時間、d 放慢時變短的時間；vx、vy 這一刻走多快
  const step=(o,dt,d,vx,vy)=>{const B=bt(o);if(!B)return;const m=g(o),j=D(o).j,sp=Math.hypot(vx,vy*2);m.go=!o.dn&&sp>(m.mv?25:55)?(m.go||0)+dt:0;const go=m.go>(m.mv?0:.045);   // 只挪一點點的不算走路
   if(m.fr&&(m.ft+=dt*1e3)>=m.fd)m.fr=null;
-  if(m.nw&&!go){m.nw=0;aim(o);if(o===hero&&fld&&hkHas(hkMine(),'m')&&!m.mv){const q=((Math.round(hkW.yaw/22.5)%16)+16)%16,r=j.clips.idle.r[q][0];put(o,cl(o,'draw'),'idle',0);const w={r,s:'m',k:j.k/1.2,f:1,o};from(m,[w,wat(w),null],110)}else if(o===hero)put(o,cl(o,'draw'),'idle',m.mv?110:0)}
+  if(m.nw&&!go){m.nw=0;aim(o);if(o===hero&&fld&&hkHas(hkMine(),'m')&&!m.mv){const q=((Math.round(hkW.yaw/22.5)%16)+16)%16,h=lh(o),r=j.clips.idle.r[h?(16-q)%16:q][0];put(o,cl(o,'draw'),'idle',0);const w={r,s:'m',k:j.k/1.2,f:h?-1:1,o};from(m,[w,wat(w),null],110)}else if(o===hero)put(o,cl(o,'draw'),'idle',m.mv?110:0)}
   if(m.R&&!m.rz)A.settle(o);m.rz=0;if(m.hp&&(m.hp.t+=d)>m.hp.T)m.hp=null;
   if(m.L.length){const e0=m.L[m.i];m.t+=(e0[3]?dt*Math.max(rate,.6):d)*1e3;
    if(m.e!=='raise')while(m.L.length&&m.t>=m.L[m.i][2]){if(m.i<m.L.length-1){m.t-=m.L[m.i][2];m.i++;continue}const c=m.L[m.i][0];
@@ -10513,7 +10515,7 @@ const MO=(()=>{
   if(go&&free){m.sl=sp>150?0:(m.sl||0)+dt;const run=D(o).im.r&&(sp>150||m.b==='run'&&m.mv&&m.sl<.14)?'run':'walk';   // 快停下來的那一兩格不換成走
    if(m.L.length||m.b!==run){fade(o,m.b==='stop'&&!m.L.length?40:70);if(m.b!=='stop'&&m.b!=='run'||m.L.length)m.yaw=m.f*{Q:65,D:20,U:150}[m.v];m.L=[];m.e='idle';if(run==='run'){m.ph=.56;m.rt=0}else if(!m.mv)m.ph=0;m.b=run;m.mv=1;aim(o)}
    if(run==='run'){let w=Math.atan2(vx,vy*2)*180/Math.PI,a=((w-m.yaw+540)%360)-180,r=1100*dt;m.yaw+=Math.abs(a)<=r?a:Math.sign(a)*r;if(m.rt<.17)m.rt+=d;else m.ph=(m.ph+sp*d/(j.runS*j.k/1.2))%1;m.f=o.face}
-   else{const q=m.v==='Q'?Math.sign(vx||1)*m.f:m.v==='D'?Math.sign(vy||1):-Math.sign(vy||1);m.ph=(m.ph+q*Math.min(2.4,sp/(B.st*.8*j.bk))*d+1)%1;if(aim(o))fade(o,80)}}
+   else{const q=m.v==='Q'?Math.sign(vx||1)*m.f:m.v==='D'?Math.sign(vy||1):-Math.sign(vy||1);m.ph=(m.ph+q*Math.min(2.4,sp/(B.st*.8*j.bk))*d+1)%1;const s0=snap(o);if(aim(o))from(m,s0,80)}}
   else if(m.mv&&!go){m.mv=0;if(!m.L.length){if(m.nw){}else if(o===hero&&o.on&&o.clip==='guard'&&o.then==='hold')A.guard(o);else if(m.b==='run'){m.j=Math.round(m.ph*4)%4;m.b='stop';m.rt=0}else{put(o,[],'idle',110);m.b='idle';m.it=0}}}
   if(!m.L.length&&m.b==='stop'&&!go&&(m.rt+=d)>.13){put(o,[],'idle',90);m.b='idle';m.it=0}
   if(!m.L.length&&m.b==='idle'){m.it+=F&&!F.over?d*2.5/F.q1:d*6.2;const q=snap(o);if(aim(o))from(m,q,90)}};
@@ -10524,7 +10526,7 @@ const MO=(()=>{
  const draw=(c,x,y,o,a=1,q)=>{if(!q&&!bt(o))return;const m=g(o);c.save();c.translate(Math.round(x),Math.round(y)-(m.hp&&!q?Math.sin(Math.PI*clamp(m.hp.t/m.hp.T))*15:0));if(q)one(c,q,a,1);else{const n=frame(o),p=m.fr?m.ft/m.fd:1,w=m.fr&&wnow(o);
   if(w&&!w.z)weap(c,o,w,a);one(c,n,a*Math.min(1,p*2),w);if(m.fr)one(c,m.fr,a*Math.min(1,2-p*2),w);if(w&&w.z){weap(c,o,w,a);fist(c,p<.5?m.fr:n,a)}}c.restore();c.globalAlpha=1};
  // 武器尖端離腳底多遠；給段名就是那一段第一格的尖端
- const tip=(o,c)=>{const b=bt(o);if(!b)return [30*o.face,-80];const m=g(o),j=D(o).j,q=c?{r:j.rc[V[m.v]*b.n+b.c[c][0]],k:j.bk,f:m.f}:frame(o),[x,y]=hgTip(q.r,q.k);return [x*q.f,y]};
+ const tip=(o,c)=>{const b=bt(o);if(!b)return [30*o.face,-80];const m=g(o),j=D(o).j,q=c?{r:rcs(m,j)[V[m.v]*b.n+b.c[c][0]],k:j.bk,f:m.f}:frame(o),[x,y]=hgTip(q.r,q.k);return [x*q.f,y]};
  return {on,step,draw,shade,tip,cur,look,frame,bt,A,g,wnow,reset(o){o.mo=null},shot:o=>bt(o)?frame(o):null};
 })();
 function onEv(k,d){
