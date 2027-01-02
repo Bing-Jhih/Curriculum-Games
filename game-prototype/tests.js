@@ -1825,6 +1825,10 @@ let bad=0,n0=0;const ok=(c,m)=>{n0++;console.log((c?'ok ':'FAIL ')+m);if(!c)bad+
  {const z=WSZ(DIR+'assets/hero/npc_town.webp'),wrong=[];for(const k of [...SID,'guild']){const t=NP.town[k];if(!t||t.length!==8||!RCIN(t,z))wrong.push(k)}ok(!wrong.length,'城裡十二位、每位 8 格都切得到 '+wrong)}
  g.show('map');const ns=$$('.ac.npc');ok(ns.length===12&&ns.every(e=>NP.town[e.dataset.np])&&ns.every(e=>/npc_\w+\.webp$/.test(e.querySelector('img').src)),'城裡十二位都對得到自己的圖');
  ok(ns.every(e=>+e.style.getPropertyValue('--ah')>1),'名牌高過頭頂 '+ns.map(e=>e.style.getPropertyValue('--ah')).join('、'));
+ // 公會接待（01-02a）：人和別人一樣高，旁邊空一格，名牌才不會蓋到臉；復盤的頭像只取上半截
+ {const H=k=>NP.town[k].map(r=>r[5]),m=Math.max(...SID.map(k=>Math.max(...H(k)))),q=H('guild');ok(q.every(h=>Math.abs(h-m)<=6),'公會接待站著的高度和師父一樣 '+q.join('、'));
+  const P=g.FOBJ.town.filter(o=>o.npc),G=P.find(o=>o.npc==='quest'),near=P.filter(o=>o!==G&&Math.max(Math.abs(o.b[0]-G.b[0]),Math.abs(o.b[1]-G.b[1]))<2).map(o=>o.npc);ok(!near.length,'公會接待旁邊一格沒有站別的師父 '+near);
+  const wrong=P.filter(o=>g.MAPS.town[o.b[1]][o.b[0]]==='~'||g.MAPS.town[o.b[1]][o.b[0]]==='#').map(o=>o.npc);ok(!wrong.length,'十二位都站在走得到的地上 '+wrong)}
  g.npTown(.016);ok(!$('.ac.npc canvas'),'新圖載不到時就用不會動的小圖');
  // 試煉
  g.S.grade=7;for(const k of SID){g.S.school='';g.startTrial(k);if(g.RB.FV[0].id!=='npc_'+k||!g.RB.T.o.trial)ok(false,k+' 試煉沒有接到動作圖')}ok(true,'十一場試煉都接到動作圖');
